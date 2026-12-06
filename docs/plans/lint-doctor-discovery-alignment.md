@@ -129,7 +129,7 @@ The other lint targets do not use that walk:
 | Import scope | Transitive `@` expansion and `instruction/import-cycle` | One level, claude-harness files only | Separate problem, [#1517](https://github.com/zpratt/lousy-agents/issues/1517). Not this plan |
 | Unreadable or hard-linked files | `instruction/parse-error` for instructions. Hard-link refusal only for Claude entrypoints. Skills and agents are not checked | `instruction-file-unread` for every harness markdown file, including skills and agents | Presentation and strictness differ. Do not unify the rule ids here |
 | Limit and symlink warnings | `instruction/discovery-limit-reached`, `instruction/discovery-symlink-skipped` | `discovery-limit-reached`, `discovery-symlink-skipped` | Same limits helper, different ids. Leave the ids |
-| Ignore config | None. No `.gitignore` | None. `.agentic-doctor/intent.json` is declared intent, not an ignore list | Keep the built-in directory list. No new config file |
+| Ignore config | Skips what Git ignores when the scan root is a repository root (`respectGitIgnore: false` turns it off) | Same, through the shared walk. `.agentic-doctor/intent.json` is declared intent, not an ignore list | Keep the built-in directory list. No new config file. Both read Git, so they cannot disagree |
 
 Doctor also inventories scannable files that merely sit under a harness directory (`references/*.md` inside a skill, a `README.md` under `.claude/`). Lint never treats those as the construct. That is doctor over-inventory, not a lint miss. The shared classifier should describe harness-loaded files. Narrowing doctor's extra records is a later, separate behavior change and is not required to turn the acceptance tests green.
 

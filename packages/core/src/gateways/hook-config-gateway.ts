@@ -9,6 +9,7 @@ import { hookConfigPaths } from "../lib/agentic-location-matchers.js";
 import type { HookConfigLintGateway } from "../use-cases/lint-hook-config.js";
 import { discoverExactRegularFiles } from "./agentic-artifact-discovery.js";
 import { readFileNoFollow, resolveSafePath } from "./file-system-utils.js";
+import type { GitIgnoreOptions } from "./git-ignored-paths.js";
 
 /** Maximum hook config file size: 1 MB */
 const MAX_CONFIG_FILE_BYTES = 1_048_576;
@@ -124,12 +125,15 @@ async function readHookConfigContent(
  * File system implementation of the hook config lint gateway.
  */
 export class FileSystemHookConfigGateway implements HookConfigLintGateway {
+    constructor(private readonly options: GitIgnoreOptions = {}) {}
+
     async discoverHookFiles(targetDir: string): Promise<DiscoveredHookFile[]> {
         const discovered: DiscoveredHookFile[] = [];
         const present = new Set(
             await discoverExactRegularFiles(
                 targetDir,
                 HOOK_CONFIG_PATHS.map((config) => config.posixPath),
+                this.options,
             ),
         );
 
@@ -197,6 +201,8 @@ export class FileSystemHookConfigGateway implements HookConfigLintGateway {
 /**
  * Creates and returns the default hook config lint gateway.
  */
-export function createHookConfigGateway(): HookConfigLintGateway {
-    return new FileSystemHookConfigGateway();
+export function createHookConfigGateway(
+    options?: GitIgnoreOptions,
+): HookConfigLintGateway {
+    return new FileSystemHookConfigGateway(options);
 }

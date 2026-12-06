@@ -14,6 +14,13 @@ import { lstat, realpath } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { compareCodeUnits } from "../entities/code-unit-order.js";
 import { listDirectoryWithinRoot } from "./file-system-utils.js";
+import {
+    type GitIgnoredPaths,
+    type GitIgnoredPathsLoader,
+    isUnderIgnoredDirectory,
+    loadNoGitIgnoredPaths,
+    NO_GIT_IGNORED_PATHS,
+} from "./git-ignored-paths.js";
 import type { FileIdentity } from "./read-regular-file-no-follow.js";
 import {
     inspectPathWithinRoot,
@@ -113,6 +120,15 @@ export interface RepositoryWalkOptions {
      */
     readonly skipDirectory?: (relativePath: string) => boolean;
     readonly listDirectory?: DirectoryLister;
+    /**
+     * Reads what Git ignores (nested `.gitignore` files, `.git/info/exclude`
+     * and global excludes included). The walk leaves those files and
+     * directories out. Pass one reader to every walk of a run so Git starts
+     * once. The default reads nothing, so a caller that has not opted in
+     * (and has not decided whether the tree's own ignore rules may be
+     * trusted) walks every file.
+     */
+    readonly loadGitIgnoredPaths?: GitIgnoredPathsLoader | undefined;
 }
 
 export interface WalkedFile {
@@ -168,6 +184,7 @@ interface WalkSettings {
     readonly skipDirectoryNames: ReadonlySet<string>;
     readonly skipDirectory: (relativePath: string) => boolean;
     readonly listDirectory: DirectoryLister;
+    readonly gitIgnored: GitIgnoredPaths;
 }
 
 const listWithinRoot: DirectoryLister = async (rootReal, relativePath) => {
@@ -178,7 +195,10 @@ const listWithinRoot: DirectoryLister = async (rootReal, relativePath) => {
     }
 };
 
-function resolveSettings(options: RepositoryWalkOptions): WalkSettings {
+function resolveSettings(
+    options: RepositoryWalkOptions,
+    gitIgnored: GitIgnoredPaths,
+): WalkSettings {
     return {
         startRelativePath: options.startRelativePath,
         includeFile: options.includeFile,
@@ -193,6 +213,7 @@ function resolveSettings(options: RepositoryWalkOptions): WalkSettings {
         ),
         skipDirectory: options.skipDirectory ?? (() => false),
         listDirectory: options.listDirectory ?? listWithinRoot,
+        gitIgnored,
     };
 }
 
@@ -296,6 +317,15 @@ class RepositoryWalk {
         if (this.isRevisit(directory.real, ancestors)) {
             return;
         }
+        if (
+            depth === 0 &&
+            isUnderIgnoredDirectory(
+                this.settings.gitIgnored,
+                directoryRelativePath,
+            )
+        ) {
+            return;
+        }
         if (this.listedDirectories >= this.settings.maxDirectories) {
             this.limitReached = true;
             return;
@@ -311,6 +341,13 @@ class RepositoryWalk {
             .filter((entry) => !isUnsafeEntryName(entry.name))
             .sort((a, b) => compareCodeUnits(a.name, b.name));
         for (const entry of sorted) {
+            const entryRelativePath = joinRelative(
+                directoryRelativePath,
+                entry.name,
+            );
+            if (this.isGitIgnored(entryRelativePath)) {
+                continue;
+            }
             if (this.entriesExamined >= this.settings.maxEntries) {
                 this.entryLimitReached = true;
                 return;
@@ -318,7 +355,7 @@ class RepositoryWalk {
             this.entriesExamined += 1;
             await this.walkEntry(
                 directory.real,
-                joinRelative(directoryRelativePath, entry.name),
+                entryRelativePath,
                 entry.name,
                 depth,
                 [...ancestors, directory.real],
@@ -377,6 +414,15 @@ class RepositoryWalk {
             this.depthLimitReached = true;
             this.depthLimitedDirectories.push(entryRelativePath);
         }
+    }
+
+    private isGitIgnored(entryRelativePath: string): boolean {
+        const { directories, files } = this.settings.gitIgnored;
+        if (directories.size === 0 && files.size === 0) {
+            return false;
+        }
+        const path = entryRelativePath.normalize("NFC");
+        return files.has(path) || directories.has(path);
     }
 
     private wouldHaveCollected(
@@ -452,7 +498,12 @@ export async function walkRepository(
     options: RepositoryWalkOptions,
 ): Promise<RepositoryWalkResult> {
     const rootReal = await realpath(resolve(targetDir)).catch(() => null);
-    const settings = resolveSettings(options);
+    const loadGitIgnored = options.loadGitIgnoredPaths ?? loadNoGitIgnoredPaths;
+    const gitIgnored =
+        rootReal === null
+            ? NO_GIT_IGNORED_PATHS
+            : await loadGitIgnored(rootReal);
+    const settings = resolveSettings(options, gitIgnored);
     if (rootReal === null) {
         return {
             files: [],

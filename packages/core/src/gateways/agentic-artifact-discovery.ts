@@ -32,6 +32,11 @@ import {
 } from "../lib/agentic-location-matchers.js";
 import { listDirectoryWithinRoot } from "./file-system-utils.js";
 import {
+    type GitIgnoreOptions,
+    isGitIgnoredPath,
+    loadNoGitIgnoredPaths,
+} from "./git-ignored-paths.js";
+import {
     DEFAULT_MAX_WALK_DEPTH,
     DEFAULT_MAX_WALK_DIRECTORIES,
     DEFAULT_MAX_WALK_ENTRIES,
@@ -73,7 +78,7 @@ export async function discoverInstructionLocations(
         readonly maxEntries?: number;
         /** When false, the repository-root filename walk is not run. */
         readonly includeNestedWalk?: boolean;
-    },
+    } & GitIgnoreOptions,
 ): Promise<InstructionLocationWalk[]> {
     const walks: InstructionLocationWalk[] = [];
     for (const entry of instructionDiscoveryEntries()) {
@@ -280,21 +285,28 @@ export async function omitSymlinkedPaths(
 export async function discoverExactRegularFiles(
     targetDir: string,
     relativePaths: readonly string[],
+    options: GitIgnoreOptions = {},
 ): Promise<string[]> {
     const rootReal = await realpath(resolve(targetDir)).catch(() => null);
     if (rootReal === null) {
         return [];
     }
-    const found: string[] = [];
+    const present: string[] = [];
     for (const relativePath of relativePaths) {
         if (relativePath.split("/").some((segment) => segment === "..")) {
             continue;
         }
         if (await isRegularFileInsideRoot(targetDir, rootReal, relativePath)) {
-            found.push(relativePath);
+            present.push(relativePath);
         }
     }
-    return found;
+    if (present.length === 0) {
+        return [];
+    }
+    const ignored = await (
+        options.loadGitIgnoredPaths ?? loadNoGitIgnoredPaths
+    )(rootReal);
+    return present.filter((path) => !isGitIgnoredPath(ignored, path));
 }
 
 async function isRegularFileInsideRoot(
@@ -335,7 +347,7 @@ async function isRegularFileInsideRoot(
  */
 export type CatalogWalkPurpose = "inventory" | "lint";
 
-interface CatalogWalkLimits {
+interface CatalogWalkLimits extends GitIgnoreOptions {
     readonly rootDirectoryName: string;
     readonly maxDirectories?: number;
     readonly maxEntries?: number;
@@ -515,10 +527,11 @@ function instructionWalkOptions(
         readonly maxDirectories?: number;
         readonly maxEntries?: number;
         readonly maxDepth?: number;
-    },
+    } & GitIgnoreOptions,
 ): RepositoryWalkOptions {
     return {
         startRelativePath: entry.path,
+        loadGitIgnoredPaths: options.loadGitIgnoredPaths,
         includeFile: (name) => name.endsWith(entry.fileSuffix ?? ".md"),
         includeSubdirectories: entry.includeSubdirectories === true,
         revisit: "refuse-ancestors",

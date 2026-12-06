@@ -29,6 +29,12 @@ import {
     collapseToFirstRealFile,
     discoverInstructionLocations,
 } from "./agentic-artifact-discovery.js";
+import {
+    type GitIgnoredPathsLoader,
+    type GitIgnoreOptions,
+    isGitIgnoredPath,
+    loadNoGitIgnoredPaths,
+} from "./git-ignored-paths.js";
 import type { FileIdentity } from "./read-regular-file-no-follow.js";
 import {
     inspectPathWithinRoot,
@@ -64,6 +70,7 @@ export class FileSystemInstructionFileDiscoveryGateway
 {
     private readonly maxDirectories: number;
     private readonly maxEntries: number | undefined;
+    private readonly loadGitIgnoredPaths: GitIgnoredPathsLoader;
 
     /**
      * @param options.maxDirectories Directories one entry walk lists before it
@@ -75,11 +82,13 @@ export class FileSystemInstructionFileDiscoveryGateway
         options: {
             readonly maxDirectories?: number;
             readonly maxEntries?: number;
-        } = {},
+        } & GitIgnoreOptions = {},
     ) {
         this.maxDirectories =
             options.maxDirectories ?? DEFAULT_MAX_WALK_DIRECTORIES;
         this.maxEntries = options.maxEntries;
+        this.loadGitIgnoredPaths =
+            options.loadGitIgnoredPaths ?? loadNoGitIgnoredPaths;
     }
 
     async discoverInstructionFiles(
@@ -92,6 +101,7 @@ export class FileSystemInstructionFileDiscoveryGateway
         }
         const root: DiscoveryRoot = { targetDir, rootReal };
         const findings = new DiscoveryFindings();
+        const ignored = await this.loadGitIgnoredPaths(rootReal);
 
         const rootDirectoryName = basename(resolve(targetDir));
         const locations = await discoverInstructionLocations(targetDir, {
@@ -100,6 +110,7 @@ export class FileSystemInstructionFileDiscoveryGateway
             ...(this.maxEntries === undefined
                 ? {}
                 : { maxEntries: this.maxEntries }),
+            loadGitIgnoredPaths: this.loadGitIgnoredPaths,
         });
         const catalogWalks = locations.filter(
             (location) => location.role === "catalog",
@@ -113,6 +124,9 @@ export class FileSystemInstructionFileDiscoveryGateway
                 continue;
             }
             if (entry.matchKind === "exact") {
+                if (isGitIgnoredPath(ignored, entry.path)) {
+                    continue;
+                }
                 const exact = await discoverExactFile(root, entry.path, format);
                 findings.addExact(exact);
                 if (exact.real !== undefined) {
@@ -482,8 +496,8 @@ function toDiscoveredFile(
 /**
  * Creates and returns the default instruction file discovery gateway.
  */
-export function createInstructionFileDiscoveryGateway(options?: {
-    readonly maxDirectories?: number;
-}): InstructionFileDiscoveryGateway {
+export function createInstructionFileDiscoveryGateway(
+    options?: { readonly maxDirectories?: number } & GitIgnoreOptions,
+): InstructionFileDiscoveryGateway {
     return new FileSystemInstructionFileDiscoveryGateway(options);
 }

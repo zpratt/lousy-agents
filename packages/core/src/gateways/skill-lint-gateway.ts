@@ -23,6 +23,7 @@ import {
     readFileNoFollow,
     readTextWithinRoot,
 } from "./file-system-utils.js";
+import type { GitIgnoreOptions } from "./git-ignored-paths.js";
 
 /** Maximum skill file size: 1 MB */
 const MAX_SKILL_FILE_BYTES = 1_048_576;
@@ -78,7 +79,7 @@ export class FileSystemSkillLintGateway implements SkillLintGateway {
         private readonly limits: {
             readonly maxDirectories?: number;
             readonly maxEntries?: number;
-        } = {},
+        } & GitIgnoreOptions = {},
     ) {}
 
     async discoverSkills(
@@ -133,6 +134,8 @@ export class FileSystemSkillLintGateway implements SkillLintGateway {
 /**
  * Creates and returns the default skill lint gateway.
  */
-export function createSkillLintGateway(): SkillLintGateway {
-    return new FileSystemSkillLintGateway();
+export function createSkillLintGateway(
+    options?: GitIgnoreOptions,
+): SkillLintGateway {
+    return new FileSystemSkillLintGateway(options);
 }
