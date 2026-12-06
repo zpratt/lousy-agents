@@ -147,6 +147,10 @@ export interface LintLogger {
  * @property directory - Path to the project directory to lint.
  * @property targets - Optional selection of which lint targets to run.
  *   When omitted or when all flags are false, all targets are linted.
+ * @property respectGitIgnore - Whether files and directories Git ignores are
+ *   left out of discovery. Defaults to true. Ignore rules come from the
+ *   linted directory itself, so set it to false to audit a tree you do not
+ *   trust, or one whose ignored paths you want linted too.
  * @property logger - Optional logger for gateway diagnostics (e.g. warnings
  *   about unreadable or malformed package.json files). When omitted, the global
  *   `consola` instance is used. Must be an object with a `.warn` method.
@@ -159,6 +163,7 @@ export interface LintOptions {
         readonly hooks?: boolean;
         readonly instructions?: boolean;
     };
+    readonly respectGitIgnore?: boolean;
     readonly logger?: LintLogger;
 }
 
