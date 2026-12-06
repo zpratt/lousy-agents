@@ -307,6 +307,43 @@ describe("Webapp template scaffolding", () => {
             expect(schemaVersion).toBe(packageVersion);
             expect(biomeConfig.root).toBe(true);
         });
+
+        it("should lint with Biome alone and declare no ESLint packages", async () => {
+            const packageJsonPath = join(projectDir, "package.json");
+
+            const packageJson = JSON.parse(
+                await readFile(packageJsonPath, "utf-8"),
+            ) as {
+                scripts: { lint: string };
+                dependencies: Record<string, string>;
+                devDependencies: Record<string, string>;
+            };
+            const declaredPackages = [
+                ...Object.keys(packageJson.dependencies),
+                ...Object.keys(packageJson.devDependencies),
+            ];
+
+            expect(packageJson.scripts.lint).toMatch(/^biome /);
+            expect(
+                declaredPackages.filter((name) => name.includes("eslint")),
+            ).toEqual([]);
+        });
+
+        it("should not recommend the ESLint editor extension", async () => {
+            const extensionsPath = join(
+                projectDir,
+                ".vscode",
+                "extensions.json",
+            );
+
+            const extensions = JSON.parse(
+                await readFile(extensionsPath, "utf-8"),
+            ) as { recommendations: string[] };
+
+            expect(extensions.recommendations).not.toContain(
+                "dbaeumer.vscode-eslint",
+            );
+        });
     });
 });
 

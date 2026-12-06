@@ -22,7 +22,6 @@
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.10",
-        "@eslint/eslintrc": "3.3.7",
         "@lousy-agents/mcp": "5.23.20",
         "@modelcontextprotocol/server-sequential-thinking": "2026.8.31",
         "@testing-library/jest-dom": "8.0.0",
@@ -32,8 +31,6 @@
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.3.1",
         "@vitest/ui": "5.1.2",
-        "eslint": "10.16.0",
-        "eslint-config-next": "16.4.6",
         "happy-dom": "21.0.4",
         "jsdom": "31.0.1",
         "typescript": "7.0.2",
