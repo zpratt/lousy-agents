@@ -14,6 +14,10 @@ import type {
 import type { LintRulesConfig } from "@lousy-agents/core/entities/lint-rules.js";
 import { createAgentLintGateway } from "@lousy-agents/core/gateways/agent-lint-gateway.js";
 import { createClaudeInstructionImportExpander } from "@lousy-agents/core/gateways/claude-instruction-import-expander.js";
+import {
+    createGitIgnoredPathsLoader,
+    type GitIgnoredPathsLoader,
+} from "@lousy-agents/core/gateways/git-ignored-paths.js";
 import { createHookConfigGateway } from "@lousy-agents/core/gateways/hook-config-gateway.js";
 import { createInstructionFileDiscoveryGateway } from "@lousy-agents/core/gateways/instruction-file-discovery-gateway.js";
 import { createMarkdownAstGateway } from "@lousy-agents/core/gateways/markdown-ast-gateway.js";
@@ -60,6 +64,7 @@ const LintOptionsSchema = z
     .object({
         directory: z.string().min(1, "directory must not be empty"),
         targets: LintTargetsSchema,
+        respectGitIgnore: z.boolean().optional(),
         // logger is a runtime object — `z.custom` validates its structural contract
         // at the boundary; TypeScript enforces it further at compile time.
         // `v === undefined` is NOT needed here: ZodOptional intercepts undefined
@@ -82,6 +87,10 @@ const LintOptionsSchema = z
  * @property directory - Path to the project directory to lint (absolute or relative).
  * @property targets - Optional selection of which lint targets to run.
  *   When omitted or when all flags are false, all targets are linted.
+ * @property respectGitIgnore - Whether files and directories Git ignores are
+ *   left out of discovery. Defaults to true. Ignore rules come from the
+ *   linted directory itself, so set it to false to audit a tree you do not
+ *   trust, or one whose ignored paths you want linted too.
  * @property logger - Optional logger for gateway diagnostics (e.g. warnings
  *   about unreadable or malformed package.json files). When omitted, the global
  *   `consola` instance is used. Must be an object with a `.warn` method.
@@ -106,6 +115,7 @@ export interface LintOptions {
          */
         readonly mcpServers?: boolean;
     };
+    readonly respectGitIgnore?: boolean;
     readonly logger?: LintLogger;
 }
 
@@ -133,6 +143,11 @@ interface UseCaseLintOutput {
     }>;
     readonly totalErrors: number;
     readonly totalWarnings: number;
+    readonly discoveryDiagnostics?: readonly {
+        filePath: string;
+        ruleId: string;
+        message: string;
+    }[];
 }
 
 /** Converts a use-case lint output to the unified LintOutput shape. */
@@ -157,6 +172,17 @@ function toLintOutput(
         }
     }
 
+    for (const report of output.discoveryDiagnostics ?? []) {
+        diagnostics.push({
+            filePath: report.filePath,
+            line: 1,
+            severity: "warning",
+            message: report.message,
+            ruleId: report.ruleId,
+            target,
+        });
+    }
+
     return {
         diagnostics,
         target,
@@ -170,36 +196,51 @@ function toLintOutput(
     };
 }
 
-async function lintSkills(targetDir: string): Promise<LintOutput> {
-    const gateway = createSkillLintGateway();
+async function lintSkills(
+    targetDir: string,
+    loadGitIgnoredPaths: GitIgnoredPathsLoader,
+): Promise<LintOutput> {
+    const gateway = createSkillLintGateway({ loadGitIgnoredPaths });
     const useCase = new LintSkillFrontmatterUseCase(gateway);
     const output = await useCase.execute({ targetDir });
     return toLintOutput(output, "skill", output.totalSkills);
 }
 
-async function lintAgents(targetDir: string): Promise<LintOutput> {
-    const gateway = createAgentLintGateway();
+async function lintAgents(
+    targetDir: string,
+    loadGitIgnoredPaths: GitIgnoredPathsLoader,
+): Promise<LintOutput> {
+    const gateway = createAgentLintGateway({ loadGitIgnoredPaths });
     const useCase = new LintAgentFrontmatterUseCase(gateway);
     const output = await useCase.execute({ targetDir });
     return toLintOutput(output, "agent", output.totalAgents);
 }
 
-async function lintSubagents(targetDir: string): Promise<LintOutput> {
-    const gateway = createSubagentLintGateway();
+async function lintSubagents(
+    targetDir: string,
+    loadGitIgnoredPaths: GitIgnoredPathsLoader,
+): Promise<LintOutput> {
+    const gateway = createSubagentLintGateway({ loadGitIgnoredPaths });
     const useCase = new LintSubagentFrontmatterUseCase(gateway);
     const output = await useCase.execute({ targetDir });
     return toLintOutput(output, "subagent", output.totalSubagents);
 }
 
-async function lintMcpServers(targetDir: string): Promise<LintOutput> {
-    const gateway = createMcpServersLintGateway();
+async function lintMcpServers(
+    targetDir: string,
+    loadGitIgnoredPaths: GitIgnoredPathsLoader,
+): Promise<LintOutput> {
+    const gateway = createMcpServersLintGateway({ loadGitIgnoredPaths });
     const useCase = new LintMcpServersUseCase(gateway);
     const output = await useCase.execute({ targetDir });
     return toLintOutput(output, "mcp-server", output.totalFiles);
 }
 
-async function lintHooks(targetDir: string): Promise<LintOutput> {
-    const gateway = createHookConfigGateway();
+async function lintHooks(
+    targetDir: string,
+    loadGitIgnoredPaths: GitIgnoredPathsLoader,
+): Promise<LintOutput> {
+    const gateway = createHookConfigGateway({ loadGitIgnoredPaths });
     const useCase = new LintHookConfigUseCase(gateway);
     const output = await useCase.execute({ targetDir });
     return toLintOutput(output, "hook", output.totalFiles);
@@ -207,9 +248,12 @@ async function lintHooks(targetDir: string): Promise<LintOutput> {
 
 async function lintInstructions(
     targetDir: string,
+    loadGitIgnoredPaths: GitIgnoredPathsLoader,
     logger?: LintLogger,
 ): Promise<LintOutput> {
-    const discoveryGateway = createInstructionFileDiscoveryGateway();
+    const discoveryGateway = createInstructionFileDiscoveryGateway({
+        loadGitIgnoredPaths,
+    });
     const astGateway = createMarkdownAstGateway();
     const commandsGateway = createFeedbackLoopCommandsGateway(
         undefined,
@@ -256,7 +300,10 @@ interface LintTargetDefinition {
      * flag is explicitly set to `true`, regardless of what else is set.
      */
     readonly defaultEnabled: boolean;
-    readonly execute: (targetDir: string) => Promise<LintOutput>;
+    readonly execute: (
+        targetDir: string,
+        loadGitIgnoredPaths: GitIgnoredPathsLoader,
+    ) => Promise<LintOutput>;
 }
 
 function isTargetEnabled(
@@ -334,7 +381,8 @@ export async function runLint(options: LintOptions): Promise<LintResult> {
         {
             key: "instructions",
             defaultEnabled: true,
-            execute: (dir) => lintInstructions(dir, parsed.logger),
+            execute: (dir, loadGitIgnoredPaths) =>
+                lintInstructions(dir, loadGitIgnoredPaths, parsed.logger),
         },
         {
             key: "mcpServers",
@@ -347,9 +395,17 @@ export async function runLint(options: LintOptions): Promise<LintResult> {
         isTargetEnabled(t, parsed.targets),
     );
 
+    const { logger } = parsed;
+    const loadGitIgnoredPaths = createGitIgnoredPathsLoader({
+        respectGitIgnore: parsed.respectGitIgnore,
+        warn:
+            logger === undefined
+                ? undefined
+                : (message) => logger.warn(message),
+    });
     const outputs: LintOutput[] = [];
     for (const target of enabledTargets) {
-        const rawOutput = await target.execute(targetDir);
+        const rawOutput = await target.execute(targetDir, loadGitIgnoredPaths);
         outputs.push(applySeverityFilter(rawOutput, rulesConfig));
     }
 

@@ -1,12 +1,27 @@
 import { realpath } from "node:fs/promises";
-import { relative, resolve } from "node:path";
+import { basename, relative, resolve } from "node:path";
+import {
+    discoverAgentFiles,
+    discoverInstructionLocations,
+    discoverSubagentFiles,
+} from "@lousy-agents/core/gateways/agentic-artifact-discovery.js";
+import {
+    createGitIgnoredPathsReader,
+    type GitIgnoredPathsLoader,
+    isGitIgnoredPath,
+} from "@lousy-agents/core/gateways/git-ignored-paths.js";
 import type { NoFollowFsPort } from "@lousy-agents/core/gateways/read-regular-file-no-follow.js";
 import {
+    DEFAULT_MAX_WALK_DEPTH,
     DEFAULT_MAX_WALK_DIRECTORIES,
     DEFAULT_SKIPPED_DIRECTORY_NAMES,
     type WalkedFile,
     walkRepository,
 } from "@lousy-agents/core/gateways/repository-walk.js";
+import {
+    BUILD_OUTPUT_DIRECTORY_NAMES,
+    isFixtureDirectory,
+} from "@lousy-agents/core/lib/agentic-discovery-skips.js";
 import { DEFAULT_MAX_EDGES } from "@lousy-agents/core/lib/instruction-import-expand.js";
 import type { InventoryRecord } from "../entities/edge-types.js";
 import { markReferencedRecords } from "../entities/inventory-references.js";
@@ -18,7 +33,7 @@ import {
     mcpServerRecords,
     type ReadMarkdownContent,
 } from "./inventory-records.js";
-import { enumerateMcpServers } from "./mcp-config.js";
+import { inspectMcpConfigs } from "./mcp-config.js";
 import { createTargetClassifier } from "./target-classifier.js";
 
 const SCANNABLE_EXTENSIONS = new Set([
@@ -33,17 +48,17 @@ const SCANNABLE_EXTENSIONS = new Set([
 // Extensionless files that are known harness convention artifacts
 const SCANNABLE_EXTENSIONLESS = new Set([".cursorrules"]);
 
-/** Doctor also skips build output, which the shared walk does not. */
+/** Doctor also skips build output, which the shared walk's default list does not. */
 const DOCTOR_SKIPPED_DIRECTORY_NAMES = [
     ...DEFAULT_SKIPPED_DIRECTORY_NAMES,
-    "dist",
+    ...BUILD_OUTPUT_DIRECTORY_NAMES,
 ];
 
 function isScannableFile(name: string): boolean {
     if (SCANNABLE_EXTENSIONLESS.has(name)) return true;
     const dot = name.lastIndexOf(".");
     if (dot === -1) return false;
-    return SCANNABLE_EXTENSIONS.has(name.slice(dot));
+    return SCANNABLE_EXTENSIONS.has(name.slice(dot).toLowerCase());
 }
 
 export interface ScanOptions {
@@ -55,6 +70,18 @@ export interface ScanOptions {
     readonly readContent?: ReadMarkdownContent;
     /** The file system `@` import targets are opened with; defaults to the real one */
     readonly fs?: NoFollowFsPort;
+    /**
+     * Reads what Git ignores; the scan leaves those paths out. Defaults to a
+     * reader of its own, which asks Git once for the whole scan.
+     */
+    readonly loadGitIgnoredPaths?: GitIgnoredPathsLoader;
+}
+
+function parentSegmentCount(relativePath: string): number {
+    const segments = relativePath
+        .split("/")
+        .filter((segment) => segment !== "");
+    return Math.max(0, segments.length - 1);
 }
 
 function toSourceFile(
@@ -69,6 +96,26 @@ function toSourceFile(
         readRelPath: relative(rootReal, file.real),
         identity: file.identity,
     };
+}
+
+/**
+ * Adds the links a catalog walk skipped, leaving out a path already listed
+ * and a path below one already listed. A catalog walk that starts below a
+ * link out of the repository reports its own start directory, which is not
+ * a link; the link itself is already in the list.
+ */
+function appendSkippedLinks(
+    skipped: string[],
+    additions: readonly string[],
+): void {
+    for (const path of additions) {
+        const covered = skipped.some(
+            (listed) => path === listed || path.startsWith(`${listed}/`),
+        );
+        if (!covered) {
+            skipped.push(path);
+        }
+    }
 }
 
 /**
@@ -90,20 +137,85 @@ export async function scanRepositoryWithReport(
     const rootReal = await realpath(absRoot);
     const maxDirectories =
         options.maxDirectories ?? DEFAULT_MAX_WALK_DIRECTORIES;
+    const loadGitIgnoredPaths =
+        options.loadGitIgnoredPaths ?? createGitIgnoredPathsReader();
 
     const walked = await walkRepository(absRoot, {
         startRelativePath: "",
+        loadGitIgnoredPaths,
         includeFile: isScannableFile,
         revisit: "refuse-ancestors",
         skipDirectoryNames: DOCTOR_SKIPPED_DIRECTORY_NAMES,
+        skipDirectory: (relativePath) =>
+            isFixtureDirectory(relativePath, basename(absRoot)),
         maxDirectories,
         ...(options.maxEntries === undefined
             ? {}
             : { maxEntries: options.maxEntries }),
     });
-    const files = walked.files.map((file) =>
+    const instructionWalks = await discoverInstructionLocations(absRoot, {
+        rootDirectoryName: basename(absRoot),
+        maxDirectories,
+        loadGitIgnoredPaths,
+        includeNestedWalk: false,
+        ...(options.maxEntries === undefined
+            ? {}
+            : { maxEntries: options.maxEntries }),
+    });
+    const knownPaths = new Set(walked.files.map((file) => file.relativePath));
+    const catalogLimits = {
+        rootDirectoryName: basename(absRoot),
+        maxDirectories,
+        loadGitIgnoredPaths,
+        ...(options.maxEntries === undefined
+            ? {}
+            : { maxEntries: options.maxEntries }),
+    };
+    const agentWalk = await discoverAgentFiles(absRoot, catalogLimits);
+    const subagentWalk = await discoverSubagentFiles(absRoot, catalogLimits);
+    const deepConstructFiles = [...agentWalk.files, ...subagentWalk.files];
+    const beyondRootDepth = [
+        ...instructionWalks
+            .filter((location) => location.role === "catalog")
+            .flatMap((location) => location.walked.files),
+        ...deepConstructFiles,
+    ].filter(
+        (file) =>
+            !knownPaths.has(file.relativePath) &&
+            parentSegmentCount(file.relativePath) > DEFAULT_MAX_WALK_DEPTH,
+    );
+    // Files the root walk cannot reach are appended after its list, in the
+    // catalog walk's order. They are not interleaved into that walk's order.
+    const files = [...walked.files, ...beyondRootDepth].map((file) =>
         toSourceFile(absRoot, rootReal, file),
     );
+    const catalogWalks = instructionWalks.filter(
+        (location) => location.role === "catalog",
+    );
+    const depthLimitReached =
+        walked.depthLimitReached ||
+        catalogWalks.some((location) => location.walked.depthLimitReached);
+    const constructWalks = [agentWalk, subagentWalk];
+    const directoryLimitReached =
+        walked.directoryLimitReached ||
+        catalogWalks.some(
+            (location) => location.walked.directoryLimitReached,
+        ) ||
+        constructWalks.some((walk) => walk.directoryLimitReached);
+    const entryLimitReached =
+        walked.entryLimitReached ||
+        catalogWalks.some((location) => location.walked.entryLimitReached) ||
+        constructWalks.some((walk) => walk.entryLimitReached);
+    const skippedOutsideRoot = [...walked.skippedOutsideRoot];
+    for (const location of catalogWalks) {
+        appendSkippedLinks(
+            skippedOutsideRoot,
+            location.walked.skippedOutsideRoot,
+        );
+    }
+    for (const walk of constructWalks) {
+        appendSkippedLinks(skippedOutsideRoot, walk.skippedOutsideRoot);
+    }
 
     const edgeContext: EdgeResolutionContext = {
         repoRoot: absRoot,
@@ -117,29 +229,33 @@ export async function scanRepositoryWithReport(
         filesOverImportLimit,
         unreadFiles,
     } = await buildFileInventory(files, edgeContext, options.readContent);
-    const mcpServers = await enumerateMcpServers(absRoot);
+    const ignoredPaths = await loadGitIgnoredPaths(rootReal);
+    const mcpConfigs = await inspectMcpConfigs(absRoot, (relativePath) =>
+        isGitIgnoredPath(ignoredPaths, relativePath),
+    );
 
     return {
         records: [
             ...markReferencedRecords(fileRecords),
-            ...mcpServerRecords(mcpServers),
+            ...mcpServerRecords(mcpConfigs.records),
         ],
-        ...(walked.directoryLimitReached
+        ...(mcpConfigs.defects.length > 0
+            ? { mcpConfigDefects: mcpConfigs.defects }
+            : {}),
+        ...(directoryLimitReached
             ? {
                   directoryLimit: {
                       maxDirectories: walked.limits.maxDirectories,
                   },
               }
             : {}),
-        ...(walked.depthLimitReached
+        ...(depthLimitReached
             ? { depthLimit: { maxDepth: walked.limits.maxDepth } }
             : {}),
-        ...(walked.entryLimitReached
+        ...(entryLimitReached
             ? { entryLimit: { maxEntries: walked.limits.maxEntries } }
             : {}),
-        ...(walked.skippedOutsideRoot.length > 0
-            ? { skippedOutsideRoot: walked.skippedOutsideRoot }
-            : {}),
+        ...(skippedOutsideRoot.length > 0 ? { skippedOutsideRoot } : {}),
         ...(filesOverImportLimit.length > 0
             ? {
                   importLimit: {

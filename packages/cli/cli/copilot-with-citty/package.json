@@ -19,13 +19,13 @@
         "zod": "4.6.7"
     },
     "devDependencies": {
-        "@biomejs/biome": "2.6.5",
-        "@lousy-agents/mcp": "5.23.2",
+        "@biomejs/biome": "2.6.10",
+        "@lousy-agents/mcp": "5.23.18",
         "@modelcontextprotocol/server-sequential-thinking": "2026.8.31",
-        "@types/node": "26.6.6",
+        "@types/node": "26.6.11",
         "chance": "1.1.13",
         "tsx": "4.23.15",
         "typescript": "7.0.2",
-        "vitest": "5.1.0"
+        "vitest": "5.1.2"
     }
 }
