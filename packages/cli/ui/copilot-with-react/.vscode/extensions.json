@@ -1,7 +1,6 @@
 {
     "recommendations": [
         "biomejs.biome",
-        "dbaeumer.vscode-eslint",
         "editorconfig.editorconfig",
         "vitest.explorer",
         "ms-vscode-remote.remote-containers",
