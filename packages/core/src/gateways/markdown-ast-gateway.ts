@@ -1,10 +1,12 @@
 /**
- * Gateway for parsing Markdown files into AST using remark.
+ * Gateway for parsing Markdown files into an mdast AST with
+ * mdast-util-from-markdown, the parser that remark-parse wraps. Only parsing
+ * is needed, so the remark processor and its stringify half are not used.
  * Extracts structural features like headings, code blocks, and paragraphs.
  */
 
 import type { Code, Heading, InlineCode } from "mdast";
-import { remark } from "remark";
+import { fromMarkdown } from "mdast-util-from-markdown";
 import { visit } from "unist-util-visit";
 import { MAX_INSTRUCTION_FILE_BYTES } from "../entities/file-limits.js";
 import type {
@@ -27,7 +29,7 @@ export type {
 };
 
 /**
- * Remark-based implementation of the Markdown AST gateway.
+ * Remark-family (mdast) implementation of the Markdown AST gateway.
  */
 export class RemarkMarkdownAstGateway implements MarkdownAstGateway {
     async parseFile(filePath: string): Promise<MarkdownStructure> {
@@ -39,8 +41,7 @@ export class RemarkMarkdownAstGateway implements MarkdownAstGateway {
     }
 
     parseContent(content: string): MarkdownStructure {
-        const processor = remark();
-        const ast = processor.parse(content);
+        const ast = fromMarkdown(content);
 
         const headings: MarkdownHeading[] = [];
         const codeBlocks: MarkdownCodeBlock[] = [];

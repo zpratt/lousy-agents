@@ -229,6 +229,79 @@ describe("parseRawEdges", () => {
         });
     });
 
+    describe("when markdown links appear inside code", () => {
+        it("should ignore a link inside a fenced code block", () => {
+            const target = `./${chance.word()}.md`;
+            const content = ["```md", `[example](${target})`, "```", ""].join(
+                "\n",
+            );
+
+            const edges = parseRawEdges(content);
+
+            expect(edges).toEqual([]);
+        });
+
+        it("should ignore a link inside a tilde fenced code block", () => {
+            const target = `./${chance.word()}.md`;
+            const content = ["~~~", `[example](${target})`, "~~~", ""].join(
+                "\n",
+            );
+
+            const edges = parseRawEdges(content);
+
+            expect(edges).toEqual([]);
+        });
+
+        it("should ignore a link inside an inline code span", () => {
+            const target = `./${chance.word()}.md`;
+            const content = `Write \`[example](${target})\` to link.\n`;
+
+            const edges = parseRawEdges(content);
+
+            expect(edges).toEqual([]);
+        });
+
+        it("should return a link that follows an opening bracket inside a code span", () => {
+            const target = `./${chance.word()}.md`;
+            const content = `Use \`[\` for arrays; see [guide](${target}).\n`;
+
+            const edges = parseRawEdges(content);
+
+            expect(edges).toEqual([
+                { type: "soft-reference", rawTarget: target },
+            ]);
+        });
+
+        it("should return a link after a closed fenced code block", () => {
+            const hiddenTarget = `./${chance.word()}.md`;
+            const liveTarget = `./${chance.word()}.md`;
+            const content = [
+                "```",
+                `[hidden](${hiddenTarget})`,
+                "```",
+                `[live](${liveTarget})`,
+                "",
+            ].join("\n");
+
+            const edges = parseRawEdges(content);
+
+            expect(edges).toEqual([
+                { type: "soft-reference", rawTarget: liveTarget },
+            ]);
+        });
+
+        it("should return a link whose text holds a code span", () => {
+            const target = `./${chance.word()}.md`;
+            const content = `See [the \`init\` guide](${target}).\n`;
+
+            const edges = parseRawEdges(content);
+
+            expect(edges).toEqual([
+                { type: "soft-reference", rawTarget: target },
+            ]);
+        });
+    });
+
     describe("when the content mixes every edge source", () => {
         it("should return edges ordered glob-binding, frontmatter soft-reference, hard-import, then link soft-reference", () => {
             const glob = `${chance.word()}/**/*.ts`;
@@ -275,6 +348,18 @@ describe("parseRawEdges", () => {
             expect(edges).toEqual([
                 { type: "soft-reference", rawTarget: linkTarget },
             ]);
+        });
+
+        it("should not resolve YAML aliases in the frontmatter", () => {
+            const target = `./${chance.word()}.md`;
+            const content = frontmatterDocument([
+                `base: &ref ${target}`,
+                "see: *ref",
+            ]);
+
+            const edges = parseRawEdges(content);
+
+            expect(edges).toEqual([]);
         });
 
         it("should scan the whole content when the frontmatter is a scalar", () => {

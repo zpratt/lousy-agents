@@ -418,6 +418,18 @@ function findCodeRegions(content: string, countSteps: CountSteps): RegionList {
     return mergeRegionLists(fenced, inline, countSteps);
 }
 
+/**
+ * Answers whether an index of the content falls inside a fenced block or an
+ * inline code span, by the same rules the import tokenizer uses, so other
+ * markdown scanners can ignore code the same way.
+ */
+export function createCodeRegionLookup(
+    content: string,
+    countSteps: CountSteps = ignoreSteps,
+): (index: number) => boolean {
+    return createRegionLookup(findCodeRegions(content, countSteps), countSteps);
+}
+
 function looksLikePath(rawTarget: string): boolean {
     const lastSegment = rawTarget.slice(rawTarget.lastIndexOf("/") + 1);
     return (
@@ -439,10 +451,7 @@ export function findImportTokens(
     content: string,
     countSteps: CountSteps = ignoreSteps,
 ): ImportToken[] {
-    const isInsideCode = createRegionLookup(
-        findCodeRegions(content, countSteps),
-        countSteps,
-    );
+    const isInsideCode = createCodeRegionLookup(content, countSteps);
     const tokens: ImportToken[] = [];
     for (const match of content.matchAll(HARD_IMPORT_RE)) {
         countSteps(1);

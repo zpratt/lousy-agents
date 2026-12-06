@@ -1,3 +1,4 @@
+import { createCodeRegionLookup } from "@lousy-agents/core/lib/import-tokens.js";
 import { findImportTokens } from "@lousy-agents/core/lib/instruction-import-expand.js";
 import { parse as parseYaml } from "yaml";
 
@@ -16,7 +17,7 @@ function parseFrontmatter(content: string): ParsedFrontmatter | null {
     const match = FRONTMATTER_RE.exec(content);
     if (!match) return null;
     try {
-        const parsed = parseYaml(match[1]);
+        const parsed = parseYaml(match[1], { maxAliasCount: 0 });
         return typeof parsed === "object" && parsed !== null
             ? (parsed as ParsedFrontmatter)
             : null;
@@ -97,12 +98,19 @@ function hardImportEdges(body: string): RawEdge[] {
  * first closing parenthesis. One pass: every opening bracket before the same
  * closing bracket gets the same answer, so a failed attempt skips to the
  * first opening bracket after that closing bracket, and a missing closer
- * ends the scan, since nothing after it can match either.
+ * ends the scan, since nothing after it can match either. An opening bracket
+ * inside a fenced block or a code span starts no link, so examples in code
+ * are not edges; code is found by the same rules as for `@path` imports.
  */
 function markdownLinkTargets(body: string): string[] {
+    const isInsideCode = createCodeRegionLookup(body);
     const targets: string[] = [];
     let open = body.indexOf("[");
     while (open !== -1) {
+        if (isInsideCode(open)) {
+            open = body.indexOf("[", open + 1);
+            continue;
+        }
         const attempt = attemptLinkAt(body, open);
         if (attempt.done) {
             break;
