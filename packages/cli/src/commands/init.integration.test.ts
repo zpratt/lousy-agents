@@ -314,6 +314,7 @@ describe("Webapp template scaffolding", () => {
             const packageJson = JSON.parse(
                 await readFile(packageJsonPath, "utf-8"),
             ) as {
+                scripts: { lint: string };
                 dependencies: Record<string, string>;
                 devDependencies: Record<string, string>;
             };
@@ -322,8 +323,9 @@ describe("Webapp template scaffolding", () => {
                 ...Object.keys(packageJson.devDependencies),
             ];
 
+            expect(packageJson.scripts.lint).toMatch(/^biome /);
             expect(
-                declaredPackages.filter((name) => /(^|[/@])eslint/.test(name)),
+                declaredPackages.filter((name) => name.includes("eslint")),
             ).toEqual([]);
         });
 
