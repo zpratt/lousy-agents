@@ -5,6 +5,11 @@ import {
     discoverInstructionLocations,
     discoverSubagentFiles,
 } from "@lousy-agents/core/gateways/agentic-artifact-discovery.js";
+import {
+    createGitIgnoredPathsReader,
+    type GitIgnoredPathsLoader,
+    isGitIgnoredPath,
+} from "@lousy-agents/core/gateways/git-ignored-paths.js";
 import type { NoFollowFsPort } from "@lousy-agents/core/gateways/read-regular-file-no-follow.js";
 import {
     DEFAULT_MAX_WALK_DEPTH,
@@ -65,6 +70,11 @@ export interface ScanOptions {
     readonly readContent?: ReadMarkdownContent;
     /** The file system `@` import targets are opened with; defaults to the real one */
     readonly fs?: NoFollowFsPort;
+    /**
+     * Reads what Git ignores; the scan leaves those paths out. Defaults to a
+     * reader of its own, which asks Git once for the whole scan.
+     */
+    readonly loadGitIgnoredPaths?: GitIgnoredPathsLoader;
 }
 
 function parentSegmentCount(relativePath: string): number {
@@ -127,9 +137,12 @@ export async function scanRepositoryWithReport(
     const rootReal = await realpath(absRoot);
     const maxDirectories =
         options.maxDirectories ?? DEFAULT_MAX_WALK_DIRECTORIES;
+    const loadGitIgnoredPaths =
+        options.loadGitIgnoredPaths ?? createGitIgnoredPathsReader();
 
     const walked = await walkRepository(absRoot, {
         startRelativePath: "",
+        loadGitIgnoredPaths,
         includeFile: isScannableFile,
         revisit: "refuse-ancestors",
         skipDirectoryNames: DOCTOR_SKIPPED_DIRECTORY_NAMES,
@@ -143,6 +156,7 @@ export async function scanRepositoryWithReport(
     const instructionWalks = await discoverInstructionLocations(absRoot, {
         rootDirectoryName: basename(absRoot),
         maxDirectories,
+        loadGitIgnoredPaths,
         includeNestedWalk: false,
         ...(options.maxEntries === undefined
             ? {}
@@ -152,6 +166,7 @@ export async function scanRepositoryWithReport(
     const catalogLimits = {
         rootDirectoryName: basename(absRoot),
         maxDirectories,
+        loadGitIgnoredPaths,
         ...(options.maxEntries === undefined
             ? {}
             : { maxEntries: options.maxEntries }),
@@ -214,7 +229,10 @@ export async function scanRepositoryWithReport(
         filesOverImportLimit,
         unreadFiles,
     } = await buildFileInventory(files, edgeContext, options.readContent);
-    const mcpConfigs = await inspectMcpConfigs(absRoot);
+    const ignoredPaths = await loadGitIgnoredPaths(rootReal);
+    const mcpConfigs = await inspectMcpConfigs(absRoot, (relativePath) =>
+        isGitIgnoredPath(ignoredPaths, relativePath),
+    );
 
     return {
         records: [

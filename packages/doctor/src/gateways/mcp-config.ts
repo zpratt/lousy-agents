@@ -159,12 +159,20 @@ async function readMcpServersFromSource(
     };
 }
 
+/**
+ * `isIgnored` says whether a config path (repository-relative, `/`-separated)
+ * is left out of the inspection.
+ */
 export async function inspectMcpConfigs(
     repoRoot: string,
+    isIgnored: (relativePath: string) => boolean = () => false,
 ): Promise<McpConfigInspection> {
     const records: McpServerRecord[] = [];
     const defects: McpConfigDefect[] = [];
     for (const source of MCP_CONFIG_SOURCES) {
+        if (isIgnored(source.relPath)) {
+            continue;
+        }
         const read = await readMcpServersFromSource(repoRoot, source);
         records.push(...read.records);
         defects.push(...read.defects);

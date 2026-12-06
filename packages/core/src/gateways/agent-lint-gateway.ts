@@ -18,6 +18,7 @@ import {
     reportConstructLimits,
 } from "./agentic-artifact-discovery.js";
 import { readFileNoFollow } from "./file-system-utils.js";
+import type { GitIgnoreOptions } from "./git-ignored-paths.js";
 
 /** Maximum agent file size: 1 MB */
 const MAX_AGENT_FILE_BYTES = 1_048_576;
@@ -30,7 +31,7 @@ export class FileSystemAgentLintGateway implements AgentLintGateway {
         private readonly limits: {
             readonly maxDirectories?: number;
             readonly maxEntries?: number;
-        } = {},
+        } & GitIgnoreOptions = {},
     ) {}
 
     async discoverAgents(
@@ -73,6 +74,8 @@ export class FileSystemAgentLintGateway implements AgentLintGateway {
 /**
  * Creates and returns the default agent lint gateway.
  */
-export function createAgentLintGateway(): AgentLintGateway {
-    return new FileSystemAgentLintGateway();
+export function createAgentLintGateway(
+    options?: GitIgnoreOptions,
+): AgentLintGateway {
+    return new FileSystemAgentLintGateway(options);
 }

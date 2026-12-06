@@ -18,6 +18,7 @@ import {
     reportConstructLimits,
 } from "./agentic-artifact-discovery.js";
 import { readFileNoFollow } from "./file-system-utils.js";
+import type { GitIgnoreOptions } from "./git-ignored-paths.js";
 
 /** Maximum subagent file size: 1 MB */
 const MAX_SUBAGENT_FILE_BYTES = 1_048_576;
@@ -30,7 +31,7 @@ export class FileSystemSubagentLintGateway implements SubagentLintGateway {
         private readonly limits: {
             readonly maxDirectories?: number;
             readonly maxEntries?: number;
-        } = {},
+        } & GitIgnoreOptions = {},
     ) {}
 
     async discoverSubagents(
@@ -71,6 +72,8 @@ export class FileSystemSubagentLintGateway implements SubagentLintGateway {
 /**
  * Creates and returns the default subagent lint gateway.
  */
-export function createSubagentLintGateway(): SubagentLintGateway {
-    return new FileSystemSubagentLintGateway();
+export function createSubagentLintGateway(
+    options?: GitIgnoreOptions,
+): SubagentLintGateway {
+    return new FileSystemSubagentLintGateway(options);
 }

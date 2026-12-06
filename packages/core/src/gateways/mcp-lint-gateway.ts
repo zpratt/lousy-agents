@@ -9,6 +9,7 @@ import type { DiscoveredMcpConfigFile } from "../entities/mcp-server.js";
 import type { McpServersLintGateway } from "../use-cases/lint-mcp-servers.js";
 import { discoverExactRegularFiles } from "./agentic-artifact-discovery.js";
 import { readFileNoFollow } from "./file-system-utils.js";
+import type { GitIgnoreOptions } from "./git-ignored-paths.js";
 
 /** Maximum MCP config file size: 1 MB */
 const MAX_MCP_CONFIG_FILE_BYTES = 1_048_576;
@@ -17,12 +18,18 @@ const MAX_MCP_CONFIG_FILE_BYTES = 1_048_576;
  * File system implementation of the MCP server lint gateway.
  */
 export class FileSystemMcpServersLintGateway implements McpServersLintGateway {
+    constructor(private readonly options: GitIgnoreOptions = {}) {}
+
     async discoverMcpConfigFiles(
         targetDir: string,
     ): Promise<DiscoveredMcpConfigFile[]> {
         const discovered: DiscoveredMcpConfigFile[] = [];
         const posixPaths = MCP_CONFIG_SOURCES.map((source) => source.relPath);
-        const present = await discoverExactRegularFiles(targetDir, posixPaths);
+        const present = await discoverExactRegularFiles(
+            targetDir,
+            posixPaths,
+            this.options,
+        );
 
         for (const relativePath of present) {
             discovered.push({
@@ -42,6 +49,8 @@ export class FileSystemMcpServersLintGateway implements McpServersLintGateway {
 /**
  * Creates and returns the default MCP server lint gateway.
  */
-export function createMcpServersLintGateway(): McpServersLintGateway {
-    return new FileSystemMcpServersLintGateway();
+export function createMcpServersLintGateway(
+    options?: GitIgnoreOptions,
+): McpServersLintGateway {
+    return new FileSystemMcpServersLintGateway(options);
 }
