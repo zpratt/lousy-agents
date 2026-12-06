@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findImportTokens } from "./import-tokens.js";
+import { createCodeRegionLookup, findImportTokens } from "./import-tokens.js";
 
 function rawTargets(content: string): string[] {
     return findImportTokens(content).map((token) => token.rawTarget);
@@ -159,6 +159,47 @@ describe("findImportTokens code regions", () => {
             const content = `\`a${lineSeparator}@./a.md\`\n@./b.md\n`;
 
             expect(rawTargets(content)).toEqual(["./b.md"]);
+        });
+    });
+});
+
+describe("createCodeRegionLookup", () => {
+    describe("when the content holds a closed fence", () => {
+        it("should answer true inside the fence and false after it", () => {
+            const content = "```\n[a](./a.md)\n```\n[b](./b.md)\n";
+            const isInsideCode = createCodeRegionLookup(content);
+
+            const answers = [
+                isInsideCode(content.indexOf("[a]")),
+                isInsideCode(content.indexOf("[b]")),
+            ];
+
+            expect(answers).toEqual([true, false]);
+        });
+    });
+
+    describe("when the content holds an inline code span", () => {
+        it("should answer true inside the span and false outside it", () => {
+            const content = "see `[a](./a.md)` or [b](./b.md)";
+            const isInsideCode = createCodeRegionLookup(content);
+
+            const answers = [
+                isInsideCode(content.indexOf("[a]")),
+                isInsideCode(content.indexOf("[b]")),
+            ];
+
+            expect(answers).toEqual([true, false]);
+        });
+    });
+
+    describe("when a fence is never closed", () => {
+        it("should answer false after the opener", () => {
+            const content = "```md\n[a](./a.md)\n";
+            const isInsideCode = createCodeRegionLookup(content);
+
+            const answer = isInsideCode(content.indexOf("[a]"));
+
+            expect(answer).toBe(false);
         });
     });
 });
