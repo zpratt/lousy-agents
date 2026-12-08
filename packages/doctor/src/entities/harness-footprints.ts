@@ -67,14 +67,14 @@ export const HARNESS_FOOTPRINTS: Readonly<
         // CLAUDE.md can always include it explicitly with `@AGENTS.md`.
         readsAgentsMd: true,
         walkBoundary: "git-root",
-        conventionFiles: ["CLAUDE.md"],
+        conventionFiles: ["CLAUDE.md", "CLAUDE.local.md"],
         conventionDirs: [".claude/"],
-        primaryIndicators: ["CLAUDE.md", ".claude/"],
+        primaryIndicators: ["CLAUDE.md", "CLAUDE.local.md", ".claude/"],
         crossRefMechanisms: [
             {
                 edgeType: "hard-import",
                 description:
-                    "Claude @path/to/file syntax at line start inlines the referenced file",
+                    "Claude @path/to/file syntax at line start or after whitespace inlines the referenced file",
             },
             {
                 edgeType: "soft-reference",

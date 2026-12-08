@@ -1256,6 +1256,65 @@ describe("scanRepository", () => {
         });
     });
 
+    describe("when instruction files sit where only the new discovery rules reach them", () => {
+        it.each([
+            [".github/instructions/sub/CLAUDE.md", "claude"],
+            [".github/agents/sub/CLAUDE.md", "claude"],
+            [".github/skills/x/CLAUDE.md", "claude"],
+            [".claude/skills/x/CLAUDE.md", "claude"],
+            ["packages/a/CLAUDE.local.md", "claude"],
+            ["CLAUDE.local.md", "claude"],
+            [".claude/rules/team/style.md", "claude"],
+            ["packages/a/AGENTS.md", "shared"],
+            ["services/x/AGENTS.override.md", "codex"],
+            [".github/agents/CLAUDE.md", "copilot"],
+            ["GEMINI.md", "antigravity"],
+        ] as const)(
+            "should inventory %s for the %s harness",
+            async (path, harness) => {
+                await withTempRepo(
+                    { [path]: "# Instructions\n" },
+                    async (repoRoot) => {
+                        const records = await scanRepository(repoRoot);
+
+                        expect(
+                            records.find((record) => record.path === path)
+                                ?.harness,
+                        ).toBe(harness);
+                    },
+                );
+            },
+        );
+
+        it("should leave .github/instructions/README.md out of the inventory", async () => {
+            const path = ".github/instructions/README.md";
+
+            await withTempRepo({ [path]: "# Readme\n" }, async (repoRoot) => {
+                const records = await scanRepository(repoRoot);
+
+                expect(records.map((record) => record.path)).not.toContain(
+                    path,
+                );
+            });
+        });
+
+        it.each(["dist/CLAUDE.md", "packages/a/dist/AGENTS.md"])(
+            "should leave %s out of the inventory",
+            async (path) => {
+                await withTempRepo(
+                    { [path]: "# Instructions\n" },
+                    async (repoRoot) => {
+                        const records = await scanRepository(repoRoot);
+
+                        expect(
+                            records.map((record) => record.path),
+                        ).not.toContain(path);
+                    },
+                );
+            },
+        );
+    });
+
     describe("when CLAUDE.md and AGENTS.md live in subdirectories", () => {
         const shallowDir = "src";
         const deepDir = "packages/foo";
