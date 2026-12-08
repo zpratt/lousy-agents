@@ -181,4 +181,109 @@ describe("createClaudeInstructionImportExpander", () => {
             expect(readSource).toHaveBeenCalledTimes(1);
         });
     });
+
+    describe("when an @ import sits in the middle of a line", () => {
+        async function expand(content: string) {
+            const claudePath = join(repoRoot, "CLAUDE.md");
+            await writeFile(claudePath, content);
+            return createClaudeInstructionImportExpander().expandClaudeEntrypoint(
+                { repoRoot, absoluteFilePath: claudePath },
+            );
+        }
+
+        it("should splice the imported content over the token", async () => {
+            const importedText = chance.word({ length: 12 });
+            await writeFile(join(repoRoot, "AGENTS.md"), importedText);
+
+            const result = await expand(
+                "Follow the shared rules in @AGENTS.md before editing.\n",
+            );
+
+            expect(result.content).toBe(
+                `Follow the shared rules in ${importedText} before editing.\n`,
+            );
+            expect(result.resolvedImports).toEqual([
+                join(repoRoot, "AGENTS.md"),
+            ]);
+            expect(result.expansionDiagnostics).toEqual([]);
+        });
+
+        it("should report one unresolved import for a missing target that starts with ./", async () => {
+            const result = await expand("see @./missing.md here\n");
+
+            expect(
+                result.expansionDiagnostics.map(
+                    (diagnostic) => diagnostic.ruleId,
+                ),
+            ).toEqual(["instruction/import-unresolved"]);
+        });
+
+        it.each([
+            ["../outside.md", "instruction/import-escape"],
+            ["~/notes.md", "instruction/import-escape"],
+        ])(
+            "should report a mid-line @%s as external",
+            async (target, ruleId) => {
+                const result = await expand(`see @${target} here\n`);
+
+                expect(
+                    result.expansionDiagnostics.map(
+                        (diagnostic) => diagnostic.ruleId,
+                    ),
+                ).toEqual([ruleId]);
+            },
+        );
+
+        it("should report nothing for a prose mention that names a directory", async () => {
+            await mkdir(join(repoRoot, "docs"), { recursive: true });
+
+            const result = await expand("Put notes in @docs and move on.\n");
+
+            expect(result.expansionDiagnostics).toEqual([]);
+            expect(result.resolvedImports).toEqual([]);
+        });
+
+        it("should still report a line-start @docs that names a directory", async () => {
+            await mkdir(join(repoRoot, "docs"), { recursive: true });
+
+            const result = await expand("@docs\n");
+
+            expect(
+                result.expansionDiagnostics.map(
+                    (diagnostic) => diagnostic.ruleId,
+                ),
+            ).toEqual(["instruction/import-unresolved"]);
+        });
+
+        it("should still report a mid-line ./ import that names a directory", async () => {
+            await mkdir(join(repoRoot, "docs"), { recursive: true });
+
+            const result = await expand("see @./docs here\n");
+
+            expect(
+                result.expansionDiagnostics.map(
+                    (diagnostic) => diagnostic.ruleId,
+                ),
+            ).toEqual(["instruction/import-unresolved"]);
+        });
+
+        it("should report nothing for prose mentions that resolve to no file", async () => {
+            const result = await expand(
+                [
+                    "ping @reviewer",
+                    "see @types/node",
+                    "email a@b.com",
+                    "handle @john.doe",
+                    "release @v2.0",
+                    "Shared rules (@AGENTS.md) apply.",
+                    "the @/components alias resolves in Vite",
+                    "Read @AGENTS.md, then edit.",
+                    "",
+                ].join("\n"),
+            );
+
+            expect(result.expansionDiagnostics).toEqual([]);
+            expect(result.resolvedImports).toEqual([]);
+        });
+    });
 });

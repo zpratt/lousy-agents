@@ -33,6 +33,13 @@ export { findImportTokens, type ImportToken };
 export const DEFAULT_MAX_IMPORT_DEPTH = 4;
 export const DEFAULT_MAX_UNIQUE_FILES = 64;
 export const DEFAULT_MAX_EDGES = 256;
+/**
+ * Lookups for `@` tokens that are not clearly paths, such as `ping
+ * @reviewer` in prose. They have their own, larger budget so that prose
+ * mentions cannot use up the import limit before a real import, and the
+ * work stays bounded however many a file has.
+ */
+export const DEFAULT_MAX_SPECULATIVE_LOOKUPS = 4_096;
 export const DEFAULT_MAX_EMITTED_BYTES = 512_000;
 export const DEFAULT_MAX_FILE_BYTES = MAX_INSTRUCTION_FILE_BYTES;
 
@@ -90,6 +97,7 @@ export interface ExpansionLimits {
     readonly maxDepth: number;
     readonly maxUniqueFiles: number;
     readonly maxEdges: number;
+    readonly maxSpeculativeLookups: number;
     readonly maxEmittedBytes: number;
     readonly maxFileBytes: number;
 }
@@ -143,6 +151,8 @@ function resolveLimits(
         maxDepth: overrides?.maxDepth ?? DEFAULT_MAX_IMPORT_DEPTH,
         maxUniqueFiles: overrides?.maxUniqueFiles ?? DEFAULT_MAX_UNIQUE_FILES,
         maxEdges: overrides?.maxEdges ?? DEFAULT_MAX_EDGES,
+        maxSpeculativeLookups:
+            overrides?.maxSpeculativeLookups ?? DEFAULT_MAX_SPECULATIVE_LOOKUPS,
         maxEmittedBytes:
             overrides?.maxEmittedBytes ?? DEFAULT_MAX_EMITTED_BYTES,
         maxFileBytes: overrides?.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES,
@@ -349,6 +359,7 @@ class ExpansionSession {
     private readonly diagnostics: ExpansionDiagnostic[] = [];
     private readonly importersAtTheLimit = new Set<string>();
     private tokensAttempted = 0;
+    private speculativeLookups = 0;
     private emittedBytes = 0;
 
     constructor(
@@ -371,9 +382,22 @@ class ExpansionSession {
     }
 
     /**
-     * Counts a token against the edge limit. Every token counts, including
-     * one that is not clearly a path and does not resolve, so the work a file
-     * can cost is bounded by the limit and not by its size.
+     * Counts the lookup of a token that is not clearly a path against its own
+     * limit, so the work a file of prose mentions can cost is bounded by that
+     * limit and not by its size. Such a token that resolves is then counted
+     * against the edge limit too.
+     */
+    hasSpeculativeLookupBudgetLeft(): boolean {
+        if (this.speculativeLookups >= this.limits.maxSpeculativeLookups) {
+            return false;
+        }
+        this.speculativeLookups += 1;
+        return true;
+    }
+
+    /**
+     * Counts a token against the edge limit: every token that looks like a
+     * path, and every other token that resolves to a file.
      */
     hasEdgeBudgetLeft(): boolean {
         if (this.tokensAttempted >= this.limits.maxEdges) {
@@ -410,11 +434,15 @@ class ExpansionSession {
      * Reports that the importer has more `@` tokens than the limit, the cause
      * of a stop that is neither a file size nor a graph size.
      */
-    recordTokenLimitAtToken(importer: string, token: ImportToken): void {
+    recordTokenLimitAtToken(
+        importer: string,
+        token: ImportToken,
+        limit: number = this.limits.maxEdges,
+    ): void {
         this.recordLimitAtToken(
             importer,
             token,
-            `Too many @ tokens (the limit is ${this.limits.maxEdges}), so this import and the ones after it in ${importer} were not expanded: ${token.rawTarget}`,
+            `Too many @ tokens (the limit is ${limit}), so this import and the ones after it in ${importer} were not expanded: ${token.rawTarget}`,
         );
     }
 
@@ -694,6 +722,19 @@ function recordIfClipped(
     }
 }
 
+/**
+ * Statuses of a token that is not clearly a path which mean it is prose and
+ * not an import: nothing by that name, or, in the middle of a line, a
+ * directory such as `see @docs`. A line-start `@docs` that names a directory
+ * is still reported, since a line of its own reads as an import.
+ */
+function isSilentSpeculativeStatus(
+    status: ImportEdgeStatus,
+    midLine: boolean,
+): boolean {
+    return status === "unresolved" || (midLine && status === "not-regular");
+}
+
 async function expandToken(
     session: ExpansionSession,
     repoRoot: string,
@@ -704,8 +745,16 @@ async function expandToken(
     importChain: readonly string[],
     outputOffset: number,
 ): Promise<TokenExpansion> {
-    if (!session.hasEdgeBudgetLeft()) {
+    if (token.looksLikePath && !session.hasEdgeBudgetLeft()) {
         session.recordTokenLimitAtToken(importerPath, token);
+        return { kind: "unexpanded" };
+    }
+    if (!token.looksLikePath && !session.hasSpeculativeLookupBudgetLeft()) {
+        session.recordTokenLimitAtToken(
+            importerPath,
+            token,
+            session.limits.maxSpeculativeLookups,
+        );
         return { kind: "unexpanded" };
     }
 
@@ -721,6 +770,12 @@ async function expandToken(
         session.rootSpellings(repoRoot),
     );
     if (!normalized.ok) {
+        // A token that is not clearly a path and points outside the
+        // repository, such as the bundler alias `@/components` in prose,
+        // could never be an import lint reads, so it is left alone.
+        if (!token.looksLikePath) {
+            return { kind: "unexpanded" };
+        }
         session.recordFailure(importerPath, token, normalized.status);
         return { kind: "unexpanded" };
     }
@@ -728,10 +783,14 @@ async function expandToken(
     const targetPath = normalized.relativePath;
     const readResult = await session.readFile(repoRoot, targetPath);
     if (!readResult.ok) {
-        // `@types/node` or `@no-such-thing` at the start of a line is prose
-        // as often as an import: when it does not resolve to a file and does
-        // not look like a path, leave it alone instead of warning.
-        if (readResult.status === "unresolved" && !token.looksLikePath) {
+        // `@types/node` or `@no-such-thing` at the start of a line, and
+        // `ping @reviewer` or `see @docs` in the middle of one, are prose as
+        // often as an import: when it names nothing or names a directory and
+        // does not look like a path, leave it alone instead of warning.
+        if (
+            !token.looksLikePath &&
+            isSilentSpeculativeStatus(readResult.status, token.midLine)
+        ) {
             return { kind: "unexpanded" };
         }
         session.recordFailure(
@@ -740,6 +799,11 @@ async function expandToken(
             readResult.status,
             targetPath,
         );
+        return { kind: "unexpanded" };
+    }
+
+    if (!token.looksLikePath && !session.hasEdgeBudgetLeft()) {
+        session.recordTokenLimitAtToken(importerPath, token);
         return { kind: "unexpanded" };
     }
 
