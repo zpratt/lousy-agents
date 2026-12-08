@@ -139,7 +139,7 @@ describe("buildEffectiveDocument import limit", () => {
     });
 
     describe("when the tokens are not clearly paths and do not resolve", () => {
-        it("should count them against the same limit, so a file of them costs a bounded number of lookups", async () => {
+        it("should count them against their own lookup limit, so a file of them costs a bounded number of lookups", async () => {
             await writeFile(
                 join(repoRoot, "CLAUDE.md"),
                 "@types/node\n".repeat(40),
@@ -149,11 +149,78 @@ describe("buildEffectiveDocument import limit", () => {
             const result = await buildEffectiveDocument({
                 repoRoot,
                 rootRelativePath: "CLAUDE.md",
-                limits: { maxEdges: 5 },
+                limits: { maxEdges: 5, maxSpeculativeLookups: 5 },
                 fileSystem,
             });
 
             expect(fileSystem.inspected).toBeLessThanOrEqual(5 + 1);
+            expect(
+                result.expansionDiagnostics.filter(
+                    (d) => d.ruleId === SIZE_EXCEEDED,
+                ),
+            ).toHaveLength(1);
+        });
+    });
+
+    describe("when prose mentions that are not paths outnumber the import limit", () => {
+        it("should still expand a real import that follows them, with no diagnostic", async () => {
+            const mentions = Array.from(
+                { length: 300 },
+                (_, index) =>
+                    `- install @scope/pkg${index} for feature ${index}`,
+            ).join("\n");
+            await writeFile(join(repoRoot, "real.md"), "REAL CONTENT\n");
+            await writeFile(
+                join(repoRoot, "CLAUDE.md"),
+                `${mentions}\n@./real.md\n`,
+            );
+
+            const result = await buildEffectiveDocument({
+                repoRoot,
+                rootRelativePath: "CLAUDE.md",
+            });
+
+            expect(result.content).toContain("REAL CONTENT");
+            expect(result.expansionDiagnostics).toEqual([]);
+        });
+
+        it("should name the lookup limit once when the mentions exhaust it", async () => {
+            await writeFile(
+                join(repoRoot, "CLAUDE.md"),
+                "see @x and @y and @z here\n".repeat(4),
+            );
+
+            const result = await buildEffectiveDocument({
+                repoRoot,
+                rootRelativePath: "CLAUDE.md",
+                limits: { maxSpeculativeLookups: 3 },
+            });
+
+            expect(
+                result.expansionDiagnostics.map((d) => [d.ruleId, d.message]),
+            ).toEqual([
+                [
+                    SIZE_EXCEEDED,
+                    "Too many @ tokens (the limit is 3), so this import and the ones after it in CLAUDE.md were not expanded: x",
+                ],
+            ]);
+        });
+
+        it("should count a mention that resolves to a file against the import limit", async () => {
+            await writeFile(join(repoRoot, "notes"), "NOTES\n");
+            await writeFile(
+                join(repoRoot, "CLAUDE.md"),
+                "@./a.md\nsee @notes here\n",
+            );
+            await writeFile(join(repoRoot, "a.md"), "A\n");
+
+            const result = await buildEffectiveDocument({
+                repoRoot,
+                rootRelativePath: "CLAUDE.md",
+                limits: { maxEdges: 1 },
+            });
+
+            expect(result.content).not.toContain("NOTES");
             expect(
                 result.expansionDiagnostics.filter(
                     (d) => d.ruleId === SIZE_EXCEEDED,
