@@ -388,7 +388,7 @@ export class AnalyzeInstructionQualityUseCase {
                     suggestions: [
                         {
                             message:
-                                "No agent instruction files found. Supported formats: .github/copilot-instructions.md, .github/instructions/**/*.instructions.md, .github/agents/*.md, AGENTS.md, AGENTS.override.md, CLAUDE.md, .claude/CLAUDE.md",
+                                "No agent instruction files found. Supported formats: .github/copilot-instructions.md, .github/instructions/**/*.instructions.md, .github/agents/*.md, AGENTS.md, AGENTS.override.md, CLAUDE.md, CLAUDE.local.md, GEMINI.md, .claude/CLAUDE.md, .claude/AGENTS.md, .claude/rules/**/*.md, and CLAUDE.md, CLAUDE.local.md, AGENTS.md or AGENTS.override.md in any subdirectory",
                         },
                     ],
                     parsingErrors: [],

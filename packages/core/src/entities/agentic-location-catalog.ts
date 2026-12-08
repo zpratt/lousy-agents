@@ -215,6 +215,46 @@ export const AGENTIC_LOCATION_CATALOG: readonly AgenticLocationEntry[] = [
         harnessHints: ["claude"],
         instructionFormat: "claude-md",
     },
+    // Personal project memory, usually git-ignored (Claude Code docs: memory)
+    {
+        id: "instruction-claude-local-md",
+        path: "CLAUDE.local.md",
+        matchKind: "exact",
+        primaryConstruct: "instruction",
+        lintTarget: "instructions",
+        harnessHints: ["claude"],
+        instructionFormat: "claude-md",
+    },
+    // Modular project rules, loaded from any depth below .claude/rules
+    {
+        id: "instruction-claude-rules",
+        path: ".claude/rules",
+        matchKind: "directory-prefix",
+        primaryConstruct: "instruction",
+        lintTarget: "instructions",
+        harnessHints: ["claude"],
+        instructionFormat: "claude-md",
+        includeSubdirectories: true,
+    },
+    {
+        id: "instruction-claude-dir-agents-md",
+        path: ".claude/AGENTS.md",
+        matchKind: "exact",
+        primaryConstruct: "instruction",
+        lintTarget: "instructions",
+        harnessHints: ["claude"],
+        instructionFormat: "agents-md",
+    },
+    // Gemini CLI context file, which Copilot and Antigravity also read
+    {
+        id: "instruction-gemini-md",
+        path: "GEMINI.md",
+        matchKind: "exact",
+        primaryConstruct: "instruction",
+        lintTarget: "instructions",
+        harnessHints: ["copilot", "antigravity"],
+        instructionFormat: "agents-md",
+    },
     // Subagent lint root
     {
         id: "subagent-claude",
@@ -244,17 +284,42 @@ export const AGENTIC_LOCATION_CATALOG: readonly AgenticLocationEntry[] = [
 
 /**
  * Instruction filenames loaded in subdirectories as well as at the repository
- * root. Case-sensitive. Copilot does not load these from `.github/instructions`
- * (that directory accepts only `*.instructions.md`), so they stay Claude or
- * shared instructions wherever they sit.
+ * root, and the format each is linted as. Case-sensitive. Copilot does not
+ * load these from `.github/instructions` (that directory accepts only
+ * `*.instructions.md`), so they stay Claude or shared instructions wherever
+ * they sit.
  */
-export const NESTED_INSTRUCTION_FILENAMES: ReadonlySet<string> = new Set([
-    "CLAUDE.md",
-    "AGENTS.md",
-    "AGENTS.MD",
-    "agents.md",
-]);
+const NESTED_INSTRUCTION_FORMATS: ReadonlyMap<string, InstructionFileFormat> =
+    new Map<string, InstructionFileFormat>([
+        ["CLAUDE.md", "claude-md"],
+        ["CLAUDE.local.md", "claude-md"],
+        ["AGENTS.md", "agents-md"],
+        ["AGENTS.MD", "agents-md"],
+        ["agents.md", "agents-md"],
+        ["AGENTS.override.md", "agents-md"],
+    ]);
+
+export const NESTED_INSTRUCTION_FILENAMES: ReadonlySet<string> = new Set(
+    NESTED_INSTRUCTION_FORMATS.keys(),
+);
 
 export function isNestedInstructionFilename(fileName: string): boolean {
-    return NESTED_INSTRUCTION_FILENAMES.has(fileName);
+    return NESTED_INSTRUCTION_FORMATS.has(fileName);
+}
+
+/** The format a nested instruction filename is linted as, or null. */
+export function nestedInstructionFormat(
+    fileName: string,
+): InstructionFileFormat | null {
+    return NESTED_INSTRUCTION_FORMATS.get(fileName) ?? null;
+}
+
+/**
+ * Claude memory filenames. Claude Code loads one of these on demand from any
+ * directory it reads in, including skill, command, hook, and agent
+ * directories (observed on Claude Code 2.1.316), so the directory's own
+ * construct does not claim it.
+ */
+export function isClaudeMemoryFilename(fileName: string): boolean {
+    return fileName === "CLAUDE.md" || fileName === "CLAUDE.local.md";
 }

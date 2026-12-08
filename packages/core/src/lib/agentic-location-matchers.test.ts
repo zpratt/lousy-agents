@@ -402,12 +402,16 @@ describe("lintTargetEntries", () => {
             );
             expect(entries.map((e) => e.path).sort()).toEqual(
                 [
+                    ".claude/AGENTS.md",
                     ".claude/CLAUDE.md",
+                    ".claude/rules",
                     ".github/copilot-instructions.md",
                     ".github/instructions",
                     "AGENTS.md",
                     "AGENTS.override.md",
+                    "CLAUDE.local.md",
                     "CLAUDE.md",
+                    "GEMINI.md",
                 ].sort(),
             );
         });
@@ -502,6 +506,10 @@ describe("instructionDiscoveryEntries", () => {
             [
                 "agents-md",
                 "agents-md",
+                "agents-md",
+                "agents-md",
+                "claude-md",
+                "claude-md",
                 "claude-md",
                 "claude-md",
                 "copilot-agent",
@@ -621,11 +629,87 @@ describe("formatForAdditionalInstructionFile", () => {
         "AGENTS.md",
         ".claude/CLAUDE.md",
         ".github/agents/CLAUDE.md",
-        ".github/agents/team/CLAUDE.md",
         ".claude/skills/example/AGENTS.md",
         ".github/instructions/README.md",
         ".github/instructions/rules.instructions.md",
     ])("should leave %s to the catalog entry that already loads it", (path) => {
         expect(formatForAdditionalInstructionFile(path)).toBeNull();
+    });
+
+    describe("when the file is a nested CLAUDE.local.md or AGENTS.override.md", () => {
+        it.each([
+            ["packages/a/CLAUDE.local.md", "claude-md"],
+            ["services/payments/AGENTS.override.md", "agents-md"],
+            [".github/instructions/sub/CLAUDE.local.md", "claude-md"],
+        ] as const)("should format %s as %s", (path, format) => {
+            expect(formatForAdditionalInstructionFile(path)).toBe(format);
+        });
+
+        it.each([
+            "CLAUDE.local.md",
+            "AGENTS.override.md",
+            "packages/a/claude.local.md",
+            "packages/a/agents.override.md",
+        ])("should leave %s to an exact entry or out", (path) => {
+            expect(formatForAdditionalInstructionFile(path)).toBeNull();
+        });
+    });
+
+    describe("when a Claude memory file sits in a directory another construct owns", () => {
+        it.each([
+            ".github/agents/team/CLAUDE.md",
+            ".github/agents/team/CLAUDE.local.md",
+            ".claude/skills/example/CLAUDE.md",
+            ".claude/agents/CLAUDE.md",
+            ".claude/commands/CLAUDE.md",
+            ".claude/hooks/CLAUDE.md",
+            ".github/skills/example/CLAUDE.md",
+            ".github/hooks/CLAUDE.md",
+            ".agents/skills/example/CLAUDE.md",
+            ".pi/skills/example/CLAUDE.md",
+            ".pi/prompts/CLAUDE.md",
+            ".codex-plugin/CLAUDE.md",
+            "packages/a/.claude/CLAUDE.md",
+        ])(
+            "should format %s as claude-md, because Claude Code loads it on demand",
+            (path) => {
+                expect(formatForAdditionalInstructionFile(path)).toBe(
+                    "claude-md",
+                );
+            },
+        );
+
+        it.each([
+            ".github/agents/CLAUDE.md",
+            ".claude/rules/CLAUDE.md",
+            ".claude/rules/team/CLAUDE.md",
+        ])(
+            "should leave %s to the instruction walk that already discovers it",
+            (path) => {
+                expect(formatForAdditionalInstructionFile(path)).toBeNull();
+            },
+        );
+
+        it.each([
+            ".claude/skills/example/AGENTS.md",
+            ".github/agents/team/AGENTS.md",
+            ".claude/commands/AGENTS.override.md",
+        ])(
+            "should keep %s with the construct that owns its directory",
+            (path) => {
+                expect(formatForAdditionalInstructionFile(path)).toBeNull();
+            },
+        );
+    });
+
+    describe("when the path is not a nested instruction filename or leaves the repository", () => {
+        it.each([
+            "packages/a/claude.md",
+            "packages/a/NOTCLAUDE.md",
+            "../x/CLAUDE.md",
+            "/abs/CLAUDE.md",
+        ])("should return null for %s", (path) => {
+            expect(formatForAdditionalInstructionFile(path)).toBeNull();
+        });
     });
 });

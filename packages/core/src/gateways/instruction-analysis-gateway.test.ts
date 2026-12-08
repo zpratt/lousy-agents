@@ -604,6 +604,44 @@ npm test
         });
     });
 
+    describe("when a mandatory script is documented only in a nested or newly discovered instruction file", () => {
+        it.each([
+            "packages/a/CLAUDE.md",
+            "packages/a/CLAUDE.local.md",
+            "services/p/AGENTS.override.md",
+            "CLAUDE.local.md",
+            "GEMINI.md",
+            ".claude/rules/testing.md",
+        ])(
+            "should count the script as documented in %s",
+            async (relativePath) => {
+                const scriptName = chance.word({ length: 10 });
+                const absolutePath = join(testDir, ...relativePath.split("/"));
+                await mkdir(join(absolutePath, ".."), { recursive: true });
+                await writeFile(
+                    absolutePath,
+                    `# Commands\n\nRun npm run ${scriptName} before you commit.\n`,
+                );
+                const scripts: DiscoveredScript[] = [
+                    {
+                        name: scriptName,
+                        command: chance.word(),
+                        phase: "test",
+                        isMandatory: true,
+                    },
+                ];
+
+                const result = await gateway.analyzeCoverage(
+                    testDir,
+                    scripts,
+                    [],
+                );
+
+                expect(result.summary.totalDocumented).toBe(1);
+            },
+        );
+    });
+
     describe("when discovery stops at its directory limit", () => {
         const DiscoveryLimitRuleId = "instruction/discovery-limit-reached";
 
