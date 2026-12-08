@@ -96,6 +96,38 @@ describe("scanning a file with more @ imports than the limit", () => {
         expect(importLimit).toBeUndefined();
     });
 
+    describe("when prose mentions that are not clearly paths resolve to files", () => {
+        it("should count them against the same limit lint does", async () => {
+            const names = Array.from(
+                { length: DEFAULT_MAX_EDGES + 10 },
+                (_, i) => `n${i}`,
+            );
+            await Promise.all(
+                names.map((name) =>
+                    writeFile(join(repoRoot, name), `${name}\n`),
+                ),
+            );
+            await writeFile(
+                join(repoRoot, CLAUDE_MD),
+                names.map((name) => `see @${name} now\n`).join(""),
+            );
+
+            const { edges, importLimit } = await hardImportsOfClaudeMd();
+
+            expect(edges).toHaveLength(DEFAULT_MAX_EDGES);
+            expect(importLimit?.files).toEqual([CLAUDE_MD]);
+        });
+
+        it("should record no edge for a mention that names a directory", async () => {
+            await mkdir(join(repoRoot, "docs"));
+            await writeFile(join(repoRoot, CLAUDE_MD), "see @docs for more\n");
+
+            const { edges } = await hardImportsOfClaudeMd();
+
+            expect(edges).toEqual([]);
+        });
+    });
+
     describe("when a 1 MiB file is nothing but the same import", () => {
         it("should end with at most the limit's edges, and still see an outside symlink named first", async () => {
             await writeFile(join(repoRoot, "a.md"), "a\n");
