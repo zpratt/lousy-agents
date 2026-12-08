@@ -21,6 +21,7 @@ describe("findImportTokens", () => {
                         end: target.length + 1,
                         rawTarget: target,
                         looksLikePath: true,
+                        midLine: false,
                     },
                 ]);
             },
@@ -37,6 +38,7 @@ describe("findImportTokens", () => {
                     end: 16,
                     rawTarget: "AGENTS.md",
                     looksLikePath: true,
+                    midLine: false,
                 },
             ]);
         });
@@ -61,6 +63,7 @@ describe("findImportTokens", () => {
                     end: 16,
                     rawTarget: "./has space.md",
                     looksLikePath: true,
+                    midLine: false,
                 },
             ]);
         });
@@ -90,16 +93,113 @@ describe("findImportTokens", () => {
         });
 
         it.each([
-            [
-                "a mention in the middle of a line",
-                "see @AGENTS.md for details\n",
-            ],
             ["an email address", "contact a@b.com\n"],
+            [
+                "@ after an opening parenthesis",
+                "Shared rules (@AGENTS.md) apply.\n",
+            ],
+            ["@ directly after a letter", "handle@AGENTS.md\n"],
             ["a lone @", "@\n"],
             ["a doubled @", "@@x.md\n"],
             ["@ followed by a space", "@ ./a.md\n"],
         ])("should skip %s", (_label, content) => {
             expect(rawTargets(content)).toEqual([]);
+        });
+    });
+
+    describe("when @ follows whitespace in the middle of a line", () => {
+        it.each([
+            [
+                "a space",
+                "Follow the shared rules in @AGENTS.md before editing.\n",
+            ],
+            [
+                "a tab",
+                "Follow the shared rules in\t@AGENTS.md before editing.\n",
+            ],
+            [
+                "a no-break space",
+                "Follow the shared rules in\u00A0@AGENTS.md before editing.\n",
+            ],
+        ])("should return one token after %s", (_label, content) => {
+            expect(rawTargets(content)).toEqual(["AGENTS.md"]);
+        });
+
+        it.each([
+            ["an ideographic space", "x\u3000@a.md\n"],
+            ["an em space", "x\u2003@a.md\n"],
+            ["a byte-order mark on line 1", "\uFEFF@a.md\n"],
+        ])(
+            "should return a token after %s, which JavaScript's \\s matches (inferred, not observed)",
+            (_label, content) => {
+                expect(rawTargets(content)).toEqual(["a.md"]);
+            },
+        );
+
+        it("should end the path at the next whitespace without stripping punctuation", () => {
+            expect(rawTargets("Read @AGENTS.md, then edit.\n")).toEqual([
+                "AGENTS.md,",
+            ]);
+        });
+
+        it("should give the exact span of the token", () => {
+            const content = "see @./guide.md here\n";
+
+            const [token] = findImportTokens(content);
+
+            expect(token).toEqual({
+                start: content.indexOf("@"),
+                end: content.indexOf(" here"),
+                rawTarget: "./guide.md",
+                looksLikePath: true,
+                midLine: true,
+            });
+        });
+
+        it("should treat a mid-line token as a path only when it starts with a path prefix", () => {
+            const tokens = findImportTokens(
+                "see @./a.md, @../b.md, @/c, @~/d.md, @AGENTS.md and @john.doe\n",
+            );
+
+            expect(
+                tokens.map((token) => [token.rawTarget, token.looksLikePath]),
+            ).toEqual([
+                ["./a.md,", true],
+                ["../b.md,", true],
+                ["/c,", false],
+                ["~/d.md,", true],
+                ["AGENTS.md", false],
+                ["john.doe", false],
+            ]);
+        });
+
+        it("should treat a mid-line token with a leading slash as a path only when it has an extension", () => {
+            const tokens = findImportTokens(
+                "the @/components alias and @/etc/rules.md\n",
+            );
+
+            expect(
+                tokens.map((token) => [token.rawTarget, token.looksLikePath]),
+            ).toEqual([
+                ["/components", false],
+                ["/etc/rules.md", true],
+            ]);
+        });
+
+        it("should still treat a line-start token with an extension as a path", () => {
+            const [token] = findImportTokens("@AGENTS.md\n");
+
+            expect(token?.looksLikePath).toBe(true);
+        });
+
+        it("should treat a token right after a byte-order mark as a line-start token", () => {
+            const [token] = findImportTokens("\uFEFF@AGENTS.md\n");
+
+            expect(token?.looksLikePath).toBe(true);
+        });
+
+        it("should skip a mid-line @ inside a code span", () => {
+            expect(rawTargets("Use `x @./q.md` here.\n")).toEqual([]);
         });
     });
 

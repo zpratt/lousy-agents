@@ -339,7 +339,8 @@ const DISCOVERY_WORDING: DiscoveryLimitWording = {
 
 const NESTED_FILENAME_DEPTH_WORDING: DiscoveryLimitWording = {
     subject: "Instruction file discovery",
-    missing: "CLAUDE.md, AGENTS.md, AGENTS.MD, and agents.md files",
+    missing:
+        "CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, and agents.md files",
     consequence: "may not have been analyzed",
 };
 
@@ -414,11 +415,12 @@ function isExactFileAlias(
 }
 
 /**
- * True when a directory the nested walk did not enter could hold a
- * CLAUDE.md or AGENTS.md that lint would analyze, so the depth limit may have
- * hidden one. Under a skill, hook, or agent directory those names belong to
- * the construct that owns the directory and are never analyzed as
- * instructions; under `.github/instructions` they are.
+ * True when a directory the nested walk did not enter could hold a nested
+ * instruction file that lint would analyze, so the depth limit may have
+ * hidden one. A `CLAUDE.md` is analyzed wherever no instruction walk already
+ * discovers it, including skill, hook, command, and agent directories, as
+ * Claude Code loads it there; an `AGENTS.md` in those directories belongs to
+ * the construct that owns the directory.
  */
 function isNestedFilenameAnalyzedBelow(directory: string): boolean {
     return (

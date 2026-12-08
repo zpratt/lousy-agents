@@ -373,8 +373,23 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
             expect(diagnostics).toEqual([]);
         });
 
-        it("should report nothing for a CLAUDE.md link inside a subagent directory, because the subagent catalog owns that path", async () => {
+        it("should report a CLAUDE.md link inside a subagent directory, because Claude Code loads that file as memory", async () => {
             await linkOutside(".claude/agents/team/CLAUDE.md");
+
+            const diagnostics = await discoveryDiagnostics();
+
+            expect(diagnostics).toEqual([
+                expect.objectContaining({
+                    ruleId: SymlinkSkippedRuleId,
+                    message: expect.stringContaining(
+                        ".claude/agents/team/CLAUDE.md.",
+                    ),
+                }),
+            ]);
+        });
+
+        it("should report nothing for an AGENTS.md link inside a subagent directory, because the subagent catalog owns that path", async () => {
+            await linkOutside(".claude/agents/team/AGENTS.md");
 
             const diagnostics = await discoveryDiagnostics();
 
@@ -752,7 +767,7 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
     describe("when .github/instructions is nested deeper than the depth limit", () => {
         const DiscoveryLimitRuleId = "instruction/discovery-limit-reached";
         const instructionsPath = join(".github", "instructions");
-        const NestedFilenameDepthMessage = `Instruction file discovery did not go more than ${DEFAULT_MAX_WALK_DEPTH} directories deep, so CLAUDE.md, AGENTS.md, AGENTS.MD, and agents.md files in deeper directories may not have been analyzed.`;
+        const NestedFilenameDepthMessage = `Instruction file discovery did not go more than ${DEFAULT_MAX_WALK_DEPTH} directories deep, so CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, and agents.md files in deeper directories may not have been analyzed.`;
 
         async function writeNested(levels: number, name: string) {
             const directory = join(
@@ -990,7 +1005,7 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
             expect(diagnostics).toEqual([
                 {
                     ruleId: "instruction/discovery-limit-reached",
-                    message: `Instruction file discovery did not go more than ${DEFAULT_MAX_WALK_DEPTH} directories deep, so CLAUDE.md, AGENTS.md, AGENTS.MD, and agents.md files in deeper directories may not have been analyzed.`,
+                    message: `Instruction file discovery did not go more than ${DEFAULT_MAX_WALK_DEPTH} directories deep, so CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, and agents.md files in deeper directories may not have been analyzed.`,
                 },
             ]);
         });
@@ -1125,40 +1140,55 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
                 expect.objectContaining({
                     ruleId: DiscoveryLimitRuleId,
                     message: expect.stringContaining(
-                        "CLAUDE.md, AGENTS.md, AGENTS.MD, and agents.md",
+                        "CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, and agents.md",
                     ),
                 }),
             ]);
         });
 
-        it("should stay silent for a deep directory under .claude/skills, where a CLAUDE.md belongs to the skill", async () => {
+        it("should report a possible miss for a deep directory under .claude/skills, where Claude Code still loads a CLAUDE.md", async () => {
             const diagnostics = await discoverDiagnostics([
                 ".claude",
                 "skills",
                 ...levels(DEFAULT_MAX_WALK_DEPTH),
             ]);
 
-            expect(diagnostics).toEqual([]);
+            expect(diagnostics).toEqual([
+                expect.objectContaining({
+                    ruleId: DiscoveryLimitRuleId,
+                    message: expect.stringContaining("CLAUDE.md"),
+                }),
+            ]);
         });
 
-        it("should stay silent for a deep directory under .claude/hooks, where a CLAUDE.md belongs to the hook", async () => {
+        it("should report a possible miss for a deep directory under .claude/hooks, where Claude Code still loads a CLAUDE.md", async () => {
             const diagnostics = await discoverDiagnostics([
                 ".claude",
                 "hooks",
                 ...levels(DEFAULT_MAX_WALK_DEPTH),
             ]);
 
-            expect(diagnostics).toEqual([]);
+            expect(diagnostics).toEqual([
+                expect.objectContaining({
+                    ruleId: DiscoveryLimitRuleId,
+                    message: expect.stringContaining("CLAUDE.md"),
+                }),
+            ]);
         });
 
-        it("should stay silent for a deep directory under .github/agents, where a CLAUDE.md is an agent", async () => {
+        it("should report a possible miss for a deep directory under .github/agents, where Claude Code still loads a CLAUDE.md", async () => {
             const diagnostics = await discoverDiagnostics([
                 ".github",
                 "agents",
                 ...levels(DEFAULT_MAX_WALK_DEPTH),
             ]);
 
-            expect(diagnostics).toEqual([]);
+            expect(diagnostics).toEqual([
+                expect.objectContaining({
+                    ruleId: DiscoveryLimitRuleId,
+                    message: expect.stringContaining("CLAUDE.md"),
+                }),
+            ]);
         });
     });
 
@@ -1200,6 +1230,268 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
             expect(
                 files.map((f) => relative(testDir, f.filePath)).sort(),
             ).toEqual(["AGENTS.md", "agents.md"]);
+        });
+    });
+
+    describe("when instruction files sit in the Claude, Gemini, and .claude/AGENTS.md locations", () => {
+        async function writeRepoFile(
+            relativePath: string,
+            content = "# Instructions\n",
+        ): Promise<string> {
+            const absolutePath = join(testDir, ...relativePath.split("/"));
+            await mkdir(dirname(absolutePath), { recursive: true });
+            await writeFile(absolutePath, content);
+            return absolutePath;
+        }
+
+        async function discoveredPaths(): Promise<
+            Array<{ path: string; format: string }>
+        > {
+            const files = await gateway.discoverInstructionFiles(testDir);
+            return files
+                .map((file) => ({
+                    path: relative(testDir, file.filePath)
+                        .split("\\")
+                        .join("/"),
+                    format: file.format,
+                }))
+                .sort((left, right) => left.path.localeCompare(right.path));
+        }
+
+        it("should discover a root CLAUDE.local.md as claude-md alongside CLAUDE.md", async () => {
+            await writeRepoFile("CLAUDE.md");
+            await writeRepoFile("CLAUDE.local.md");
+
+            const discovered = await discoveredPaths();
+
+            expect(discovered).toEqual([
+                { path: "CLAUDE.local.md", format: "claude-md" },
+                { path: "CLAUDE.md", format: "claude-md" },
+            ]);
+        });
+
+        it("should expand the @ imports of a root CLAUDE.local.md as it does for CLAUDE.md", async () => {
+            const importedName = `${chance.word({ length: 8 })}.md`;
+            const importedText = chance.sentence();
+            await writeRepoFile(importedName, `${importedText}\n`);
+            await writeRepoFile("CLAUDE.local.md", `@./${importedName}\n`);
+            const files = await gateway.discoverInstructionFiles(testDir);
+            const local = files.find((file) =>
+                file.filePath.endsWith("CLAUDE.local.md"),
+            );
+
+            const expanded =
+                await createClaudeInstructionImportExpander().expandClaudeEntrypoint(
+                    {
+                        repoRoot: testDir,
+                        absoluteFilePath: local?.filePath ?? "",
+                    },
+                );
+
+            expect(local?.format).toBe("claude-md");
+            expect(expanded.expansionDiagnostics).toEqual([]);
+            expect(expanded.content).toContain(importedText);
+        });
+
+        it("should discover every .md file under .claude/rules at any depth as claude-md", async () => {
+            await writeRepoFile(".claude/rules/testing.md");
+            await writeRepoFile(".claude/rules/frontend/react.md");
+            await writeRepoFile(".claude/rules/notes.txt");
+
+            const discovered = await discoveredPaths();
+
+            expect(discovered).toEqual([
+                {
+                    path: ".claude/rules/frontend/react.md",
+                    format: "claude-md",
+                },
+                { path: ".claude/rules/testing.md", format: "claude-md" },
+            ]);
+        });
+
+        it("should discover a CLAUDE.md inside .claude/rules once", async () => {
+            await writeRepoFile(".claude/rules/CLAUDE.md");
+
+            const discovered = await discoveredPaths();
+
+            expect(discovered).toEqual([
+                { path: ".claude/rules/CLAUDE.md", format: "claude-md" },
+            ]);
+        });
+
+        it("should leave out a .claude/rules file that links outside the repository", async () => {
+            const outsideDir = join(
+                tmpdir(),
+                `test-instruction-outside-${chance.guid()}`,
+            );
+            await mkdir(outsideDir, { recursive: true });
+            await writeFile(join(outsideDir, "shared.md"), "# Shared\n");
+            await mkdir(join(testDir, ".claude", "rules"), { recursive: true });
+            await symlink(
+                join(outsideDir, "shared.md"),
+                join(testDir, ".claude", "rules", "shared.md"),
+            );
+
+            try {
+                const discovered = await discoveredPaths();
+
+                expect(discovered).toEqual([]);
+            } finally {
+                await rm(outsideDir, { recursive: true, force: true });
+            }
+        });
+
+        it("should stop at a symlink cycle under .claude/rules and discover each real file once", async () => {
+            await writeRepoFile(".claude/rules/team/style.md");
+            await symlink(
+                join(testDir, ".claude", "rules"),
+                join(testDir, ".claude", "rules", "team", "loop"),
+            );
+
+            const discovered = await discoveredPaths();
+
+            expect(discovered).toEqual([
+                { path: ".claude/rules/team/style.md", format: "claude-md" },
+            ]);
+        });
+
+        it("should discover a root GEMINI.md as agents-md", async () => {
+            await writeRepoFile("GEMINI.md");
+
+            const discovered = await discoveredPaths();
+
+            expect(discovered).toEqual([
+                { path: "GEMINI.md", format: "agents-md" },
+            ]);
+        });
+
+        it("should discover .claude/AGENTS.md once as agents-md", async () => {
+            await writeRepoFile(".claude/AGENTS.md");
+
+            const discovered = await discoveredPaths();
+
+            expect(discovered).toEqual([
+                { path: ".claude/AGENTS.md", format: "agents-md" },
+            ]);
+        });
+    });
+
+    describe("when nested instruction files sit across the repository", () => {
+        async function writeRepoFiles(
+            relativePaths: readonly string[],
+        ): Promise<void> {
+            for (const relativePath of relativePaths) {
+                const absolutePath = join(testDir, ...relativePath.split("/"));
+                await mkdir(dirname(absolutePath), { recursive: true });
+                await writeFile(absolutePath, "# Instructions\n");
+            }
+        }
+
+        async function discoveredFormats(): Promise<Record<string, string>> {
+            const files = await gateway.discoverInstructionFiles(testDir);
+            const formats: Record<string, string> = {};
+            for (const file of files) {
+                const path = relative(testDir, file.filePath)
+                    .split("\\")
+                    .join("/");
+                expect(formats[path]).toBeUndefined();
+                formats[path] = file.format;
+            }
+            return formats;
+        }
+
+        it("should discover each root, catalog, and nested file once with the format of the walk that owns it", async () => {
+            await writeRepoFiles([
+                "CLAUDE.md",
+                "AGENTS.md",
+                ".claude/CLAUDE.md",
+                ".claude/rules/CLAUDE.md",
+                ".github/agents/CLAUDE.md",
+                "packages/a/CLAUDE.md",
+            ]);
+
+            const formats = await discoveredFormats();
+
+            expect(formats).toEqual({
+                "CLAUDE.md": "claude-md",
+                "AGENTS.md": "agents-md",
+                ".claude/CLAUDE.md": "claude-md",
+                ".claude/rules/CLAUDE.md": "claude-md",
+                ".github/agents/CLAUDE.md": "copilot-agent",
+                "packages/a/CLAUDE.md": "claude-md",
+            });
+        });
+
+        it("should discover nested CLAUDE.local.md and AGENTS.override.md beside their siblings", async () => {
+            await writeRepoFiles([
+                "packages/a/CLAUDE.md",
+                "packages/a/CLAUDE.local.md",
+                "packages/a/AGENTS.md",
+                "services/payments/AGENTS.md",
+                "services/payments/AGENTS.override.md",
+            ]);
+
+            const formats = await discoveredFormats();
+
+            expect(formats).toEqual({
+                "packages/a/CLAUDE.md": "claude-md",
+                "packages/a/CLAUDE.local.md": "claude-md",
+                "packages/a/AGENTS.md": "agents-md",
+                "services/payments/AGENTS.md": "agents-md",
+                "services/payments/AGENTS.override.md": "agents-md",
+            });
+        });
+
+        it("should discover a CLAUDE.md under skill, command, and agent subdirectories as claude-md", async () => {
+            await writeRepoFiles([
+                ".github/agents/sub/CLAUDE.md",
+                ".claude/skills/x/CLAUDE.md",
+                ".claude/commands/CLAUDE.md",
+                ".github/instructions/sub/CLAUDE.md",
+                ".github/instructions/README.md",
+                "packages/a/.claude/CLAUDE.md",
+            ]);
+
+            const formats = await discoveredFormats();
+
+            expect(formats).toEqual({
+                ".github/agents/sub/CLAUDE.md": "claude-md",
+                ".claude/skills/x/CLAUDE.md": "claude-md",
+                ".claude/commands/CLAUDE.md": "claude-md",
+                ".github/instructions/sub/CLAUDE.md": "claude-md",
+                "packages/a/.claude/CLAUDE.md": "claude-md",
+            });
+        });
+
+        it("should leave out nested files under dist at any depth and keep a Dist directory", async () => {
+            await writeRepoFiles([
+                "dist/CLAUDE.md",
+                "packages/a/dist/AGENTS.md",
+                ".claude/rules/dist/x.md",
+                "Dist/CLAUDE.md",
+            ]);
+
+            const formats = await discoveredFormats();
+
+            expect(formats).toEqual({ "Dist/CLAUDE.md": "claude-md" });
+        });
+
+        it("should discover a CLAUDE.local.md ten directories deep and not eleven", async () => {
+            const levels = (count: number) =>
+                Array.from({ length: count }, (_, level) => `d${level}`).join(
+                    "/",
+                );
+            await writeRepoFiles([
+                `${levels(DEFAULT_MAX_WALK_DEPTH)}/CLAUDE.local.md`,
+                `${levels(DEFAULT_MAX_WALK_DEPTH + 1)}/CLAUDE.local.md`,
+            ]);
+
+            const formats = await discoveredFormats();
+
+            expect(formats).toEqual({
+                [`${levels(DEFAULT_MAX_WALK_DEPTH)}/CLAUDE.local.md`]:
+                    "claude-md",
+            });
         });
     });
 });

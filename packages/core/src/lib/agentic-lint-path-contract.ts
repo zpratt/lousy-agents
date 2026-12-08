@@ -35,4 +35,8 @@ export const LINT_RELEVANT_PATH_CONTRACT: readonly LintRelevantPathExpectation[]
         },
         { path: "AGENTS.md", construct: "instruction" },
         { path: "CLAUDE.md", construct: "instruction" },
+        { path: "CLAUDE.local.md", construct: "instruction" },
+        { path: "GEMINI.md", construct: "instruction" },
+        { path: ".claude/AGENTS.md", construct: "instruction" },
+        { path: ".claude/rules/example.md", construct: "instruction" },
     ] as const;
