@@ -153,7 +153,7 @@ Each script and tool is mapped to an SDLC phase (test, build, lint, format, secu
 
 ### Validating Instruction Coverage
 
-The `validate_instruction_coverage` tool checks if your repository instructions document all mandatory feedback loops. It reads the same instruction files that `analyze_instruction_quality` discovers (`.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md`, `.github/agents/*.md`, `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md` and `.claude/CLAUDE.md`), so a script documented only in `AGENTS.md` or `CLAUDE.md` counts as documented. Symlinks that stay inside the repository are followed, as in lint.
+The `validate_instruction_coverage` tool checks if your repository instructions document all mandatory feedback loops. It reads the same instruction files that `analyze_instruction_quality` discovers (`.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md`, `.github/agents/*.md`, `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.claude/CLAUDE.md`, `.claude/AGENTS.md`, `.claude/rules/**/*.md`, and `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `AGENTS.override.md` in any subdirectory), so a script documented only in `AGENTS.md`, `CLAUDE.md`, or a nested file such as `packages/a/CLAUDE.md` counts as documented. Symlinks that stay inside the repository are followed, as in lint.
 
 **Response Format:**
 
