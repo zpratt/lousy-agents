@@ -47,8 +47,8 @@
     "devDependencies": {
         "@biomejs/biome": "2.6.10",
         "@modelcontextprotocol/server-sequential-thinking": "2026.8.31",
-        "@rspack/cli": "2.3.6",
-        "@rspack/core": "2.3.6",
+        "@rspack/cli": "2.3.7",
+        "@rspack/core": "2.3.7",
         "@types/chance": "1.1.8",
         "@types/mdast": "4.0.4",
         "@types/node": "26.6.11",
