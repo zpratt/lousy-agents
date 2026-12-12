@@ -55,7 +55,7 @@
         "chance": "1.1.13",
         "fast-check": "4.11.0",
         "testcontainers": "12.2.2",
-        "tsx": "4.23.15",
+        "tsx": "4.23.16",
         "typescript": "7.0.2",
         "vitest": "5.1.2",
         "whatwg-fetch": "3.6.20",
