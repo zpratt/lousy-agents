@@ -21,7 +21,7 @@
         "react-dom": "19.3.1"
     },
     "devDependencies": {
-        "@biomejs/biome": "2.6.10",
+        "@biomejs/biome": "2.6.11",
         "@lousy-agents/mcp": "5.23.22",
         "@modelcontextprotocol/server-sequential-thinking": "2026.8.31",
         "@testing-library/jest-dom": "8.0.0",
