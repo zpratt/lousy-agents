@@ -53,6 +53,8 @@ export interface RawEdge {
      * edge only if it resolves to a file, and a miss is not reported.
      */
     speculative?: true;
+    /** Set on an `@` token that follows whitespace instead of starting a line */
+    midLine?: true;
 }
 
 function isExternalUrl(href: string): boolean {
@@ -87,6 +89,7 @@ function hardImportEdges(body: string): RawEdge[] {
             type: "hard-import",
             rawTarget: token.rawTarget,
             ...(token.looksLikePath ? {} : { speculative: true as const }),
+            ...(token.midLine ? { midLine: true as const } : {}),
         }),
     );
 }

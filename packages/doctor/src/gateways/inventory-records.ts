@@ -2,12 +2,14 @@ import { isNestedInstructionFilename } from "@lousy-agents/core/entities/agentic
 import { readTextWithinRoot } from "@lousy-agents/core/gateways/file-system-utils.js";
 import type { FileIdentity } from "@lousy-agents/core/gateways/read-regular-file-no-follow.js";
 import {
+    formatForAdditionalInstructionFile,
     isExcludedBySuffix,
     primaryConstructTypeForPath,
 } from "@lousy-agents/core/lib/agentic-location-matchers.js";
 import {
     DEFAULT_MAX_EDGES,
     DEFAULT_MAX_FILE_BYTES,
+    DEFAULT_MAX_SPECULATIVE_LOOKUPS,
 } from "@lousy-agents/core/lib/instruction-import-expand.js";
 import type {
     ConstructType,
@@ -17,7 +19,10 @@ import type {
 } from "../entities/edge-types.js";
 import { determineHarness } from "../entities/harness-footprints.js";
 import { parseRawEdges } from "../lib/edge-parser.js";
-import { limitHardImports } from "../lib/limit-hard-imports.js";
+import {
+    limitHardImports,
+    limitResolvedHardImports,
+} from "../lib/limit-hard-imports.js";
 import { type EdgeResolutionContext, resolveEdge } from "./edge-resolution.js";
 import type { McpServerRecord } from "./mcp-config.js";
 
@@ -107,6 +112,12 @@ function fileNameOf(relPath: string): string {
 }
 
 function ownerOf(relPath: string): HarnessName | null {
+    // Lint discovers a nested Claude memory file that no catalog walk owns,
+    // even under another harness's directory, because Claude Code loads it
+    // there on demand. Doctor attributes it the same way.
+    if (formatForAdditionalInstructionFile(relPath) === "claude-md") {
+        return "claude";
+    }
     const harness = determineHarness(relPath);
     if (harness === null) {
         return null;
@@ -163,16 +174,20 @@ async function toInventoryRecord(
     ctx: EdgeResolutionContext,
 ): Promise<BuiltRecord> {
     const parsed = content === null ? [] : parseRawEdges(content);
-    const { edges: rawEdges, overLimit } = limitHardImports(
+    const { edges: rawEdges, overLimit: rawOverLimit } = limitHardImports(
         parsed,
         DEFAULT_MAX_EDGES,
+        DEFAULT_MAX_SPECULATIVE_LOOKUPS,
     );
     const resolved = await Promise.all(
         rawEdges.map((raw) =>
             resolveEdge(raw, file.absPath, file.readRelPath, ctx),
         ),
     );
-    const edges = resolved.filter((edge): edge is Edge => edge !== null);
+    const { edges, overLimit: resolvedOverLimit } = limitResolvedHardImports(
+        resolved.filter((edge): edge is Edge => edge !== null),
+        DEFAULT_MAX_EDGES,
+    );
 
     return {
         record: {
@@ -183,7 +198,7 @@ async function toInventoryRecord(
             loadMechanism: "convention-loaded",
             edges,
         },
-        importsOverLimit: overLimit,
+        importsOverLimit: rawOverLimit || resolvedOverLimit,
     };
 }
 

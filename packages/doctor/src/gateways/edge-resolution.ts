@@ -86,6 +86,12 @@ async function resolveHardImportEdge(
         [ctx.repoRoot, ctx.rootReal],
     );
     if (!normalized.ok) {
+        // As in core import expansion, a token that is not clearly a path
+        // and points outside the repository, such as the bundler alias
+        // `@/components` in prose, is not an import.
+        if (raw.speculative === true) {
+            return null;
+        }
         return malformedEdge(
             "hard-import",
             from,
@@ -100,9 +106,15 @@ async function resolveHardImportEdge(
     if (target.ok) {
         return wellFormedEdge("hard-import", from, normalized.relativePath);
     }
-    // A token such as `@types/node` that is not clearly a path and does not
-    // resolve is not an import at all, so it is not a broken one either.
-    if (target.status === "unresolved" && raw.speculative === true) {
+    // A token such as `@types/node` that is not clearly a path and names
+    // nothing, or such a token in the middle of a line (`see @docs`) that
+    // names a directory, is not an import at all, so it is not a broken one
+    // either. Core import expansion leaves the same ones alone.
+    if (
+        raw.speculative === true &&
+        (target.status === "unresolved" ||
+            (raw.midLine === true && target.status === "not-regular"))
+    ) {
         return null;
     }
     return malformedEdge(

@@ -1386,4 +1386,74 @@ describe("lint and doctor discovery", () => {
             );
         });
     });
+
+    describe("when instruction files sit in the locations the catalog epic added", () => {
+        let root: string;
+        let full: LintResult;
+        let inventory: InventoryItem[];
+        const expectedFormats = {
+            "CLAUDE.local.md": "claude-md",
+            "GEMINI.md": "agents-md",
+            ".claude/AGENTS.md": "agents-md",
+            ".claude/rules/team/style.md": "claude-md",
+            "packages/a/CLAUDE.local.md": "claude-md",
+            "services/x/AGENTS.override.md": "agents-md",
+            ".github/agents/sub/CLAUDE.md": "claude-md",
+            ".claude/commands/CLAUDE.md": "claude-md",
+        } as const;
+
+        beforeAll(async () => {
+            root = await makeRoot("catalog-epic-locations");
+            await writeRepo(
+                root,
+                Object.fromEntries(
+                    [
+                        ...Object.keys(expectedFormats),
+                        "dist/CLAUDE.md",
+                        "packages/a/dist/AGENTS.md",
+                    ].map((path) => [path, INSTRUCTION]),
+                ),
+            );
+            const [lintFull, doctor] = await Promise.all([
+                runLint({
+                    directory: root,
+                    targets: { instructions: true },
+                    logger: silentLogger,
+                }),
+                runDoctor(root),
+            ]);
+            full = lintFull;
+            inventory = doctor.report.inventory;
+        });
+
+        afterAll(async () => {
+            if (root) {
+                await rm(root, { recursive: true, force: true });
+            }
+        });
+
+        it("should lint each file with the format of the location that loads it", () => {
+            for (const [path, format] of Object.entries(expectedFormats)) {
+                expect(instructionFormat(full, root, path)).toBe(format);
+            }
+        });
+
+        it("should inventory the same instruction files in doctor", () => {
+            const inventoried = sortedPaths(inventory);
+
+            for (const path of Object.keys(expectedFormats)) {
+                expect(inventoried).toContain(path);
+            }
+        });
+
+        it("should leave files under dist out of both tools", () => {
+            for (const path of [
+                "dist/CLAUDE.md",
+                "packages/a/dist/AGENTS.md",
+            ]) {
+                expect(instructionFormat(full, root, path)).toBeUndefined();
+                expect(sortedPaths(inventory)).not.toContain(path);
+            }
+        });
+    });
 });

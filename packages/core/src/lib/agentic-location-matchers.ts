@@ -7,8 +7,10 @@ import {
     AGENTIC_LOCATION_CATALOG,
     type AgenticConstructType,
     type AgenticLocationEntry,
+    isClaudeMemoryFilename,
     isNestedInstructionFilename,
     type LintDiscoveryTarget,
+    nestedInstructionFormat,
 } from "../entities/agentic-location-catalog.js";
 import type { InstructionFileFormat } from "../entities/instruction-quality.js";
 
@@ -203,11 +205,52 @@ export function instructionDiscoveryEntries(
 }
 
 /**
- * Format for a `CLAUDE.md`, `AGENTS.md`, `AGENTS.MD`, or `agents.md` that the
- * catalog's exact paths and suffix walks do not already load.
+ * True when an instruction catalog entry's own stat or walk discovers the
+ * path: the exact path, or a `.md` file (or one with the entry's suffix)
+ * directly in a directory-prefix entry, or anywhere below it when the entry
+ * includes subdirectories. This mirrors the discovery walks, which take
+ * `fileSuffix` and `includeSubdirectories` from the same entry.
+ */
+export function isDiscoveredByInstructionEntry(
+    path: string,
+    catalog: readonly AgenticLocationEntry[] = AGENTIC_LOCATION_CATALOG,
+): boolean {
+    const normalized = normalizeRepoRelativePath(path);
+    if (normalized === "") {
+        return false;
+    }
+    return instructionDiscoveryEntries(catalog).some((entry) =>
+        entryDiscoversPath(entry, normalized),
+    );
+}
+
+function entryDiscoversPath(
+    entry: AgenticLocationEntry,
+    normalized: string,
+): boolean {
+    if (entry.matchKind === "exact") {
+        return normalized === entry.path;
+    }
+    if (!normalized.startsWith(`${entry.path}/`)) {
+        return false;
+    }
+    if (!normalized.endsWith(entry.fileSuffix ?? ".md")) {
+        return false;
+    }
+    const below = normalized.slice(entry.path.length + 1);
+    return entry.includeSubdirectories === true || !below.includes("/");
+}
+
+/**
+ * Format for a nested instruction filename (`CLAUDE.md`, `CLAUDE.local.md`,
+ * `AGENTS.md`, `AGENTS.MD`, `agents.md`, `AGENTS.override.md`) that the
+ * catalog's exact paths and directory walks do not already load.
  *
- * A directory that loads every markdown file keeps the file (`null` here).
- * A suffix-restricted directory such as `.github/instructions` does not load
+ * A Claude memory file is kept wherever no instruction walk discovers it,
+ * even in a skill, command, hook, or agent directory, because Claude Code
+ * loads it on demand there. An agents file in a directory that loads every
+ * markdown file stays with that directory's construct (`null` here). A
+ * suffix-restricted directory such as `.github/instructions` does not load
  * these names, so they stay Claude or shared instructions.
  */
 export function formatForAdditionalInstructionFile(
@@ -220,8 +263,14 @@ export function formatForAdditionalInstructionFile(
     }
     const slash = normalized.lastIndexOf("/");
     const fileName = slash === -1 ? normalized : normalized.slice(slash + 1);
-    if (!isNestedInstructionFilename(fileName)) {
+    const format = nestedInstructionFormat(fileName);
+    if (format === null) {
         return null;
+    }
+    if (isClaudeMemoryFilename(fileName)) {
+        return isDiscoveredByInstructionEntry(normalized, catalog)
+            ? null
+            : format;
     }
     const best = bestMatchingEntry(normalized, catalog);
     if (best?.matchKind === "exact") {
@@ -233,5 +282,5 @@ export function formatForAdditionalInstructionFile(
     ) {
         return null;
     }
-    return fileName === "CLAUDE.md" ? "claude-md" : "agents-md";
+    return format;
 }

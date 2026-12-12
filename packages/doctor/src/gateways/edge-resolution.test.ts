@@ -79,3 +79,30 @@ describe("resolveEdge for a soft reference", () => {
         });
     });
 });
+
+describe("resolveEdge for a hard import that is not clearly a path", () => {
+    it.each(["/components", "../../shared"])(
+        "should record no edge for %s, which points outside the repository",
+        async (rawTarget) => {
+            const edge = await resolveEdge(
+                { type: "hard-import", rawTarget, speculative: true },
+                resolve(REPO_ROOT, "CLAUDE.md"),
+                "CLAUDE.md",
+                contextFor(REPO_ROOT, []),
+            );
+
+            expect(edge).toBeNull();
+        },
+    );
+
+    it("should still report an absolute import that looks like a path", async () => {
+        const edge = await resolveEdge(
+            { type: "hard-import", rawTarget: "/etc/rules.md" },
+            resolve(REPO_ROOT, "CLAUDE.md"),
+            "CLAUDE.md",
+            contextFor(REPO_ROOT, []),
+        );
+
+        expect(edge).toMatchObject({ malformed: true, reason: "absolute" });
+    });
+});

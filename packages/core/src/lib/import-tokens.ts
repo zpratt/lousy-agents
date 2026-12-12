@@ -2,9 +2,15 @@
  * The single tokenizer for Claude `@` imports, shared by import expansion and
  * the doctor edge parser, so lint and doctor agree on what an import is.
  *
- * Rules (documented for Claude Code, and for the first four observed on 2.1.316):
- * - A token is `@` at the start of a line followed by a path: a relative or
- *   bare file name (`@./a.md`, `@AGENTS.md`), an absolute path, or `~/`.
+ * Rules (documented for Claude Code, and observed on 2.1.316):
+ * - A token is `@` at the start of a line, or right after any character
+ *   JavaScript's `\s` matches (a space, a tab, a no-break space), followed by
+ *   a path: a relative or bare file name (`@./a.md`, `@AGENTS.md`), an
+ *   absolute path, or `~/`. An `@` after any other character, such as `(` or
+ *   a letter, is not a token. Spaces other than the space, the tab and the
+ *   no-break space are inferred from `\s` and were not observed.
+ * - The path runs to the next unescaped whitespace, punctuation included, so
+ *   `Read @AGENTS.md, then` is the token `AGENTS.md,`.
  * - A backslash-escaped space stays in the path; the path ends at the first
  *   unescaped space.
  * - A quoted path (`@"..."`, `@'...'`) is not an import.
@@ -12,7 +18,9 @@
  * - A token whose last segment has no extension and that does not begin with a
  *   path prefix (`@types/node`, `@no-such-thing`) is not clearly a path
  *   (`looksLikePath` is false): if it resolves to a file it is an import, and
- *   if it does not, nothing should be reported.
+ *   if it does not, nothing should be reported. In the middle of a line only
+ *   a path prefix marks a token as a path, so prose such as `ping @reviewer`
+ *   or `release @v2.0` that resolves to nothing is never reported.
  */
 
 /**
@@ -31,6 +39,8 @@ export interface ImportToken {
     readonly rawTarget: string;
     /** False for a token such as `@types/node` that is not clearly a path */
     readonly looksLikePath: boolean;
+    /** True when the `@` follows whitespace rather than starting a line */
+    readonly midLine: boolean;
 }
 
 /**
@@ -101,10 +111,12 @@ class ClosingIndex {
 }
 
 /**
- * Line-start `@` and a path of non-space characters, where `\ ` (a backslash
- * and a space) belongs to the path. The first character is not a space or `@`.
+ * `@` at a line start or after one whitespace character, and a path of
+ * non-space characters, where `\ ` (a backslash and a space) belongs to the
+ * path. The first character is not a space or `@`. The lookbehind reads one
+ * character, so the scan stays linear however long a run of whitespace is.
  */
-const HARD_IMPORT_RE = /^@(?![\s@])((?:\\ |\S)+)/gm;
+const HARD_IMPORT_RE = /(?<=^|\s)@(?![\s@])((?:\\ |\S)+)/gmu;
 
 const INLINE_CODE_RE = /`+[^`\r\n]*`+/g;
 
@@ -116,10 +128,12 @@ const SPACE = 0x20;
 const TAB = 0x09;
 const BACKTICK = 0x60;
 const TILDE = 0x7e;
+const BYTE_ORDER_MARK = 0xfeff;
 const MIN_FENCE_LENGTH = 3;
 
 const QUOTE_OPENERS = new Set(['"', "'", "`"]);
 const PATH_PREFIXES = ["./", "../", "/", "~/"];
+const MID_LINE_PATH_PREFIXES = ["./", "../", "~/"];
 const EXTENSION_RE = /\.[A-Za-z0-9]+$/;
 
 function isLineTerminator(code: number): boolean {
@@ -133,6 +147,14 @@ function isLineTerminator(code: number): boolean {
 
 function isLineStart(content: string, index: number): boolean {
     return index === 0 || isLineTerminator(content.charCodeAt(index - 1));
+}
+
+/** A line start, or the first character after a byte-order mark. */
+function isAfterLineStart(content: string, index: number): boolean {
+    return (
+        isLineStart(content, index) ||
+        (index === 1 && content.charCodeAt(0) === BYTE_ORDER_MARK)
+    );
 }
 
 function fenceRunLength(content: string, start: number): number {
@@ -430,11 +452,26 @@ export function createCodeRegionLookup(
     return createRegionLookup(findCodeRegions(content, countSteps), countSteps);
 }
 
-function looksLikePath(rawTarget: string): boolean {
+/**
+ * At line start a path prefix or an extension marks a token as a path. In the
+ * middle of a line a relative or home prefix does, and a leading `/` only
+ * with an extension, so a bundler alias in prose such as `the @/components
+ * alias` is not read as an absolute import.
+ */
+function looksLikePath(rawTarget: string, atLineStart: boolean): boolean {
     const lastSegment = rawTarget.slice(rawTarget.lastIndexOf("/") + 1);
-    return (
-        PATH_PREFIXES.some((prefix) => rawTarget.startsWith(prefix)) ||
-        EXTENSION_RE.test(lastSegment)
+    const hasExtension = EXTENSION_RE.test(lastSegment);
+    if (atLineStart) {
+        return (
+            hasExtension ||
+            PATH_PREFIXES.some((prefix) => rawTarget.startsWith(prefix))
+        );
+    }
+    if (rawTarget.startsWith("/")) {
+        return hasExtension;
+    }
+    return MID_LINE_PATH_PREFIXES.some((prefix) =>
+        rawTarget.startsWith(prefix),
     );
 }
 
@@ -444,8 +481,8 @@ function isQuoted(rawTarget: string): boolean {
 
 /**
  * Finds the Claude `@path` import tokens in markdown content, ignoring
- * fenced and inline code, quoted paths, and anything not at the start of a
- * line.
+ * fenced and inline code, quoted paths, and an `@` that neither starts a line
+ * nor follows whitespace.
  */
 export function findImportTokens(
     content: string,
@@ -461,11 +498,13 @@ export function findImportTokens(
             continue;
         }
         const rawTarget = target.replaceAll("\\ ", " ");
+        const atLineStart = isAfterLineStart(content, start);
         tokens.push({
             start,
             end: start + match[0].length,
             rawTarget,
-            looksLikePath: looksLikePath(rawTarget),
+            looksLikePath: looksLikePath(rawTarget, atLineStart),
+            midLine: !atLineStart,
         });
     }
     return tokens;
