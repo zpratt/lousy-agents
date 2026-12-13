@@ -3,7 +3,8 @@
     "extends": [
         "config:recommended",
         "helpers:pinGitHubActionDigestsToSemver",
-        "security:openssf-scorecard"
+        "security:openssf-scorecard",
+        "security:minimumReleaseAgeNpm"
     ],
     "automerge": true,
     "platformAutomerge": true,
@@ -14,6 +15,7 @@
     "semanticCommitType": "fix",
     "semanticCommitScope": "deps",
     "pinDigests": true,
+    "minimumReleaseAgePackageManagerSync": true,
     "packageRules": [
         {
             "description": "Disable native mise manager due to untrusted config errors",
