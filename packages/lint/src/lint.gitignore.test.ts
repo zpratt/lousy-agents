@@ -37,12 +37,7 @@ function initGitRepository(repoRoot: string): void {
 }
 
 type LintedTarget =
-    | "instruction"
-    | "skill"
-    | "agent"
-    | "subagent"
-    | "hook"
-    | "mcp-server";
+    "instruction" | "skill" | "agent" | "subagent" | "hook" | "mcp-server";
 
 const TARGET_FLAG = {
     instruction: "instructions",

@@ -11,12 +11,7 @@ export type LintSeverity = "error" | "warning" | "info";
 
 /** A lint target category */
 export type LintTarget =
-    | "skill"
-    | "agent"
-    | "subagent"
-    | "instruction"
-    | "hook"
-    | "mcp-server";
+    "skill" | "agent" | "subagent" | "instruction" | "hook" | "mcp-server";
 
 /** A single lint diagnostic */
 export interface LintDiagnostic {

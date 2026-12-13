@@ -60,8 +60,7 @@ export const DEFAULT_SKIPPED_DIRECTORY_NAMES: readonly string[] = [
  *   the directory cap and the entry budget bound a fan-out.
  */
 export type DirectoryRevisitPolicy =
-    | "once-per-real-directory"
-    | "refuse-ancestors";
+    "once-per-real-directory" | "refuse-ancestors";
 
 /**
  * What the walk does with a symbolic link it meets as an entry.
