@@ -15,12 +15,7 @@ export type AgenticConstructType =
     | "hook";
 
 export type LintDiscoveryTarget =
-    | "skills"
-    | "agents"
-    | "subagents"
-    | "hooks"
-    | "instructions"
-    | "none";
+    "skills" | "agents" | "subagents" | "hooks" | "instructions" | "none";
 
 export type AgenticHarnessHint =
     | "claude"
