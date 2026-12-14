@@ -12,6 +12,7 @@ import {
 import { parseLayerPolicy } from "./layer-policy.js";
 import { POLICY_PATH } from "./policy-path.js";
 import {
+    isProductionFileCoachTreatsAsTest,
     isProductionSourceFile,
     isScriptCoachDoesNotRead,
 } from "./production-files.js";
@@ -207,5 +208,18 @@ describe("the tracked files under packages/*/src", () => {
 
         // Assert
         expect(unread).toEqual([]);
+    });
+
+    it("should include no production source in a __tests__ or __mocks__ folder, whose imports coach skips", () => {
+        // Arrange
+        const skipped = trackedFiles()
+            .filter(isProductionFileCoachTreatsAsTest)
+            .map(
+                (path) =>
+                    `${path} sits in a folder coach takes for tests, so its imports are not checked: move it, or name it .test.ts`,
+            );
+
+        // Assert
+        expect(skipped).toEqual([]);
     });
 });
