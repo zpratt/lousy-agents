@@ -9,7 +9,10 @@
 import { lstat, realpath } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import type { AgenticLocationEntry } from "../entities/agentic-location-catalog.js";
-import { isNestedInstructionFilename } from "../entities/agentic-location-catalog.js";
+import {
+    isNestedClaudeRulesPath,
+    isNestedInstructionFilename,
+} from "../entities/agentic-location-catalog.js";
 import { compareCodeUnits } from "../entities/code-unit-order.js";
 import {
     type DiscoveryLimitWording,
@@ -26,6 +29,7 @@ import {
 } from "../lib/agentic-discovery-skips.js";
 import {
     agentDirectoryRoots,
+    formatForAdditionalInstructionFile,
     instructionDiscoveryEntries,
     skillDirectoryRoots,
     subagentDirectoryRoots,
@@ -112,7 +116,9 @@ export async function discoverInstructionLocations(
                     options,
                 ),
                 startRelativePath: "",
-                includeFile: (name) => isNestedInstructionFilename(name),
+                includeFile: (name, relativePath) =>
+                    isNestedInstructionFilename(name) ||
+                    isNestedClaudeRulesPath(relativePath),
                 includeSubdirectories: true,
             }),
         });
@@ -257,6 +263,26 @@ function isSkillFileUnderRoot(root: string, relativePath: string): boolean {
         segments.length === rootSegments.length + 2 &&
         segments.at(-1) === "SKILL.md" &&
         rootSegments.every((segment, index) => segments[index] === segment)
+    );
+}
+
+/**
+ * Drops the Claude memory and rules files that instruction lint already
+ * analyzes as `claude-md`, such as `.github/agents/team/CLAUDE.md` or
+ * `.claude/agents/CLAUDE.md`. Claude Code loads them as memory, Copilot does
+ * not document loading agent profiles from subdirectories, and Claude Code
+ * skips a file under `.claude/agents` with no `name` as documentation kept
+ * beside the agents, so linting one as an agent or subagent reports errors
+ * for a file that is not one. A top-level `.github/agents/CLAUDE.md` is not
+ * dropped: the agent catalog entry owns it.
+ */
+export function omitClaudeInstructionFiles(
+    files: readonly WalkedFile[],
+): WalkedFile[] {
+    return files.filter(
+        (file) =>
+            formatForAdditionalInstructionFile(file.relativePath) !==
+            "claude-md",
     );
 }
 

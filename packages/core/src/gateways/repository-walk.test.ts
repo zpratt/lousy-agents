@@ -54,6 +54,22 @@ describe("walkRepository", () => {
         return result.files.map((file) => file.relativePath);
     }
 
+    describe("when includeFile decides by the file's repository-relative path", () => {
+        it("should collect only the files whose path it accepts, whatever their name", async () => {
+            const kept = "docs/keep/notes.md";
+            await write(kept);
+            await write("docs/drop/notes.md");
+
+            const found = await paths({
+                startRelativePath: "",
+                includeFile: (_name, relativePath) =>
+                    relativePath.startsWith("docs/keep/"),
+            });
+
+            expect(found).toEqual([kept]);
+        });
+    });
+
     describe("defaults", () => {
         it("should walk 10 levels below the start directory and list 10,000 directories", () => {
             expect(DEFAULT_MAX_WALK_DEPTH).toBe(10);

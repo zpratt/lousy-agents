@@ -702,6 +702,48 @@ describe("formatForAdditionalInstructionFile", () => {
         );
     });
 
+    describe("when a markdown file sits in a subdirectory's .claude/rules", () => {
+        it.each([
+            "packages/a/.claude/rules/x.md",
+            "packages/a/.claude/rules/deep/y.md",
+            "packages/a/.claude/rules/AGENTS.md",
+            "a/b/c/.claude/rules/testing.md",
+            ".claude/skills/example/.claude/rules/x.md",
+            ".github/agents/team/.claude/rules/x.md",
+        ])(
+            "should format %s as claude-md, because Claude Code loads it on demand",
+            (path) => {
+                expect(formatForAdditionalInstructionFile(path)).toBe(
+                    "claude-md",
+                );
+            },
+        );
+
+        it.each([
+            ".claude/rules/x.md",
+            ".claude/rules/deep/y.md",
+            ".claude/rules/sub/.claude/rules/x.md",
+        ])(
+            "should leave %s to the root rules walk that already discovers it",
+            (path) => {
+                expect(formatForAdditionalInstructionFile(path)).toBeNull();
+            },
+        );
+
+        it.each([
+            "packages/a/.claude/rules/x.txt",
+            "packages/a/.claude/rules.md",
+            "packages/a/.claude/notes.md",
+            "packages/a/rules/x.md",
+            "packages/a/.Claude/rules/x.md",
+            "packages/a/.claude/Rules/x.md",
+            "packages/a/x.claude/rules/y.md",
+            "../x/.claude/rules/y.md",
+        ])("should not treat %s as a rules file", (path) => {
+            expect(formatForAdditionalInstructionFile(path)).toBeNull();
+        });
+    });
+
     describe("when the path is not a nested instruction filename or leaves the repository", () => {
         it.each([
             "packages/a/claude.md",
