@@ -1,6 +1,6 @@
 import { chmod, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import Chance from "chance";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DISCOVERY_LIMIT_REACHED_RULE_ID } from "../entities/lint-rules.js";
@@ -205,6 +205,50 @@ describe("FileSystemAgentLintGateway", () => {
                 expect(agents).toHaveLength(2);
                 const names = agents.map((a) => a.agentName).sort();
                 expect(names).toEqual(["reviewer", "security"]);
+            });
+        });
+
+        describe("when a subdirectory of .github/agents/ holds Claude memory or rules files", () => {
+            const agentProfile = "team/reviewer.agent.md";
+            const claudeFiles = [
+                "team/CLAUDE.md",
+                "team/CLAUDE.local.md",
+                "team/.claude/rules/style.md",
+            ];
+
+            async function writeAgentsTree(
+                relativePaths: readonly string[],
+            ): Promise<void> {
+                for (const relativePath of relativePaths) {
+                    const filePath = join(
+                        testDir,
+                        ".github",
+                        "agents",
+                        ...relativePath.split("/"),
+                    );
+                    await mkdir(dirname(filePath), { recursive: true });
+                    await writeFile(filePath, "# Notes\n");
+                }
+            }
+
+            it("should leave them to instruction lint and discover only the agent profile", async () => {
+                await writeAgentsTree([agentProfile, ...claudeFiles]);
+
+                const agents = await gateway.discoverAgents(testDir);
+
+                expect(agents.map((agent) => agent.agentName)).toEqual([
+                    "reviewer",
+                ]);
+            });
+
+            it("should still discover a top-level CLAUDE.md as a Copilot agent profile", async () => {
+                await writeAgentsTree(["CLAUDE.md"]);
+
+                const agents = await gateway.discoverAgents(testDir);
+
+                expect(agents.map((agent) => agent.agentName)).toEqual([
+                    "CLAUDE",
+                ]);
             });
         });
 
