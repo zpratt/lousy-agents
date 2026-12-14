@@ -20,10 +20,11 @@ const READ_BY_COACH = /\.tsx?$/;
 
 /**
  * Whether a tracked path is a script under a workspace package's `src` folder
- * that coach 0.12.0 does not analyze: `.mts`, `.cts`, `.js`, `.mjs`, `.cjs`
- * or `.jsx`, or any of them in another letter case (`.TS`, `.mJs`). Neither
- * the layer rules nor the policy tests ever see such a file, while tsc and
- * Biome accept it, so it would hide its imports. Only script extensions
+ * that is not `.ts` or `.tsx`: `.mts`, `.cts`, `.js`, `.mjs`, `.cjs` or
+ * `.jsx`, or any of them in another letter case (`.TS`, `.mJs`). Coach 0.15.0
+ * does not analyze JavaScript, and it reads `.mts` and `.cts` but the policy
+ * tests here only place `.ts` and `.tsx` in layers. tsc and Biome accept such
+ * a file, so it could hide its imports. Only script extensions
  * count: a JSON or markdown asset under `src` is no script, and a declaration
  * file (`.d.ts`) ends in `.ts`.
  */

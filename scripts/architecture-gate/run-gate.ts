@@ -7,7 +7,8 @@ import {
 import { POLICY_PATH } from "./policy-path.js";
 
 /**
- * Scans every tracked TypeScript file at HEAD against the committed policy.
+ * Scans every tracked TypeScript file at HEAD against the policy on disk
+ * (coach warns when it differs from HEAD; CI checks out the committed one).
  * `--fail-on-incomplete-coverage` makes coach exit 3 rather than report on a
  * partial analysis, and `--no-interactive` keeps it from waiting for input.
  */
@@ -33,7 +34,7 @@ export type RunCoach = (args: readonly string[]) => Promise<CoachRun>;
  * `npm run lint:architecture` runs whichever coach is on `PATH`, so the gate
  * checks before it trusts a scan.
  */
-export const REQUIRED_COACH_VERSION = "0.12.0";
+export const REQUIRED_COACH_VERSION = "0.15.0";
 
 /** Coach reads `--version` only as its first argument; it has no JSON form. */
 export const COACH_VERSION_ARGUMENTS: readonly string[] = ["--version"];

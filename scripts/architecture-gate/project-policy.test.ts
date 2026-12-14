@@ -192,17 +192,17 @@ describe(`the committed layering policy (${POLICY_PATH})`, () => {
     });
 });
 
-// Coach 0.12.0 analyzes `.ts` and `.tsx` and nothing else, so a script in
-// another format under src would sit outside every check here while tsc and
-// Biome accept it.
+// Coach 0.15.0 does not analyze JavaScript, and the layer checks here place
+// only `.ts` and `.tsx`, so a script in another format under src would sit
+// outside every check here while tsc and Biome accept it.
 describe("the tracked files under packages/*/src", () => {
-    it("should include no script that coach does not analyze", () => {
+    it("should include no script the layer checks do not cover", () => {
         // Arrange
         const unread = trackedFiles()
             .filter(isScriptCoachDoesNotRead)
             .map(
                 (path) =>
-                    `${path} is a script that coach 0.12.0 does not analyze: write it as .ts or .tsx`,
+                    `${path} is a script the layer checks do not cover: write it as .ts or .tsx`,
             );
 
         // Assert
