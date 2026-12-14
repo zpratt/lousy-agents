@@ -51,37 +51,37 @@ version = "0.87.0"
 backend = "npm:@devcontainers/cli"
 
 [[tools."github:lousy-agents/coach"]]
-version = "0.12.0"
+version = "0.15.0"
 backend = "github:lousy-agents/coach"
 
 [tools."github:lousy-agents/coach"."platforms.linux-x64"]
-checksum = "sha256:a749397c2724178589391ef0e281658f95e144a2751aa9c344d5fe46fa11be24"
-url = "https://github.com/lousy-agents/coach/releases/download/v0.12.0/coach_linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/724536270"
+checksum = "sha256:b28fb56563cf1c995b923fd2d0b764da9780afbb8aa29a36139f658d31b669a4"
+url = "https://github.com/lousy-agents/coach/releases/download/v0.15.0/coach_linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/877480501"
 provenance = "github-attestations"
 
 [tools."github:lousy-agents/coach"."platforms.linux-x64-musl"]
-checksum = "sha256:a749397c2724178589391ef0e281658f95e144a2751aa9c344d5fe46fa11be24"
-url = "https://github.com/lousy-agents/coach/releases/download/v0.12.0/coach_linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/724536270"
+checksum = "sha256:b28fb56563cf1c995b923fd2d0b764da9780afbb8aa29a36139f658d31b669a4"
+url = "https://github.com/lousy-agents/coach/releases/download/v0.15.0/coach_linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/877480501"
 provenance = "github-attestations"
 
 [tools."github:lousy-agents/coach"."platforms.macos-arm64"]
-checksum = "sha256:a7a0bff4d4ce2557f170e1fa241b672bc6e9720814e18cf2a5d74b68d1d12f64"
-url = "https://github.com/lousy-agents/coach/releases/download/v0.12.0/coach_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/724536286"
+checksum = "sha256:813239b6a36d8d1f360d9910e6e0506cf9c3c5fd0ee207233b1d2a6a221afd13"
+url = "https://github.com/lousy-agents/coach/releases/download/v0.15.0/coach_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/877480496"
 provenance = "github-attestations"
 
 [tools."github:lousy-agents/coach"."platforms.macos-x64"]
-checksum = "sha256:109ed0473709954abd31b729a25ba10d3a197b960e483edcec9c6531194f4b92"
-url = "https://github.com/lousy-agents/coach/releases/download/v0.12.0/coach_darwin_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/724536280"
+checksum = "sha256:673fa5dc91845ce8573812049727eed259b21b859240575c97d2006476b3cd0e"
+url = "https://github.com/lousy-agents/coach/releases/download/v0.15.0/coach_darwin_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/877480499"
 provenance = "github-attestations"
 
 [tools."github:lousy-agents/coach"."platforms.windows-x64"]
-checksum = "sha256:d9662f66a699d839076114472636c19300b5e9696f49b843dcf4c3a81a6fe764"
-url = "https://github.com/lousy-agents/coach/releases/download/v0.12.0/coach_windows_x86_64.zip"
-url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/724536285"
+checksum = "sha256:c826a1fc5217bf4a54e4687d939cf70d9818fc3e48001096e4e7c35113ac97fa"
+url = "https://github.com/lousy-agents/coach/releases/download/v0.15.0/coach_windows_x86_64.zip"
+url_api = "https://api.github.com/repos/lousy-agents/coach/releases/assets/877480500"
 provenance = "github-attestations"
 
 [[tools.jq]]

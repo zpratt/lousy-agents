@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+    isProductionFileCoachTreatsAsTest,
     isProductionSourceFile,
     isScriptCoachDoesNotRead,
 } from "./production-files.js";
@@ -56,6 +57,45 @@ describe("isProductionSourceFile", () => {
     });
 });
 
+describe("isProductionFileCoachTreatsAsTest", () => {
+    it.each([
+        [
+            "a __mocks__ folder",
+            "packages/core/src/entities/__mocks__/helper.ts",
+        ],
+        ["a __tests__ folder", "packages/core/src/lib/__tests__/fixture.ts"],
+        [
+            "a nested __tests__ folder",
+            "packages/web/src/components/__tests__/deep/view.tsx",
+        ],
+    ])(
+        "should flag production source in %s, whose imports coach skips",
+        (_label, path) => {
+            // Act / Assert
+            expect(isProductionFileCoachTreatsAsTest(path)).toBe(true);
+        },
+    );
+
+    it.each([
+        ["an ordinary source file", "packages/core/src/entities/helper.ts"],
+        [
+            "a test file in a __tests__ folder",
+            "packages/core/src/lib/__tests__/thing.test.ts",
+        ],
+        [
+            "a folder whose name only contains mocks",
+            "packages/core/src/lib/__mocks__x/helper.ts",
+        ],
+        [
+            "a __mocks__ folder outside src",
+            "packages/cli/api/app/src/__mocks__/helper.ts",
+        ],
+    ])("should not flag %s", (_label, path) => {
+        // Act / Assert
+        expect(isProductionFileCoachTreatsAsTest(path)).toBe(false);
+    });
+});
+
 describe("isScriptCoachDoesNotRead", () => {
     it.each([
         ["a .mts module", "packages/core/src/entities/thing.mts"],
@@ -80,7 +120,7 @@ describe("isScriptCoachDoesNotRead", () => {
             "packages/core/src/lib/x.ts.js",
         ],
     ])(
-        "should flag %s under a package's src, which coach 0.12.0 does not analyze",
+        "should flag %s under a package's src, which the layer checks do not cover",
         (_label, path) => {
             // Act / Assert
             expect(isScriptCoachDoesNotRead(path)).toBe(true);

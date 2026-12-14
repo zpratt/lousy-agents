@@ -488,13 +488,18 @@ async function git(root: string, ...args: string[]): Promise<void> {
     );
 }
 
-async function linkCompiler(root: string): Promise<void> {
+/**
+ * Coach 0.15.0 does not follow a link out of the repository, so the compiler
+ * is copied in. The workspace packages stay links, since they point inside.
+ */
+async function provideCompiler(root: string): Promise<void> {
     const modules = join(root, "node_modules");
     await mkdir(join(modules, "@lousy-agents"), { recursive: true });
     for (const name of ["typescript", "@typescript"]) {
-        await symlink(
+        await cp(
             join(repositoryRoot, "node_modules", name),
             join(modules, name),
+            { recursive: true },
         );
     }
     for (const [name, directory] of [
@@ -603,7 +608,7 @@ async function createRepository(
     ]) {
         await writeModule(root, path, imports);
     }
-    await linkCompiler(root);
+    await provideCompiler(root);
     await git(root, "init", "--quiet", "--initial-branch=main");
     await git(root, "add", "--all");
     await git(root, "commit", "--quiet", "--message", "fixture");
