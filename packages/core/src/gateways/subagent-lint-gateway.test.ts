@@ -1,6 +1,6 @@
 import { chmod, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import Chance from "chance";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DISCOVERY_LIMIT_REACHED_RULE_ID } from "../entities/lint-rules.js";
@@ -157,6 +157,38 @@ describe("FileSystemSubagentLintGateway", () => {
                 expect(subagents).toHaveLength(2);
                 const names = subagents.map((a) => a.subagentName).sort();
                 expect(names).toEqual(["planner", "reviewer"]);
+            });
+        });
+
+        describe("when .claude/agents/ holds Claude memory or rules files", () => {
+            const subagentDefinition = "team/planner.md";
+            const claudeFiles = [
+                "CLAUDE.md",
+                "team/CLAUDE.md",
+                "team/CLAUDE.local.md",
+                "team/.claude/rules/style.md",
+            ];
+
+            it("should leave them to instruction lint and discover only the subagent definition", async () => {
+                for (const relativePath of [
+                    subagentDefinition,
+                    ...claudeFiles,
+                ]) {
+                    const filePath = join(
+                        testDir,
+                        ".claude",
+                        "agents",
+                        ...relativePath.split("/"),
+                    );
+                    await mkdir(dirname(filePath), { recursive: true });
+                    await writeFile(filePath, "# Notes\n");
+                }
+
+                const subagents = await gateway.discoverSubagents(testDir);
+
+                expect(
+                    subagents.map((subagent) => subagent.subagentName),
+                ).toEqual(["planner"]);
             });
         });
 

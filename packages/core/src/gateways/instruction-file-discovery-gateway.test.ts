@@ -409,6 +409,46 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
             ]);
         });
 
+        describe("when a subdirectory's .claude/rules links outside the repository", () => {
+            it.each([
+                ["the rules directory itself", "packages/a/.claude/rules"],
+                ["a directory inside it", "packages/a/.claude/rules/team"],
+            ])("should report %s by its path", async (_case, linkPath) => {
+                await linkOutside(linkPath, "directory");
+
+                const diagnostics = await discoveryDiagnostics();
+
+                expect(diagnostics).toEqual([
+                    expect.objectContaining({
+                        ruleId: SymlinkSkippedRuleId,
+                        message: expect.stringContaining(`${linkPath}.`),
+                    }),
+                ]);
+            });
+
+            it("should report a rules file link by its path", async () => {
+                const linkPath = "packages/a/.claude/rules/style.md";
+                await linkOutside(linkPath);
+
+                const diagnostics = await discoveryDiagnostics();
+
+                expect(diagnostics).toEqual([
+                    expect.objectContaining({
+                        ruleId: SymlinkSkippedRuleId,
+                        message: expect.stringContaining(`${linkPath}.`),
+                    }),
+                ]);
+            });
+
+            it("should report nothing for a .claude directory link, because that is not a rules location", async () => {
+                await linkOutside("packages/a/.claude", "directory");
+
+                const diagnostics = await discoveryDiagnostics();
+
+                expect(diagnostics).toEqual([]);
+            });
+        });
+
         it("should report nothing for a vendor directory symlink that points outside the repository", async () => {
             await linkOutside("vendor/docs", "directory");
 
@@ -767,7 +807,7 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
     describe("when .github/instructions is nested deeper than the depth limit", () => {
         const DiscoveryLimitRuleId = "instruction/discovery-limit-reached";
         const instructionsPath = join(".github", "instructions");
-        const NestedFilenameDepthMessage = `Instruction file discovery did not go more than ${DEFAULT_MAX_WALK_DEPTH} directories deep, so CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, and agents.md files in deeper directories may not have been analyzed.`;
+        const NestedFilenameDepthMessage = `Instruction file discovery did not go more than ${DEFAULT_MAX_WALK_DEPTH} directories deep, so CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, agents.md, and .claude/rules files in deeper directories may not have been analyzed.`;
 
         async function writeNested(levels: number, name: string) {
             const directory = join(
@@ -1005,7 +1045,7 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
             expect(diagnostics).toEqual([
                 {
                     ruleId: "instruction/discovery-limit-reached",
-                    message: `Instruction file discovery did not go more than ${DEFAULT_MAX_WALK_DEPTH} directories deep, so CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, and agents.md files in deeper directories may not have been analyzed.`,
+                    message: `Instruction file discovery did not go more than ${DEFAULT_MAX_WALK_DEPTH} directories deep, so CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, agents.md, and .claude/rules files in deeper directories may not have been analyzed.`,
                 },
             ]);
         });
@@ -1140,7 +1180,7 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
                 expect.objectContaining({
                     ruleId: DiscoveryLimitRuleId,
                     message: expect.stringContaining(
-                        "CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, and agents.md",
+                        "CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, agents.md, and .claude/rules",
                     ),
                 }),
             ]);
@@ -1460,6 +1500,88 @@ describe("FileSystemInstructionFileDiscoveryGateway", () => {
                 ".claude/commands/CLAUDE.md": "claude-md",
                 ".github/instructions/sub/CLAUDE.md": "claude-md",
                 "packages/a/.claude/CLAUDE.md": "claude-md",
+            });
+        });
+
+        describe("when a subdirectory has its own .claude/rules", () => {
+            it("should discover each markdown rules file at any depth below it as claude-md", async () => {
+                await writeRepoFiles([
+                    ".claude/rules/deep/y.md",
+                    "packages/a/.claude/rules/x.md",
+                    "packages/a/.claude/rules/frontend/react.md",
+                    ".claude/skills/example/.claude/rules/z.md",
+                ]);
+
+                const formats = await discoveredFormats();
+
+                expect(formats).toEqual({
+                    ".claude/rules/deep/y.md": "claude-md",
+                    "packages/a/.claude/rules/x.md": "claude-md",
+                    "packages/a/.claude/rules/frontend/react.md": "claude-md",
+                    ".claude/skills/example/.claude/rules/z.md": "claude-md",
+                });
+            });
+
+            describe("when the subdirectory's .claude/rules is a symbolic link to the root rules", () => {
+                it("should discover each shared rules file once, under the root path", async () => {
+                    const rootRule = ".claude/rules/x.md";
+                    await writeRepoFiles([rootRule]);
+                    await mkdir(join(testDir, "packages", "a", ".claude"), {
+                        recursive: true,
+                    });
+                    await symlink(
+                        join(testDir, ".claude", "rules"),
+                        join(testDir, "packages", "a", ".claude", "rules"),
+                    );
+
+                    const formats = await discoveredFormats();
+
+                    expect(formats).toEqual({ [rootRule]: "claude-md" });
+                });
+            });
+
+            describe("when the root .claude/rules is a symbolic link to a subdirectory's rules", () => {
+                it("should discover each shared rules file once, under the root path", async () => {
+                    await writeRepoFiles(["packages/a/.claude/rules/x.md"]);
+                    await mkdir(join(testDir, ".claude"), { recursive: true });
+                    await symlink(
+                        join(testDir, "packages", "a", ".claude", "rules"),
+                        join(testDir, ".claude", "rules"),
+                    );
+
+                    const formats = await discoveredFormats();
+
+                    expect(formats).toEqual({
+                        ".claude/rules/x.md": "claude-md",
+                    });
+                });
+            });
+
+            it("should leave out files that are not markdown or sit beside the rules directory", async () => {
+                await writeRepoFiles([
+                    "packages/a/.claude/rules/notes.txt",
+                    "packages/a/.claude/notes.md",
+                    "packages/a/rules/x.md",
+                ]);
+
+                const formats = await discoveredFormats();
+
+                expect(formats).toEqual({});
+            });
+
+            it("should leave out rules under the shared skip list and fixture directories", async () => {
+                await writeRepoFiles([
+                    "node_modules/pkg/.claude/rules/x.md",
+                    "packages/a/dist/.claude/rules/x.md",
+                    "tests/fixtures/repo/.claude/rules/x.md",
+                    "packages/b/.claude/rules/kept.md",
+                ]);
+
+                const formats = await discoveredFormats();
+
+                expect(formats).toEqual({
+                    "packages/b/.claude/rules/kept.md": "claude-md",
+                });
             });
         });
 

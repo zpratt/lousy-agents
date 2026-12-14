@@ -14,6 +14,7 @@ import type {
 import {
     collapseToFirstRealFile,
     discoverAgentFiles,
+    omitClaudeInstructionFiles,
     omitSymlinkedPaths,
     reportConstructLimits,
 } from "./agentic-artifact-discovery.js";
@@ -49,7 +50,10 @@ export class FileSystemAgentLintGateway implements AgentLintGateway {
             consequence: "were not analyzed",
         });
         const found = collapseToFirstRealFile(
-            await omitSymlinkedPaths(targetDir, walk.files),
+            await omitSymlinkedPaths(
+                targetDir,
+                omitClaudeInstructionFiles(walk.files),
+            ),
         );
         return found.map((file) => {
             const name = file.relativePath.split("/").at(-1) ?? "";

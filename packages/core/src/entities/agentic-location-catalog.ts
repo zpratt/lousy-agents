@@ -310,6 +310,44 @@ export function nestedInstructionFormat(
 }
 
 /**
+ * True for a `.md` file anywhere below a `.claude/rules/` directory that is
+ * not the repository root's own. Claude Code loads a subdirectory's rules
+ * on demand, recursively, the same way it loads that directory's CLAUDE.md
+ * (https://code.claude.com/docs/en/memory). The path is repository-relative,
+ * normalized, and uses `/`. Case-sensitive.
+ */
+export function isNestedClaudeRulesPath(relativePath: string): boolean {
+    if (!relativePath.endsWith(".md")) {
+        return false;
+    }
+    const segments = relativePath.split("/");
+    const rulesIndex = nestedClaudeRulesSegmentIndex(segments);
+    return rulesIndex !== -1 && rulesIndex < segments.length - 1;
+}
+
+/**
+ * True for a subdirectory's own `.claude/rules` directory, or any path
+ * below it, such as `packages/a/.claude/rules` or
+ * `packages/a/.claude/rules/team`. The repository root's `.claude/rules` is
+ * not one. Same path form as {@link isNestedClaudeRulesPath}.
+ */
+export function isWithinNestedClaudeRulesDirectory(
+    relativePath: string,
+): boolean {
+    return nestedClaudeRulesSegmentIndex(relativePath.split("/")) !== -1;
+}
+
+/** Index of the `rules` segment of the first non-root `.claude/rules`, or -1. */
+function nestedClaudeRulesSegmentIndex(segments: readonly string[]): number {
+    for (let index = 1; index + 1 < segments.length; index++) {
+        if (segments[index] === ".claude" && segments[index + 1] === "rules") {
+            return index + 1;
+        }
+    }
+    return -1;
+}
+
+/**
  * Claude memory filenames. Claude Code loads one of these on demand from any
  * directory it reads in, including skill, command, hook, and agent
  * directories (observed on Claude Code 2.1.316), so the directory's own

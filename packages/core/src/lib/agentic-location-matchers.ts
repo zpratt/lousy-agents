@@ -8,6 +8,7 @@ import {
     type AgenticConstructType,
     type AgenticLocationEntry,
     isClaudeMemoryFilename,
+    isNestedClaudeRulesPath,
     isNestedInstructionFilename,
     type LintDiscoveryTarget,
     nestedInstructionFormat,
@@ -252,6 +253,9 @@ function entryDiscoversPath(
  * markdown file stays with that directory's construct (`null` here). A
  * suffix-restricted directory such as `.github/instructions` does not load
  * these names, so they stay Claude or shared instructions.
+ *
+ * A `.md` file in a subdirectory's `.claude/rules/` is a Claude rules file,
+ * whatever its name, kept on the same terms as a Claude memory file.
  */
 export function formatForAdditionalInstructionFile(
     path: string,
@@ -260,6 +264,11 @@ export function formatForAdditionalInstructionFile(
     const normalized = normalizeRepoRelativePath(path);
     if (normalized === "") {
         return null;
+    }
+    if (isNestedClaudeRulesPath(normalized)) {
+        return isDiscoveredByInstructionEntry(normalized, catalog)
+            ? null
+            : "claude-md";
     }
     const slash = normalized.lastIndexOf("/");
     const fileName = slash === -1 ? normalized : normalized.slice(slash + 1);

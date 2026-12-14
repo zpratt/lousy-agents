@@ -5,7 +5,10 @@
 
 import { realpath, stat } from "node:fs/promises";
 import { basename, join, relative, resolve } from "node:path";
-import { isNestedInstructionFilename } from "../entities/agentic-location-catalog.js";
+import {
+    isNestedInstructionFilename,
+    isWithinNestedClaudeRulesDirectory,
+} from "../entities/agentic-location-catalog.js";
 import {
     type DiscoveryLimitWording,
     describeDiscoveryLimits,
@@ -117,6 +120,7 @@ export class FileSystemInstructionFileDiscoveryGateway
         );
         let catalogIndex = 0;
         const seen = new Set<string>();
+        const catalogWalkFormats = new Map<string, InstructionFileFormat>();
         const exactFiles: ExactFileIdentity[] = [];
         for (const entry of instructionDiscoveryEntries()) {
             const format = entry.instructionFormat;
@@ -153,6 +157,7 @@ export class FileSystemInstructionFileDiscoveryGateway
             );
             for (const file of files) {
                 seen.add(file.relativePath);
+                catalogWalkFormats.set(file.real, format);
             }
         }
 
@@ -161,6 +166,7 @@ export class FileSystemInstructionFileDiscoveryGateway
             this.recordNestedInstructionFiles(
                 root,
                 seen,
+                catalogWalkFormats,
                 exactFiles,
                 findings,
                 nested.walked,
@@ -174,6 +180,7 @@ export class FileSystemInstructionFileDiscoveryGateway
     private recordNestedInstructionFiles(
         root: DiscoveryRoot,
         seen: ReadonlySet<string>,
+        catalogWalkFormats: ReadonlyMap<string, InstructionFileFormat>,
         exactFiles: readonly ExactFileIdentity[],
         findings: DiscoveryFindings,
         additional: RepositoryWalkResult,
@@ -188,8 +195,12 @@ export class FileSystemInstructionFileDiscoveryGateway
             ) {
                 return false;
             }
+            const format = formatForAdditionalInstructionFile(
+                file.relativePath,
+            );
             return (
-                formatForAdditionalInstructionFile(file.relativePath) !== null
+                format !== null &&
+                !isCatalogWalkAlias(file, format, catalogWalkFormats)
             );
         });
         const files = collapseToFirstRealFile(candidates, (file) =>
@@ -340,7 +351,7 @@ const DISCOVERY_WORDING: DiscoveryLimitWording = {
 const NESTED_FILENAME_DEPTH_WORDING: DiscoveryLimitWording = {
     subject: "Instruction file discovery",
     missing:
-        "CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, and agents.md files",
+        "CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, AGENTS.MD, agents.md, and .claude/rules files",
     consequence: "may not have been analyzed",
 };
 
@@ -355,16 +366,37 @@ function isAtItsRealPath(root: DiscoveryRoot, file: WalkedFile): boolean {
 
 /**
  * True for a skipped link the nested walk would have analyzed: a nested
- * instruction filename at the root, or one no other catalog entry owns. A
- * link such as `.claude/skills/a/AGENTS.md` is owned by its skill directory,
- * so lint would not analyze it as an instruction even inside the repository.
+ * instruction filename at the root, or one no other catalog entry owns, or
+ * a subdirectory's `.claude/rules` directory (or a directory inside it),
+ * whose `.md` files Claude Code would load. A link such as
+ * `.claude/skills/a/AGENTS.md` is owned by its skill directory, so lint
+ * would not analyze it as an instruction even inside the repository.
  */
 function isAnalyzableNestedInstructionLinkPath(relativePath: string): boolean {
     const slash = relativePath.lastIndexOf("/");
     if (slash === -1) {
         return isNestedInstructionFilename(relativePath);
     }
-    return formatForAdditionalInstructionFile(relativePath) !== null;
+    return (
+        formatForAdditionalInstructionFile(relativePath) !== null ||
+        isWithinNestedClaudeRulesDirectory(relativePath)
+    );
+}
+
+/**
+ * True when a catalog directory walk already discovered the same real file
+ * with the same format, such as `packages/a/.claude/rules/x.md` reached
+ * through a link to the root `.claude/rules`, so the file is analyzed once.
+ * A file the catalog walk analyzes in another format, such as a nested
+ * `CLAUDE.md` that links to `.github/agents/CLAUDE.md`, is kept, because
+ * Claude Code loads it as memory and lint checks it differently.
+ */
+function isCatalogWalkAlias(
+    file: WalkedFile,
+    format: InstructionFileFormat,
+    catalogWalkFormats: ReadonlyMap<string, InstructionFileFormat>,
+): boolean {
+    return catalogWalkFormats.get(file.real) === format;
 }
 
 /** An exact catalog file that discovery found, and the real file behind it */

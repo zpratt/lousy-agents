@@ -89,8 +89,11 @@ export type DirectoryLister = (
 export interface RepositoryWalkOptions {
     /** Repository-relative POSIX directory to start from; "" is the root */
     readonly startRelativePath: string;
-    /** Whether a file with this name is collected */
-    readonly includeFile: (fileName: string) => boolean;
+    /**
+     * Whether a file is collected, by its name and its repository-relative
+     * path (with `/`)
+     */
+    readonly includeFile: (fileName: string, relativePath: string) => boolean;
     /** Descend into subdirectories at all. Default true */
     readonly includeSubdirectories?: boolean;
     /** Default "once-per-real-directory" */
@@ -173,7 +176,7 @@ export interface RepositoryWalkResult {
 
 interface WalkSettings {
     readonly startRelativePath: string;
-    readonly includeFile: (fileName: string) => boolean;
+    readonly includeFile: (fileName: string, relativePath: string) => boolean;
     readonly includeSubdirectories: boolean;
     readonly revisit: DirectoryRevisitPolicy;
     readonly symbolicLinks: SymbolicLinkPolicy;
@@ -431,7 +434,7 @@ class RepositoryWalk {
         depth: number,
     ): boolean {
         if (kind === "file") {
-            return this.settings.includeFile(name);
+            return this.settings.includeFile(name, relativePath);
         }
         return (
             kind === "directory" &&
@@ -445,7 +448,7 @@ class RepositoryWalk {
         real: string,
         identity: FileIdentity,
     ): void {
-        if (this.settings.includeFile(name)) {
+        if (this.settings.includeFile(name, relativePath)) {
             this.files.push({ relativePath, real, identity });
         }
     }
