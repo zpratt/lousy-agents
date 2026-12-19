@@ -124,7 +124,8 @@ jobs:
           test -d .github
           test -f .github/instructions/test.instructions.md
           git init
-          npm install
+          cp "$GITHUB_WORKSPACE/packages/cli/api/copilot-with-fastify/package-lock.json" .
+          npm ci
           npm test
           npm run test:integration
           npm run lint
@@ -140,7 +141,8 @@ jobs:
           test -f tsconfig.json
           test -d .github
           test -f .github/instructions/test.instructions.md
-          npm install
+          cp "$GITHUB_WORKSPACE/packages/cli/ui/copilot-with-react/package-lock.json" .
+          npm ci
           echo "Webapp smoke test passed"
 
       - name: Smoke test - lint --skills (valid skill)
