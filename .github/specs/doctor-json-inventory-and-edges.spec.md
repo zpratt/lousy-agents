@@ -1,5 +1,7 @@
 # Feature: Doctor JSON — Emit Inventory and Cross-Harness Edges
 
+> **Superseded in part (2026-12-19):** doctor no longer reads a wisdom graph. The `snapshotRef` parameter of `toJson`, `snapshotRef` on the report and on findings, and `evidenceCitation` were removed, and `wisdom-client.ts` no longer exists. References to them below record the design at the time; do not reintroduce them.
+
 ## Problem Statement
 
 The `doctor` command already scans a repository into a rich `InventoryRecord[]` (harness, construct type, path, load mechanism, and typed edges), but `--format json` discards it and emits only aggregate counts (`harnessBreakdown` and a single `crossHarnessEdges` integer). A consuming harness or engineer can see *that* Codex has seven constructs and *that* one cross-harness edge exists, but not *what* those constructs are or *how* the files compose — which is exactly the high-fidelity, machine-readable map the feature was meant to provide. Additionally, two declared construct types (`subagent`, `mcp-server`) are never detected, so that surface area is silently absent from every run.
@@ -306,7 +308,7 @@ sequenceDiagram
 
 - Human-renderer visualization of the inventory and edge graph.
 - A `schemaVersion` and `summary` counts object so fleet aggregation can detect drift across CLI releases.
-- Populating `evidenceCitation` and structured `remediation` so the inventory becomes an actionable, stepwise improvement plan.
+- Structured `remediation` on findings so the inventory becomes an actionable, stepwise improvement plan.
 - Detecting additional MCP config sources and subagent directories as more harness conventions stabilize.
 
 ---
