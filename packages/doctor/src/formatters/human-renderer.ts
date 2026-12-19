@@ -58,15 +58,7 @@ function renderIntentLoad(
     }
 }
 
-function renderHeader(
-    summary: SummaryOutput,
-    logger: ConsolaInstance,
-    snapshotRef?: string,
-): void {
-    if (snapshotRef) {
-        logger.info(`Evidence snapshot: ${escapeForTerminal(snapshotRef)}`);
-    }
-
+function renderHeader(summary: SummaryOutput, logger: ConsolaInstance): void {
     logger.info(`Archetype: ${summary.archetype}`);
     logger.info(`  ${summary.archetypeDescription}`);
     logger.info(
@@ -89,9 +81,8 @@ function renderHeader(
 export function renderHumanSummary(
     summary: SummaryOutput,
     logger: ConsolaInstance,
-    snapshotRef?: string,
 ): void {
-    renderHeader(summary, logger, snapshotRef);
+    renderHeader(summary, logger);
     logger.info(
         "Evaluation skipped (--summary). Run without --summary to check criteria.",
     );
@@ -101,10 +92,9 @@ export function renderHuman(
     summary: SummaryOutput,
     findings: Finding[],
     logger: ConsolaInstance,
-    snapshotRef?: string,
     intentLoad?: IntentLoadReport,
 ): void {
-    renderHeader(summary, logger, snapshotRef);
+    renderHeader(summary, logger);
 
     if (intentLoad !== undefined) {
         renderIntentLoad(intentLoad, logger);
@@ -124,11 +114,6 @@ export function renderHuman(
         logger.info(
             `  ${severityTag}${classTag} ${finding.criterionId}: ${finding.description}${assumedTag}`,
         );
-        if (finding.evidenceCitation) {
-            logger.info(
-                `    Evidence: node ${escapeForTerminal(finding.evidenceCitation.nodeId)} (${escapeForTerminal(finding.evidenceCitation.sourceFile)})`,
-            );
-        }
     }
 }
 

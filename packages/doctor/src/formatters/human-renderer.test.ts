@@ -1,14 +1,9 @@
 import Chance from "chance";
 import { createConsola } from "consola";
 import { describe, expect, it } from "vitest";
-import type { Finding } from "../entities/finding.js";
 import type { IntentLoadReport } from "../entities/intent-load.js";
 import { discoveryLimitFindings } from "../use-cases/discovery-limit-finding.js";
-import {
-    hasBlockingFindings,
-    renderHuman,
-    renderHumanSummary,
-} from "./human-renderer.js";
+import { hasBlockingFindings, renderHuman } from "./human-renderer.js";
 import { toJson } from "./json-formatter.js";
 import type { SummaryOutput } from "./summary-formatter.js";
 
@@ -52,9 +47,9 @@ describe("renderHuman", () => {
             const summary = buildSummary();
 
             const text = captureHumanOutput((logger) =>
-                renderHuman(summary, [], logger, undefined, intentLoad),
+                renderHuman(summary, [], logger, intentLoad),
             );
-            const json = toJson(summary, [], [], undefined, intentLoad);
+            const json = toJson(summary, [], [], intentLoad);
 
             expect(text).toContain(`Intent: ${json.intent?.status}`);
             expect(text).toContain(`Checked path: ${json.intent?.checkedPath}`);
@@ -74,7 +69,7 @@ describe("renderHuman", () => {
             };
 
             const text = captureHumanOutput((logger) =>
-                renderHuman(buildSummary(), [], logger, undefined, intentLoad),
+                renderHuman(buildSummary(), [], logger, intentLoad),
             );
 
             expect(text).toContain(
@@ -89,7 +84,7 @@ describe("renderHuman", () => {
             };
 
             const text = captureHumanOutput((logger) =>
-                renderHuman(buildSummary(), [], logger, undefined, intentLoad),
+                renderHuman(buildSummary(), [], logger, intentLoad),
             );
 
             expect(text).toContain("Intent: loaded");
@@ -111,28 +106,6 @@ describe("renderHuman", () => {
     describe("when repository-derived text contains line breaks or control characters", () => {
         const forgedLine = "[success] No findings.";
 
-        it("should keep a forged line inside the evidence snapshot line", () => {
-            const snapshotRef = `${chance.word()}\n${forgedLine}`;
-
-            const text = captureHumanOutput((logger) =>
-                renderHuman(buildSummary(), [], logger, snapshotRef),
-            );
-
-            expect(text).not.toContain(`\n${forgedLine}`);
-            expect(text).toContain(`\\n${forgedLine}`);
-        });
-
-        it("should keep a forged line inside the summary evidence snapshot line", () => {
-            const snapshotRef = `${chance.word()}\r\n${forgedLine}`;
-
-            const text = captureHumanOutput((logger) =>
-                renderHumanSummary(buildSummary(), logger, snapshotRef),
-            );
-
-            expect(text).not.toContain(`\n${forgedLine}`);
-            expect(text).toContain(`\\r\\n${forgedLine}`);
-        });
-
         it("should escape terminal control sequences in the checked path", () => {
             const intentLoad: IntentLoadReport = {
                 status: "absent",
@@ -140,52 +113,12 @@ describe("renderHuman", () => {
             };
 
             const text = captureHumanOutput((logger) =>
-                renderHuman(buildSummary(), [], logger, undefined, intentLoad),
+                renderHuman(buildSummary(), [], logger, intentLoad),
             );
 
             expect(text).not.toContain("\u001b");
             expect(text).not.toContain(`\n${forgedLine}`);
             expect(text).toContain("\\u001b[2J");
-        });
-    });
-
-    describe("when a finding cites evidence from a path that contains control characters", () => {
-        const forgedLine = "[success] No findings.";
-
-        function buildFindingWithCitation(
-            nodeId: string,
-            sourceFile: string,
-        ): Finding {
-            return {
-                id: `${chance.word()}:all`,
-                criterionId: chance.word(),
-                targetId: "all",
-                severity: "medium",
-                category: "governance",
-                classification: "defect",
-                intentGated: false,
-                assumedIntent: false,
-                description: chance.sentence(),
-                evidenceCitation: { nodeId, sourceFile },
-            };
-        }
-
-        it("should escape the node id and the source file", () => {
-            const word = chance.word();
-            const nodeId = `${word}\n${forgedLine}`;
-            const escapedNodeId = `${word}\\n${forgedLine}`;
-            const sourceFile = `${word}/\u001b[2J\u009b`;
-            const escapedSourceFile = `${word}/\\u001b[2J\\u009b`;
-            const finding = buildFindingWithCitation(nodeId, sourceFile);
-
-            const text = captureHumanOutput((logger) =>
-                renderHuman(buildSummary(), [finding], logger),
-            );
-
-            expect(text).toContain(
-                `Evidence: node ${escapedNodeId} (${escapedSourceFile})`,
-            );
-            expect(text).not.toContain(`\n${forgedLine}`);
         });
     });
 
@@ -215,13 +148,7 @@ describe("renderHuman", () => {
                 };
 
                 const text = captureHumanOutput((logger) =>
-                    renderHuman(
-                        buildSummary(),
-                        [],
-                        logger,
-                        undefined,
-                        intentLoad,
-                    ),
+                    renderHuman(buildSummary(), [], logger, intentLoad),
                 );
 
                 expect(text).toContain(`/${segment}${escaped}${segment}`);
@@ -251,13 +178,7 @@ describe("renderHuman", () => {
                 };
 
                 const text = captureHumanOutput((logger) =>
-                    renderHuman(
-                        buildSummary(),
-                        [],
-                        logger,
-                        undefined,
-                        intentLoad,
-                    ),
+                    renderHuman(buildSummary(), [], logger, intentLoad),
                 );
 
                 expect(text).toContain(`Checked path: ${checkedPath}`);
@@ -309,13 +230,7 @@ describe("renderHuman", () => {
             "should keep a forged line inside the $field",
             ({ intentLoad }) => {
                 const text = captureHumanOutput((logger) =>
-                    renderHuman(
-                        buildSummary(),
-                        [],
-                        logger,
-                        undefined,
-                        intentLoad,
-                    ),
+                    renderHuman(buildSummary(), [], logger, intentLoad),
                 );
 
                 expect(text).not.toContain(`\n${forgedLine}`);

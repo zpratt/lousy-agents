@@ -119,3 +119,106 @@ describe("runDoctorCommand when the scan stopped at its directory limit", () => 
         });
     });
 });
+
+function buildEnvironmentCapturingStdout(cwd: string) {
+    const written: string[] = [];
+    const { environment } = buildEnvironment(cwd);
+    return {
+        environment: {
+            ...environment,
+            writeStdout: (text: string) => {
+                written.push(text);
+            },
+        },
+        written,
+    };
+}
+
+async function createRepositoryWithWisdomGraph(
+    snapshotRef: string,
+): Promise<string> {
+    const root = await mkdtemp(
+        join(await realpath(tmpdir()), "doctor-wisdom-"),
+    );
+    await writeFile(join(root, "CLAUDE.md"), "# Claude\n");
+    const graphDirectory = join(root, "wisdom", "graphify-out");
+    await mkdir(graphDirectory, { recursive: true });
+    await writeFile(
+        join(graphDirectory, "graph.json"),
+        JSON.stringify({ nodes: [], edges: [], snapshotRef }),
+    );
+    return root;
+}
+
+describe("runDoctorCommand when the scanned repository contains a wisdom graph", () => {
+    const snapshotRef = chance.hash();
+    let wisdomRoot: string;
+
+    beforeAll(async () => {
+        wisdomRoot = await createRepositoryWithWisdomGraph(snapshotRef);
+    });
+
+    afterAll(async () => {
+        await rm(wisdomRoot, { recursive: true, force: true });
+    });
+
+    describe("when the full JSON report is requested", () => {
+        it("should leave the snapshot reference out of the report", async () => {
+            const { environment, written } =
+                buildEnvironmentCapturingStdout(wisdomRoot);
+
+            await runDoctorCommand(
+                { format: "json", summary: false, ci: true },
+                environment,
+            );
+
+            const report = JSON.parse(written.join(""));
+            expect(report.evaluation).toBe("completed");
+            expect(report).not.toHaveProperty("snapshotRef");
+            expect(written.join("")).not.toContain(snapshotRef);
+        });
+    });
+
+    describe("when the summary JSON report is requested", () => {
+        it("should leave the snapshot reference out of the summary", async () => {
+            const { environment, written } =
+                buildEnvironmentCapturingStdout(wisdomRoot);
+
+            await runDoctorCommand(
+                { format: "json", summary: true, ci: true },
+                environment,
+            );
+
+            const report = JSON.parse(written.join(""));
+            expect(report.evaluation).toBe("skipped");
+            expect(written.join("")).not.toContain(snapshotRef);
+        });
+    });
+
+    describe("when the human summary is requested", () => {
+        it("should not print the snapshot reference", async () => {
+            const env = buildEnvironment(wisdomRoot);
+
+            await runDoctorCommand(
+                { format: "human", summary: true, ci: true },
+                env.environment,
+            );
+
+            expect(env.logged.join("\n")).toContain("Evaluation skipped");
+            expect(env.logged.join("\n")).not.toContain(snapshotRef);
+        });
+    });
+
+    describe("when the human report is requested", () => {
+        it("should not print an evidence snapshot line", async () => {
+            const env = buildEnvironment(wisdomRoot);
+
+            await runDoctorCommand(
+                { format: "human", summary: false, ci: true },
+                env.environment,
+            );
+
+            expect(env.logged.join("\n")).not.toContain(snapshotRef);
+        });
+    });
+});

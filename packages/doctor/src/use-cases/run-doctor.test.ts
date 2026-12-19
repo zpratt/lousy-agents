@@ -77,7 +77,6 @@ function buildPorts(overrides: Partial<DoctorRunPorts> = {}): DoctorRunPorts {
     return {
         scanRepository: vi.fn().mockResolvedValue(scanOf([buildRecord()])),
         readIntent: vi.fn().mockResolvedValue(intentResult("absent")),
-        loadSnapshotRef: vi.fn().mockResolvedValue(undefined),
         ...overrides,
     };
 }
@@ -148,20 +147,6 @@ describe("runDoctor", () => {
                     ]),
                 }),
             );
-        });
-
-        it("should pass the snapshot reference through", async () => {
-            const snapshotRef = chance.hash();
-            const ports = buildPorts({
-                loadSnapshotRef: vi.fn().mockResolvedValue(snapshotRef),
-            });
-
-            const run = await runDoctor(
-                { repoPath, summaryOnly: false },
-                ports,
-            );
-
-            expect(run.snapshotRef).toBe(snapshotRef);
         });
     });
 
@@ -255,11 +240,6 @@ describe("runDoctor", () => {
         const failure = new Error(chance.sentence());
         const failingSteps = [
             [
-                "loading the snapshot reference",
-                { summaryOnly: true, records: [buildRecord()] },
-                { loadSnapshotRef: vi.fn().mockRejectedValue(failure) },
-            ],
-            [
                 "reading the intent",
                 { summaryOnly: false, records: [buildRecord()] },
                 { readIntent: vi.fn().mockRejectedValue(failure) },
@@ -300,11 +280,11 @@ describe("runDoctor", () => {
 
         it("should fail with an empty list of scan warnings when the scan covered the whole repository", async () => {
             const ports = buildPorts({
-                loadSnapshotRef: vi.fn().mockRejectedValue(failure),
+                readIntent: vi.fn().mockRejectedValue(failure),
             });
 
             const error = await runDoctor(
-                { repoPath, summaryOnly: true },
+                { repoPath, summaryOnly: false },
                 ports,
             ).catch((caught: unknown) => caught);
 
@@ -314,11 +294,11 @@ describe("runDoctor", () => {
 
         it("should describe a cause that is not an Error by its text", async () => {
             const ports = buildPorts({
-                loadSnapshotRef: vi.fn().mockRejectedValue("plain text"),
+                readIntent: vi.fn().mockRejectedValue("plain text"),
             });
 
             const error = await runDoctor(
-                { repoPath, summaryOnly: true },
+                { repoPath, summaryOnly: false },
                 ports,
             ).catch((caught: unknown) => caught);
 

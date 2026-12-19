@@ -62,6 +62,24 @@ describe("readIntentArtifact", () => {
         });
     });
 
+    describe("when an older intent file still carries a snapshot reference", () => {
+        it("should load the artifact and drop the snapshot reference", async () => {
+            const intent = buildValidIntent();
+            await writeIntent(
+                JSON.stringify({ ...intent, snapshotRef: chance.hash() }),
+            );
+
+            const result = await readIntentArtifact(repoRoot);
+
+            expect(result).toEqual({
+                found: true,
+                path: checkedPath,
+                report: { status: "loaded", checkedPath },
+                artifact: intent,
+            });
+        });
+    });
+
     describe("when no intent file exists", () => {
         it("should report an absent status with the checked path and a reason", async () => {
             // Act

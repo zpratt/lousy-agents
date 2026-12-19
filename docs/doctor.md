@@ -243,7 +243,6 @@ Tags are `[SEVERITY][classification]`. Findings with `assumedIntent: true` appen
 | `edges` | array | Flattened composition edges |
 | `intent` | object | Intent load status: `{ status, checkedPath, reason?, issues?, omittedIssueCount? }`. Present only on full evaluate (not on `--summary`). Omitted when the archetype is `none` and no MCP config is malformed. A malformed `.mcp.json` or `.vscode/mcp.json` is evaluated, so `intent` is present even though the archetype stays `none`. See [Intent load status](#intent-load-status). |
 | `findings` | array | Criteria results (empty array when none). Present only on full evaluate, not on `--summary`. |
-| `snapshotRef` | string? | Present when a local `wisdom/` graph is available |
 
 **Inventory item fields:** `id`, `path`, `harness`, `constructType`, `loadMechanism` (`referenced` \| `convention-loaded`), optional `serverName` / `transport` for `mcp-server` records.
 
@@ -262,8 +261,6 @@ Tags are `[SEVERITY][classification]`. Findings with `assumedIntent: true` appen
 | `intentGated` | boolean | Reserved for intent-gated checks (none active in the shipped catalog) |
 | `assumedIntent` | boolean | `true` when the finding assumes missing intent (for example `missing-intent-artifact`) |
 | `description` | string | Human-readable explanation |
-| `evidenceCitation` | object? | Optional `{ nodeId, sourceFile, lineRange?, snapshotRef? }` |
-| `snapshotRef` | string? | Optional evidence pin on the finding |
 
 `crossHarness` is `true` only when the edge is not malformed, type is not `glob-binding`, and the resolved target path maps to a known record on a different harness. The `crossHarnessEdges` count uses the same predicate.
 
@@ -350,7 +347,6 @@ Schema fields:
 | `desiredCapabilities` | string[] | Capability ids you claim. Reserved for intent-gated criteria; none active in the shipped catalog. |
 | `confirmedAnswers` | object | Free-form confirmed decisions (for example declared archetype rationale) |
 | `intentSource` | `interactive` \| `ci-assumed` \| `pre-committed` | How the artifact was produced |
-| `snapshotRef` | string? | Optional evidence snapshot pin |
 
 Known capability id attached as metadata on a shipped criterion (for documentation and future gates): `copilot-workspace-instructions` on `missing-copilot-instructions`. Do not invent fleet-only capability strings and expect doctor to grade them today.
 
@@ -439,7 +435,6 @@ We are honest about what is Partial today:
 - Shipped criteria do not yet gate on `desiredCapabilities` or `targetHarnesses` beyond presence of the intent file.
 - Human output summarizes findings; the full inventory and edge graph are JSON-only.
 - Harness depth is uneven. Copilot and Claude are strongest; other footprints are thinner.
-- Optional `snapshotRef` requires a local `wisdom/` graph. Runs succeed without it.
 - Lint does not validate every construct doctor can inventory. See [lint rollout status](lint.md#rollout-status).
 
 ## Related docs

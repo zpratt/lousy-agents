@@ -340,13 +340,7 @@ describe("toJson", () => {
             };
 
             // Act
-            const report = toJson(
-                buildSummary(),
-                [],
-                [],
-                undefined,
-                intentLoad,
-            );
+            const report = toJson(buildSummary(), [], [], intentLoad);
 
             // Assert
             expect(report.intent).toEqual(intentLoad);
@@ -359,13 +353,7 @@ describe("toJson", () => {
                     checkedPath: chance.word(),
                 };
 
-                const report = toJson(
-                    buildSummary(),
-                    [],
-                    [],
-                    undefined,
-                    intentLoad,
-                );
+                const report = toJson(buildSummary(), [], [], intentLoad);
 
                 expect(report.intent?.status).toBe(status);
             }
@@ -379,13 +367,7 @@ describe("toJson", () => {
                 omittedIssueCount: chance.integer({ min: 1, max: 50 }),
             };
 
-            const report = toJson(
-                buildSummary(),
-                [],
-                [],
-                undefined,
-                intentLoad,
-            );
+            const report = toJson(buildSummary(), [], [], intentLoad);
 
             expect(report.intent?.omittedIssueCount).toBe(
                 intentLoad.omittedIssueCount,
@@ -403,13 +385,7 @@ describe("toJson", () => {
                 status: "absent",
                 checkedPath: chance.word(),
             };
-            const report = toJson(
-                buildSummary(),
-                [],
-                [],
-                undefined,
-                intentLoad,
-            );
+            const report = toJson(buildSummary(), [], [], intentLoad);
 
             const result = ReportJsonSchema.safeParse({
                 ...report,
@@ -426,9 +402,7 @@ describe("toJson", () => {
                 omittedIssueCount: chance.integer({ min: -10, max: 0 }),
             };
 
-            expect(() =>
-                toJson(buildSummary(), [], [], undefined, intentLoad),
-            ).toThrow();
+            expect(() => toJson(buildSummary(), [], [], intentLoad)).toThrow();
         });
     });
 
@@ -444,7 +418,6 @@ describe("toJson", () => {
                 buildSummary(),
                 [],
                 [],
-                undefined,
                 undefined,
                 "not-applicable",
             );

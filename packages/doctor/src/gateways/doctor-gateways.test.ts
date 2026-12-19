@@ -12,37 +12,18 @@ import Chance from "chance";
 import { createConsola } from "consola";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeclaredIntentArtifact } from "../entities/declared-intent.js";
-import {
-    createDoctorGateways,
-    type DoctorGatewayDependencies,
-} from "./doctor-gateways.js";
+import { createDoctorGateways } from "./doctor-gateways.js";
 import { writeIntentArtifact } from "./intent-artifact.js";
-import { WisdomUnavailableError } from "./wisdom-client.js";
 
 const chance = new Chance();
 
-const WISDOM_UNAVAILABLE_DEBUG_MESSAGE =
-    "Wisdom graph unavailable — snapshotRef will be omitted";
-
-function rejectingWisdomClient(error: Error): DoctorGatewayDependencies {
-    return {
-        createWisdomClient: () => ({
-            getGraph: () => Promise.reject(error),
-        }),
-    };
-}
-
-function buildGateways(dependencies?: DoctorGatewayDependencies) {
-    const debugged: string[] = [];
+function buildGateways() {
     const warned: string[] = [];
     const logger = createConsola({
         level: 4,
         reporters: [
             {
                 log: (entry) => {
-                    if (entry.type === "debug") {
-                        debugged.push(entry.args.join(" "));
-                    }
                     if (entry.type === "warn") {
                         warned.push(entry.args.join(" "));
                     }
@@ -51,19 +32,9 @@ function buildGateways(dependencies?: DoctorGatewayDependencies) {
         ],
     });
     return {
-        gateways: createDoctorGateways(logger, dependencies),
-        debugged,
+        gateways: createDoctorGateways(logger),
         warned,
     };
-}
-
-async function writeWisdomGraph(
-    repoPath: string,
-    graph: unknown,
-): Promise<void> {
-    const graphDirectory = join(repoPath, "wisdom", "graphify-out");
-    await mkdir(graphDirectory, { recursive: true });
-    await writeFile(join(graphDirectory, "graph.json"), JSON.stringify(graph));
 }
 
 describe("createDoctorGateways", () => {
@@ -108,93 +79,6 @@ describe("createDoctorGateways", () => {
 
                 expect(warned).toHaveLength(1);
                 expect(warned[0]).toContain(gitRefusal);
-            });
-        });
-    });
-
-    describe("loadSnapshotRef", () => {
-        describe("when the repository has a wisdom graph", () => {
-            it("should return the snapshot reference of the graph", async () => {
-                const snapshotRef = chance.hash();
-                await writeWisdomGraph(repoPath, { nodes: [], snapshotRef });
-                const { gateways, debugged } = buildGateways();
-
-                const result = await gateways.loadSnapshotRef(repoPath);
-
-                expect(result).toBe(snapshotRef);
-                expect(debugged).toEqual([]);
-            });
-        });
-
-        describe("when the repository has a wisdom graph without a snapshot reference", () => {
-            it("should return undefined", async () => {
-                await writeWisdomGraph(repoPath, { nodes: [] });
-                const { gateways } = buildGateways();
-
-                const result = await gateways.loadSnapshotRef(repoPath);
-
-                expect(result).toBeUndefined();
-            });
-        });
-
-        describe("when the repository has no wisdom graph", () => {
-            it("should return undefined and log why at debug level", async () => {
-                const { gateways, debugged } = buildGateways();
-
-                const result = await gateways.loadSnapshotRef(repoPath);
-
-                expect(result).toBeUndefined();
-                expect(debugged).toEqual([WISDOM_UNAVAILABLE_DEBUG_MESSAGE]);
-            });
-        });
-
-        describe("when the wisdom graph exists only under a different directory name", () => {
-            it("should not read it", async () => {
-                const snapshotRef = chance.hash();
-                const graphDirectory = join(
-                    repoPath,
-                    "wisdom-x",
-                    "graphify-out",
-                );
-                await mkdir(graphDirectory, { recursive: true });
-                await writeFile(
-                    join(graphDirectory, "graph.json"),
-                    JSON.stringify({ nodes: [], snapshotRef }),
-                );
-                const { gateways } = buildGateways();
-
-                const result = await gateways.loadSnapshotRef(repoPath);
-
-                expect(result).toBeUndefined();
-            });
-        });
-
-        describe("when something other than an unavailable graph goes wrong", () => {
-            it("should rethrow that same error instead of treating it as a missing graph", async () => {
-                const failure = new Error(chance.sentence());
-                const { gateways, debugged } = buildGateways(
-                    rejectingWisdomClient(failure),
-                );
-
-                await expect(gateways.loadSnapshotRef(repoPath)).rejects.toBe(
-                    failure,
-                );
-                expect(debugged).toEqual([]);
-            });
-        });
-
-        describe("when the wisdom client reports the graph unavailable", () => {
-            it("should return undefined and log why exactly once at debug level", async () => {
-                const { gateways, debugged } = buildGateways(
-                    rejectingWisdomClient(
-                        new WisdomUnavailableError(chance.sentence()),
-                    ),
-                );
-
-                const result = await gateways.loadSnapshotRef(repoPath);
-
-                expect(result).toBeUndefined();
-                expect(debugged).toEqual([WISDOM_UNAVAILABLE_DEBUG_MESSAGE]);
             });
         });
 

@@ -57,7 +57,6 @@ export interface RepositoryScan {
 export interface DoctorRunPorts {
     scanRepository(repoPath: string): Promise<RepositoryScan>;
     readIntent(repoPath: string): Promise<LoadedIntent>;
-    loadSnapshotRef(repoPath: string): Promise<string | undefined>;
     elicitIntent?(questions: AmbiguityQuestion[]): Promise<void>;
 }
 
@@ -74,7 +73,6 @@ interface DoctorRunBase {
      * limit. They are present on every kind of run and never block a run.
      */
     scanWarnings: Finding[];
-    snapshotRef?: string;
 }
 
 export type DoctorRun =
@@ -128,18 +126,13 @@ async function completeRun(
     mcpConfigDefects: readonly McpConfigDefectNotice[],
 ): Promise<DoctorRun> {
     const { records, classification } = base;
-    const snapshotRef = await ports.loadSnapshotRef(input.repoPath);
-    const withSnapshot = {
-        ...base,
-        ...(snapshotRef !== undefined ? { snapshotRef } : {}),
-    };
     const configFindings = mcpConfigFindings(mcpConfigDefects);
 
     if (input.summaryOnly) {
-        return { kind: "summary", ...withSnapshot };
+        return { kind: "summary", ...base };
     }
     if (classification.archetype === "none" && configFindings.length === 0) {
-        return { kind: "no-constructs", ...withSnapshot };
+        return { kind: "no-constructs", ...base };
     }
 
     const loaded = await loadIntent(
@@ -159,7 +152,7 @@ async function completeRun(
     ];
     return {
         kind: "evaluated",
-        ...withSnapshot,
+        ...base,
         findings,
         intentLoad: loaded.report,
     };

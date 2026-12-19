@@ -43,7 +43,6 @@ function presentJson(run: DoctorRun, output: DoctorOutput): void {
                     summary,
                     run.scanWarnings,
                     run.records,
-                    run.snapshotRef,
                     undefined,
                     "not-applicable",
                 ),
@@ -56,7 +55,6 @@ function presentJson(run: DoctorRun, output: DoctorOutput): void {
                     summary,
                     reportedFindings(run),
                     run.records,
-                    run.snapshotRef,
                     run.intentLoad,
                 ),
             );
@@ -68,7 +66,7 @@ function presentHuman(run: DoctorRun, output: DoctorOutput): void {
     const summary = formatSummary(run.records, run.classification);
     switch (run.kind) {
         case "summary":
-            renderHumanSummary(summary, output.logger, run.snapshotRef);
+            renderHumanSummary(summary, output.logger);
             warnAboutFindings(output.logger, run.scanWarnings);
             return;
         case "no-constructs":
@@ -82,7 +80,6 @@ function presentHuman(run: DoctorRun, output: DoctorOutput): void {
                 summary,
                 reportedFindings(run),
                 output.logger,
-                run.snapshotRef,
                 run.intentLoad,
             );
             return;

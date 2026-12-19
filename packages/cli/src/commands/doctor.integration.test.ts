@@ -299,10 +299,10 @@ describe("doctor command", () => {
     });
 
     describe("when debug logging is enabled and JSON is requested", () => {
-        it("should keep stdout a single JSON document and send debug output to stderr", async () => {
+        it("should keep stdout a single JSON document", async () => {
             const cwd = fixture(SPRAWL_FIXTURE);
 
-            const { exitCode, stdout, stderr } = await runDoctor(
+            const { exitCode, stdout } = await runDoctor(
                 ["--format=json", "--ci"],
                 cwd,
                 { env: DEBUG_ENVIRONMENT },
@@ -310,7 +310,6 @@ describe("doctor command", () => {
 
             expect(exitCode).toBe(0);
             expect(JSON.parse(stdout).archetype).toBe(SPRAWL_ARCHETYPE);
-            expect(stderr).toContain("Wisdom graph unavailable");
         });
     });
 

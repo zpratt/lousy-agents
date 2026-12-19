@@ -113,7 +113,7 @@ Not abandoned — out of scope for this era’s success bar:
 | --- | --- |
 | **GraphQL `init` kind** | README “Not Started”; no customer pull vs doctor spine |
 | **Full #890 intent write-back** and durable interactive intent authoring | Spine reads intent; complete write-back loop is a follow-on |
-| **Wisdom-gated evaluation** as a hard dependency | Wisdom client degrades gracefully today; gating eval on wisdom is not the v1 trust bar |
+| **Wisdom-gated evaluation** as a hard dependency | Doctor no longer reads the wisdom graph at run time; gating eval on wisdom is not the v1 trust bar |
 | **Standalone doctor npm marketing / docs.modzed.io page** until intentional | Package exists in-workspace (`@lousy-agents/agentic-doctor`); public docs and publish posture wait on intentional productization |
 | **Beads as product surface** | Purged from this repo’s agent workflow (not productized). Durable tracking is GitHub epic → sub-issues → PR checklists — not a Lousy Agents end-user feature |
 

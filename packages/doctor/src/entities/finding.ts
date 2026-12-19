@@ -1,13 +1,6 @@
 import type { Classification, Severity } from "./criteria-schema.js";
 import type { FindingCategory } from "./edge-types.js";
 
-export interface CitationHandle {
-    nodeId: string;
-    sourceFile: string;
-    lineRange?: [number, number];
-    snapshotRef?: string;
-}
-
 export interface Finding {
     id: string;
     criterionId: string;
@@ -18,6 +11,4 @@ export interface Finding {
     intentGated: boolean;
     assumedIntent: boolean;
     description: string;
-    evidenceCitation?: CitationHandle;
-    snapshotRef?: string;
 }

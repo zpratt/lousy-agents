@@ -33,7 +33,6 @@ const DeclaredIntentSchema = z.object({
     desiredCapabilities: z.array(z.string()),
     confirmedAnswers: z.record(z.string(), z.unknown()),
     intentSource: z.enum(["interactive", "ci-assumed", "pre-committed"]),
-    snapshotRef: z.string().optional(),
 });
 
 export interface IntentArtifactResult {
