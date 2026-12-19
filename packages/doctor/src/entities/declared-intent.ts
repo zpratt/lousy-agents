@@ -7,5 +7,4 @@ export interface DeclaredIntentArtifact {
     desiredCapabilities: string[];
     confirmedAnswers: Record<string, unknown>;
     intentSource: IntentSource;
-    snapshotRef?: string;
 }

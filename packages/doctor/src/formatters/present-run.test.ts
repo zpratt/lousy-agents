@@ -335,8 +335,7 @@ describe("presentDoctorRun", () => {
         });
     });
 
-    describe("when an evidence snapshot reference is available", () => {
-        const snapshotRef = chance.hash();
+    describe("when an evaluated run is presented as JSON", () => {
         const evaluatedRun: DoctorRun = {
             kind: "evaluated",
             classification: pureClassification,
@@ -344,79 +343,13 @@ describe("presentDoctorRun", () => {
             scanWarnings: [],
             findings: [],
             intentLoad: { status: "absent", checkedPath: chance.word() },
-            snapshotRef,
         };
-        const summaryRun: DoctorRun = {
-            kind: "summary",
-            classification: pureClassification,
-            records: [record],
-            scanWarnings: [],
-            snapshotRef,
-        };
-        const noConstructsRun: DoctorRun = {
-            kind: "no-constructs",
-            classification: {
-                archetype: "none",
-                dominanceScore: 0,
-                ambiguities: [],
-            },
-            records: [],
-            scanWarnings: [],
-            snapshotRef,
-        };
-
-        it("should include it in the JSON report of an evaluated run", () => {
-            const { stdout } = present(evaluatedRun, "json");
-
-            expect(JSON.parse(stdout).snapshotRef).toBe(snapshotRef);
-        });
 
         it("should end the JSON document with a closing brace and one newline", () => {
             const { stdout } = present(evaluatedRun, "json");
 
             expect(stdout.endsWith("}\n")).toBe(true);
             expect(stdout.endsWith("}\n\n")).toBe(false);
-        });
-
-        it("should include it in the JSON report when no constructs exist", () => {
-            const { stdout } = present(noConstructsRun, "json");
-
-            expect(JSON.parse(stdout).snapshotRef).toBe(snapshotRef);
-        });
-
-        it("should print it in the human report of an evaluated run", () => {
-            const { text } = present(evaluatedRun, "human");
-
-            expect(text).toContain(`Evidence snapshot: ${snapshotRef}`);
-        });
-
-        it("should print it in the human summary", () => {
-            const { text } = present(summaryRun, "human");
-
-            expect(text).toContain(`Evidence snapshot: ${snapshotRef}`);
-        });
-    });
-
-    describe("when no evidence snapshot reference is available", () => {
-        const run: DoctorRun = {
-            kind: "evaluated",
-            classification: pureClassification,
-            records: [record],
-            scanWarnings: [],
-            findings: [],
-            intentLoad: { status: "absent", checkedPath: chance.word() },
-        };
-
-        it("should omit it from the JSON report", () => {
-            const { stdout } = present(run, "json");
-
-            expect(JSON.parse(stdout)).not.toHaveProperty("snapshotRef");
-        });
-
-        it("should not print an evidence snapshot line", () => {
-            const { text } = present(run, "human");
-
-            expect(text).not.toContain("Evidence snapshot:");
         });
     });
 

@@ -33,10 +33,6 @@ export {
     writeIntentArtifact,
 } from "./gateways/intent-artifact.js";
 export { scanRepository } from "./gateways/scanner.js";
-export {
-    createWisdomClient,
-    WisdomUnavailableError,
-} from "./gateways/wisdom-client.js";
 export type { DoctorFormat } from "./lib/doctor-options.js";
 export { classifyArchetype } from "./use-cases/classify-archetype.js";
 export { CRITERIA } from "./use-cases/criteria.js";

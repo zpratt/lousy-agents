@@ -52,13 +52,6 @@ const ArchetypeSchema = z.enum([
     "ambiguous",
 ]);
 
-const CitationHandleSchema = z.object({
-    nodeId: z.string(),
-    sourceFile: z.string(),
-    lineRange: z.tuple([z.number(), z.number()]).optional(),
-    snapshotRef: z.string().optional(),
-});
-
 const FindingSchema = z.object({
     id: z.string(),
     criterionId: z.string(),
@@ -76,8 +69,6 @@ const FindingSchema = z.object({
     intentGated: z.boolean(),
     assumedIntent: z.boolean(),
     description: z.string(),
-    evidenceCitation: CitationHandleSchema.optional(),
-    snapshotRef: z.string().optional(),
 });
 
 const IntentLoadReportSchema = z.object({
@@ -129,7 +120,6 @@ export const ReportJsonSchema = ArchetypeFieldsSchema.extend({
     edges: z.array(ReportEdgeSchema),
     intent: IntentLoadReportSchema.optional(),
     findings: z.array(FindingSchema),
-    snapshotRef: z.string().optional(),
 });
 
 export type ReportInventoryItem = z.infer<typeof ReportInventoryItemSchema>;
@@ -202,7 +192,6 @@ export function toJson(
     summary: SummaryOutput,
     findings: Finding[],
     records: InventoryRecord[],
-    snapshotRef?: string,
     intentLoad?: IntentLoadReport,
     evaluation: ReportEvaluation = "completed",
 ): ReportJson {
@@ -219,7 +208,6 @@ export function toJson(
         edges,
         ...(intentLoad !== undefined ? { intent: intentLoad } : {}),
         findings,
-        ...(snapshotRef !== undefined ? { snapshotRef } : {}),
     };
 
     return ReportJsonSchema.parse(report);

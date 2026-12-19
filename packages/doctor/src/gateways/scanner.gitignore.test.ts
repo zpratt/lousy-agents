@@ -270,11 +270,9 @@ describe("doctor scanRepository in a repository with git-ignored paths", () => {
         });
 
         it("should inventory files inside the ignored directory", async () => {
-            const gateways = createDoctorGateways(
-                createConsola({ level: 0 }),
-                undefined,
-                { respectGitIgnore: false },
-            );
+            const gateways = createDoctorGateways(createConsola({ level: 0 }), {
+                respectGitIgnore: false,
+            });
 
             const scan = await gateways.scanRepository(repoRoot);
 
