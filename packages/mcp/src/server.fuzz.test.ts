@@ -464,8 +464,8 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
     });
 
     describe("Continuous Fuzzing: createMcpServer resilience", () => {
-        it("server creation returns defined server instance", () => {
-            assert(
+        it("server creation returns defined server instance", async () => {
+            await assert(
                 property(nat({ max: 100 }), (_seed) => {
                     const server = createMcpServer();
                     expect(server).toBeDefined();
