@@ -217,6 +217,14 @@ mise run ci && npm run build
 
 Use the root install to work on all workspace packages together. The root `npm run build` command builds the publishable packages: `packages/cli`, `packages/mcp`, and `packages/agent-shell`.
 
+[mise](https://mise.jdx.dev/) installs every tool at the exact version `mise.toml` pins, Node and Python included (there is no `.nvmrc`), and `mise.lock` records the checksum of each download it can (not for npm and pipx tools, which it records by version). If you installed the Python-based lint tools before Python was pinned, they still run on your system Python. Reinstall them once against the pinned Python:
+
+```bash
+mise install --force pipx:semgrep pipx:check-jsonschema pipx:graphifyy pipx:yamllint
+```
+
+After you change a pin in `mise.toml` by hand, run `mise lock` and commit `mise.lock`; CI fails when the two disagree. Renovate runs `mise lock` itself for the pins it moves.
+
 ## Roadmap
 
 | Feature | Status |

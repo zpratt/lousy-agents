@@ -35,6 +35,7 @@ jobs:
         # v3.6.1
         uses: jdx/mise-action@1c992c2b17638065c8d3f9973853aeea39f52576
         with:
+          version: "2026.12.14"
           github_token: ${{ github.token }}
 
       - name: Cache npm dependencies
@@ -71,7 +72,17 @@ jobs:
         # v3.6.1
         uses: jdx/mise-action@1c992c2b17638065c8d3f9973853aeea39f52576
         with:
+          version: "2026.12.14"
           github_token: ${{ github.token }}
+
+      - name: Check mise.lock matches mise.toml
+        # A pin changed in mise.toml without `mise lock` leaves locked and
+        # offline installs on the old version or without the tool.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mise lock
+          git diff --exit-code -- mise.lock
 
       - name: Cache npm dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -239,6 +250,7 @@ jobs:
         # v3.6.1
         uses: jdx/mise-action@1c992c2b17638065c8d3f9973853aeea39f52576
         with:
+          version: "2026.12.14"
           github_token: ${{ github.token }}
 
       - name: Cache npm dependencies
@@ -380,6 +392,7 @@ jobs:
         # v3.6.1
         uses: jdx/mise-action@1c992c2b17638065c8d3f9973853aeea39f52576
         with:
+          version: "2026.12.14"
           github_token: ${{ github.token }}
 
       - name: Cache npm dependencies

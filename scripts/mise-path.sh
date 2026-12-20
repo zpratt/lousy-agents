@@ -1,6 +1,6 @@
 #!/bin/bash
 # Cloud-only: prepend mise shims to PATH so the agent's non-interactive shell resolves
-# the correct Node version. Skipped on local sessions where nvm manages Node instead.
+# the Node version mise.toml pins. Local sessions get it from their own mise activation.
 [ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
 case ":${PATH}:" in
   ":/mise/shims:"*) ;;

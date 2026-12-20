@@ -55,6 +55,7 @@ jobs:
         # v3.6.1
         uses: jdx/mise-action@1c992c2b17638065c8d3f9973853aeea39f52576
         with:
+          version: "2026.12.14"
           github_token: ${{ github.token }}
 
       - name: Cache npm dependencies

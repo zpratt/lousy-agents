@@ -58,7 +58,7 @@ This project uses [mise](https://mise.jdx.dev/) for runtime management.
 
 ### Detected Runtimes
 
-- **node**: .nvmrc (v26.13.0)
+- **node**: mise.toml (26.15.1)
 
 ### Package Managers
 
@@ -104,13 +104,10 @@ MISE_CACHE_DIR=/mise/cache
 set -e
 export MISE_DATA_DIR=/mise MISE_CONFIG_DIR=/mise MISE_CACHE_DIR=/mise/cache
 
-# Install mise — pin to the version that satisfies min_version in mise.toml
-curl https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise MISE_VERSION=v2026.5.16 sh
+# Install mise at the version the workflows pin (Renovate keeps them together)
+curl https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise MISE_VERSION=v2026.12.14 sh
 
-# Enable idiomatic version file support for Node so mise reads .nvmrc
-mise settings add idiomatic_version_file_enable_tools node
-
-# Install Node (version from .nvmrc) and all tools from mise.toml into /mise
+# Install Node and every other tool from mise.toml and mise.lock into /mise
 mise trust -a
 mise install
 ```
@@ -118,9 +115,8 @@ mise install
 **Verification** (run in a cloud session after config is applied)
 
 ```bash
-mise --version                                        # mise is installed
-mise settings get idiomatic_version_file_enable_tools # should include: node
-node -v                                               # matches .nvmrc
-which node                                            # resolves under /mise/shims
-mise ls                                               # node Source: .nvmrc
+mise --version  # 2026.12.14
+node -v         # matches node in mise.toml
+which node      # resolves under /mise/shims
+mise ls         # node Source: mise.toml
 ```

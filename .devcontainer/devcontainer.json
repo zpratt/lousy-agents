@@ -17,7 +17,9 @@
             "upgradePackages": false
         },
         "ghcr.io/devcontainers/features/docker-in-docker:4.1.4": {},
-        "ghcr.io/devcontainers-extra/features/mise:1.0.0": {}
+        "ghcr.io/devcontainers-extra/features/mise:1.0.0": {
+            "version": "2026.12.14"
+        }
     },
     "forwardPorts": [3000],
     "runArgs": ["--privileged"],

@@ -89,7 +89,7 @@ packages/
   action/          Private GitHub Action package
   agent-shell/     Published npm script-shell telemetry package
 scripts/           Build, deploy, and test scripts
-.nvmrc             Node.js version (latest LTS)
+mise.toml          Exact pins for Node and every other tool, locked in mise.lock
 ```
 
 ## Code Style
@@ -153,7 +153,7 @@ TDD is required (see the workflow above). Tests are executable documentation: de
 
 ## Dependencies
 
-- Use latest LTS Node.js — check with `nvm ls-remote --lts`, update `.nvmrc`
+- Use latest LTS Node.js — bump `node` in `mise.toml` and run `mise lock` (Renovate does both for its own updates)
 - Pin ALL dependencies to exact versions (no ^ or ~)
 - Use explicit version numbers when adding new dependencies
 - Search npm for latest stable version before adding

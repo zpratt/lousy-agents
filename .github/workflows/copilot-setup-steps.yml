@@ -31,16 +31,11 @@ jobs:
         # v6.0.2
         uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98
 
-      - name: Setup Python
-        # v6.2.0
-        uses: actions/setup-python@28f2168f4d98ee0445e3c6321f6e6616c83dd5ec
-        with:
-          python-version: '3.12'
-
       - name: Setup mise
         # v3.6.1
         uses: jdx/mise-action@1c992c2b17638065c8d3f9973853aeea39f52576
         with:
+          version: "2026.12.14"
           github_token: ${{ github.token }}
 
       - name: Install Dependencies
@@ -52,9 +47,15 @@ jobs:
           node --version
           npm --version
 
+          echo "=== Python Environment ==="
+          mise which python
+          python --version
+          pipx --version
+
           echo "=== Linting Tools ==="
           actionlint --version
           yamllint --version
           semgrep --version
+          check-jsonschema --version
 
           echo "=== Development environment ready! ==="
