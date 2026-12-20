@@ -135,7 +135,7 @@ url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/453012788"
 provenance = "github-attestations"
 
 [[tools.markdownlint-cli2]]
-version = "0.22.1"
+version = "0.24.2"
 backend = "npm:markdownlint-cli2"
 
 [[tools.node]]
