@@ -53,6 +53,10 @@ backend = "npm:@devcontainers/cli"
 [[tools."github:lousy-agents/coach"]]
 version = "0.15.0"
 backend = "github:lousy-agents/coach"
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+]
 
 [tools."github:lousy-agents/coach"."platforms.linux-x64"]
 checksum = "sha256:b28fb56563cf1c995b923fd2d0b764da9780afbb8aa29a36139f658d31b669a4"
@@ -135,70 +139,76 @@ version = "0.22.1"
 backend = "npm:markdownlint-cli2"
 
 [[tools.node]]
-version = "26.13.1"
+version = "26.15.1"
 backend = "core:node"
 
 [tools.node."platforms.linux-arm64"]
-checksum = "sha256:80a330b35415382878df18d41afbd106ea89bfb3be0087d6608e289a14c5cc7d"
-url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-arm64.tar.gz"
+checksum = "sha256:445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz"
 
 [tools.node."platforms.linux-arm64-musl"]
-checksum = "sha256:42684e7f1830ef9eaadd040672cba41bbaff9549d834600699f92ee1ee5b1fb1"
-url = "https://unofficial-builds.nodejs.org/download/release/v26.13.1/node-v26.13.1-linux-arm64-musl.tar.gz"
+checksum = "sha256:27d40f7d5b93efedd7af56fc00ee1e4646ff0a33f6593d627c1c3b1ea6bfd28f"
+url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-arm64-musl.tar.gz"
 
 [tools.node."platforms.linux-x64"]
-checksum = "sha256:518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778"
-url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.gz"
+checksum = "sha256:1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz"
 
 [tools.node."platforms.linux-x64-musl"]
-checksum = "sha256:04bf9ed3e32ea139c9af52f6dd06879ff6f8880555a0aa1183ef2d156c0e02d3"
-url = "https://unofficial-builds.nodejs.org/download/release/v26.13.1/node-v26.13.1-linux-x64-musl.tar.gz"
+checksum = "sha256:efee4f064dca7445b102877948808658147747db940a8fa0b786c64c543e37a4"
+url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz"
 
 [tools.node."platforms.macos-arm64"]
-checksum = "sha256:aec2514ea1ceb2ba52455e9ec65986f6749a06dd759e5db2a72e6889668c9735"
-url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-darwin-arm64.tar.gz"
+checksum = "sha256:61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz"
 
 [tools.node."platforms.macos-x64"]
-checksum = "sha256:82bb96078a24ca50b9c9a38f2379e6be6d87171fcd400fc14c8934b3bce96e2f"
-url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-darwin-x64.tar.gz"
+checksum = "sha256:e03baed9ebdf74d98987bff133984d3546458ace517fe6669c6e995ff0c61a32"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.gz"
 
 [tools.node."platforms.windows-x64"]
-checksum = "sha256:e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7"
-url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-win-x64.zip"
+checksum = "sha256:d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
 
 [[tools.pipx]]
-version = "1.8.0"
+version = "1.22.0"
 backend = "aqua:pypa/pipx"
+unsupported_platforms = ["windows-x64"]
 
 [tools.pipx."platforms.linux-arm64"]
-checksum = "sha256:b9eabd835dffe0677e36bd99416fc9837c592bd8c079235379bed3dfe043c601"
-url = "https://github.com/pypa/pipx/releases/download/1.8.0/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/298792736"
+checksum = "sha256:3a0c3e812db0ed91f220f5b668e53a7574a75f03291afb95ace48f473d1f15ff"
+checksum_source = "mise-versions"
+url = "https://github.com/pypa/pipx/releases/download/1.22.0/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/906592225"
 
 [tools.pipx."platforms.linux-arm64-musl"]
-checksum = "sha256:b9eabd835dffe0677e36bd99416fc9837c592bd8c079235379bed3dfe043c601"
-url = "https://github.com/pypa/pipx/releases/download/1.8.0/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/298792736"
+checksum = "sha256:3a0c3e812db0ed91f220f5b668e53a7574a75f03291afb95ace48f473d1f15ff"
+checksum_source = "mise-versions"
+url = "https://github.com/pypa/pipx/releases/download/1.22.0/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/906592225"
 
 [tools.pipx."platforms.linux-x64"]
-checksum = "sha256:b9eabd835dffe0677e36bd99416fc9837c592bd8c079235379bed3dfe043c601"
-url = "https://github.com/pypa/pipx/releases/download/1.8.0/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/298792736"
+checksum = "sha256:3a0c3e812db0ed91f220f5b668e53a7574a75f03291afb95ace48f473d1f15ff"
+url = "https://github.com/pypa/pipx/releases/download/1.22.0/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/906592225"
 
 [tools.pipx."platforms.linux-x64-musl"]
-checksum = "sha256:b9eabd835dffe0677e36bd99416fc9837c592bd8c079235379bed3dfe043c601"
-url = "https://github.com/pypa/pipx/releases/download/1.8.0/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/298792736"
+checksum = "sha256:3a0c3e812db0ed91f220f5b668e53a7574a75f03291afb95ace48f473d1f15ff"
+checksum_source = "mise-versions"
+url = "https://github.com/pypa/pipx/releases/download/1.22.0/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/906592225"
 
 [tools.pipx."platforms.macos-arm64"]
-checksum = "sha256:b9eabd835dffe0677e36bd99416fc9837c592bd8c079235379bed3dfe043c601"
-url = "https://github.com/pypa/pipx/releases/download/1.8.0/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/298792736"
+checksum = "sha256:3a0c3e812db0ed91f220f5b668e53a7574a75f03291afb95ace48f473d1f15ff"
+checksum_source = "mise-versions"
+url = "https://github.com/pypa/pipx/releases/download/1.22.0/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/906592225"
 
 [tools.pipx."platforms.macos-x64"]
-checksum = "sha256:b9eabd835dffe0677e36bd99416fc9837c592bd8c079235379bed3dfe043c601"
-url = "https://github.com/pypa/pipx/releases/download/1.8.0/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/298792736"
+checksum = "sha256:3a0c3e812db0ed91f220f5b668e53a7574a75f03291afb95ace48f473d1f15ff"
+checksum_source = "mise-versions"
+url = "https://github.com/pypa/pipx/releases/download/1.22.0/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/906592225"
 
 [[tools."pipx:check-jsonschema"]]
 version = "0.38.0"
@@ -211,6 +221,49 @@ backend = "pipx:graphifyy"
 [[tools."pipx:semgrep"]]
 version = "1.177.0"
 backend = "pipx:semgrep"
+
+[[tools."pipx:yamllint"]]
+version = "1.38.0"
+backend = "pipx:yamllint"
+
+[[tools.python]]
+version = "3.12.16"
+backend = "core:python"
+
+[tools.python."platforms.linux-arm64"]
+checksum = "sha256:377068f63325422b75679c9c1b3f9a73d5630ea545b289cfe4bc6b969dfd1c20"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.linux-arm64-musl"]
+checksum = "sha256:0525034afb43d2d55d1b56c6b8067c3d9a56f66998d16112f9063ca44e220a4c"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16+20261215-aarch64-unknown-linux-musl-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.linux-x64"]
+checksum = "blake3:7963cae9707646a06fc296ba62afa83d2f48e34cb2a2737873c6c5c9d4c03ce2"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.linux-x64-musl"]
+checksum = "sha256:0bc65be3823c51ce2d078b2c78dde841df212459401ce25a693ae7a61e1256ce"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16+20261215-x86_64-unknown-linux-musl-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.macos-arm64"]
+checksum = "sha256:608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.macos-x64"]
+checksum = "sha256:c6383b7e07bfda82bde259e716b1a66b57e794601bc883c4a60a14d5685fa995"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.windows-x64"]
+checksum = "sha256:51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+provenance = "github-attestations"
 
 [[tools.shellcheck]]
 version = "0.11.0"
@@ -252,51 +305,47 @@ url = "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellche
 url_api = "https://api.github.com/repos/koalaman/shellcheck/releases/assets/279056944"
 
 [[tools.vhs]]
-version = "0.12.1"
+version = "2.0.1"
 backend = "aqua:charmbracelet/vhs"
 
 [tools.vhs."platforms.linux-arm64"]
-checksum = "sha256:0b27029809fcc2ca2c381cceb854cbe03479a0f229b963e9bc3a2f2c36ffd3e7"
-url = "https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/585610198"
+checksum = "sha256:40dd3f91461e95c20193bbec9b76089d1c164638a883e1cc9c83b588036f77a0"
+url = "https://github.com/charmbracelet/vhs/releases/download/v2.0.1/vhs_2.0.1_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/889308718"
 provenance = "cosign"
 
 [tools.vhs."platforms.linux-arm64-musl"]
-checksum = "sha256:0b27029809fcc2ca2c381cceb854cbe03479a0f229b963e9bc3a2f2c36ffd3e7"
-url = "https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/585610198"
+checksum = "sha256:40dd3f91461e95c20193bbec9b76089d1c164638a883e1cc9c83b588036f77a0"
+url = "https://github.com/charmbracelet/vhs/releases/download/v2.0.1/vhs_2.0.1_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/889308718"
 provenance = "cosign"
 
 [tools.vhs."platforms.linux-x64"]
-checksum = "sha256:eb33787a5b1cebf91fe0b18bd231e2d71d36c1ff4babd99ddac1a6ab411efd10"
-url = "https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/585610189"
+checksum = "sha256:3924d3e9fc9ae84704171475c4bc3d139a22b292025ed9d1c26dca1bd73ae9f2"
+url = "https://github.com/charmbracelet/vhs/releases/download/v2.0.1/vhs_2.0.1_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/889308701"
 provenance = "cosign"
 
 [tools.vhs."platforms.linux-x64-musl"]
-checksum = "sha256:eb33787a5b1cebf91fe0b18bd231e2d71d36c1ff4babd99ddac1a6ab411efd10"
-url = "https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/585610189"
+checksum = "sha256:3924d3e9fc9ae84704171475c4bc3d139a22b292025ed9d1c26dca1bd73ae9f2"
+url = "https://github.com/charmbracelet/vhs/releases/download/v2.0.1/vhs_2.0.1_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/889308701"
 provenance = "cosign"
 
 [tools.vhs."platforms.macos-arm64"]
-checksum = "sha256:b5b524ed60c949eb80dfb685a18eeb135eb863c97f7279689b4e153363cd27c5"
-url = "https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_Darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/585610194"
+checksum = "sha256:fd6ebdca9c4d824926c6eaf1d52c3ab164d47b122bcd155dbcb5bb8d0c5d0438"
+url = "https://github.com/charmbracelet/vhs/releases/download/v2.0.1/vhs_2.0.1_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/889308693"
 provenance = "cosign"
 
 [tools.vhs."platforms.macos-x64"]
-checksum = "sha256:24596d14673251496e37f5cd984ad0a1d864f3d1c4ec1f2eca251f6b9fe6367d"
-url = "https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_Darwin_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/585610187"
+checksum = "sha256:f83030b8caec560ba00635207e807b189b716eba6a2835374d557a93ec97dab1"
+url = "https://github.com/charmbracelet/vhs/releases/download/v2.0.1/vhs_2.0.1_Darwin_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/889308710"
 provenance = "cosign"
 
 [tools.vhs."platforms.windows-x64"]
-checksum = "sha256:acaefb840663123fb9cf4a211b5ca8d14bf248e30780a0a436fab7a675615f26"
-url = "https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_Windows_x86_64.zip"
-url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/585610191"
+checksum = "sha256:b2177702508861425704e7ee8d1bc815f6f4dbd98267030ad06fa0491cedd077"
+url = "https://github.com/charmbracelet/vhs/releases/download/v2.0.1/vhs_2.0.1_Windows_x86_64.zip"
+url_api = "https://api.github.com/repos/charmbracelet/vhs/releases/assets/889308706"
 provenance = "cosign"
-
-[[tools.yamllint]]
-version = "1.38.0"
-backend = "pipx:yamllint"

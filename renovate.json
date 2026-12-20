@@ -16,16 +16,31 @@
     "semanticCommitScope": "deps",
     "pinDigests": true,
     "minimumReleaseAgePackageManagerSync": true,
+    "constraints": {
+        "mise": "2026.12.14"
+    },
     "packageRules": [
         {
-            "description": "Disable native mise manager due to untrusted config errors",
-            "matchManagers": ["mise"],
-            "enabled": false
+            "description": "Wait three days before proposing a toolchain release (mise and its tools, the mise pins in workflows and docs, devcontainer features), so a bad or hijacked release is not automerged the day it appears",
+            "matchManagers": ["mise", "custom.regex", "devcontainer"],
+            "minimumReleaseAge": "3 days"
         },
         {
             "description": "Pin all npm dependencies to exact versions",
             "matchManagers": ["npm"],
             "rangeStrategy": "pin"
+        },
+        {
+            "description": "Keep the mise Python pin on 3.12 until a newer minor is chosen on purpose",
+            "matchDepNames": ["python"],
+            "matchManagers": ["mise"],
+            "allowedVersions": "3.12.x"
+        },
+        {
+            "description": "Move mise.toml's min_version, every pinned mise (the workflow pins come from the github-actions manager) and the mise Renovate runs mise lock with together, three days after a release",
+            "matchPackageNames": ["jdx/mise"],
+            "groupName": "jdx/mise",
+            "minimumReleaseAge": "3 days"
         },
         {
             "description": "Group all Biome updates (npm packages + schema URLs + scaffold templates) into a single PR",
@@ -35,29 +50,30 @@
     ],
     "customManagers": [
         {
-            "description": "Track jq version in mise.toml (needs extractVersionTemplate because tags use jq-x.y.z format)",
-            "customType": "regex",
-            "managerFilePatterns": ["/(^|/)mise\\.toml$/"],
-            "matchStrings": ["(?:^|\\n)jq\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
-            "depNameTemplate": "jqlang/jq",
-            "datasourceTemplate": "github-releases",
-            "extractVersionTemplate": "^jq-(?<version>.*)$"
-        },
-        {
-            "description": "Track vhs version in mise.toml",
-            "customType": "regex",
-            "managerFilePatterns": ["/(^|/)mise\\.toml$/"],
-            "matchStrings": [
-                "(?:^|\\n)vhs\\s*=\\s*\"(?<currentValue>[^\"]+)\""
-            ],
-            "depNameTemplate": "charmbracelet/vhs",
-            "datasourceTemplate": "github-releases"
-        },
-        {
             "description": "Track mise minimum version requirement",
             "customType": "regex",
             "managerFilePatterns": ["/(^|/)mise\\.toml$/"],
             "matchStrings": ["min_version\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+            "depNameTemplate": "jdx/mise",
+            "datasourceTemplate": "github-releases"
+        },
+        {
+            "description": "Track the mise version the cloud setup script in CLAUDE.md installs",
+            "customType": "regex",
+            "managerFilePatterns": ["/(^|/)CLAUDE\\.md$/"],
+            "matchStrings": [
+                "MISE_VERSION=v(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+            ],
+            "depNameTemplate": "jdx/mise",
+            "datasourceTemplate": "github-releases"
+        },
+        {
+            "description": "Track the mise version the devcontainer mise feature installs",
+            "customType": "regex",
+            "managerFilePatterns": ["/(^|/)devcontainer\\.json$/"],
+            "matchStrings": [
+                "\"ghcr\\.io/devcontainers-extra/features/mise:[^\"]+\":\\s*\\{[^{}]*?\"version\":\\s*\"(?<currentValue>[^\"]+)\""
+            ],
             "depNameTemplate": "jdx/mise",
             "datasourceTemplate": "github-releases"
         },

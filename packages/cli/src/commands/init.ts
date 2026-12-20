@@ -133,8 +133,8 @@ function isSupportedProjectType(
 
 /**
  * SHA-pinned action versions for new projects.
- * Actions shared with the repository's copilot-setup-steps.yml (checkout, setup-python,
- * mise-action) use the same SHAs for consistency. Additional entries (setup-node,
+ * Actions shared with the repository's copilot-setup-steps.yml (checkout, mise-action)
+ * use the same SHAs for consistency. Additional entries (setup-python, setup-node,
  * setup-java, setup-go) are defaults for newly scaffolded projects that may need them
  * and are aligned with the scaffold template workflows.
  */

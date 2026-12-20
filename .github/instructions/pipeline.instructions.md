@@ -15,8 +15,8 @@ mise lint
 ## Workflow Structure Requirements
 
 1. Every workflow MUST include test and lint jobs.
-2. Use official setup actions: `actions/checkout`, `actions/setup-node`, `actions/cache`.
-3. Prefer using `mise` for installing tools and dependencies and scripts for verification.
+2. Use official actions for checkout and caching: `actions/checkout`, `actions/cache`.
+3. Install every tool with `jdx/mise-action`, at the versions `mise.toml` and `mise.lock` pin; do not use `actions/setup-node`, `actions/setup-python` or other setup actions. Use scripts for verification.
 
 ## Action Pinning Format
 
