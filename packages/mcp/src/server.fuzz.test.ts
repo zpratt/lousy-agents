@@ -2,7 +2,19 @@ import { mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Chance from "chance";
-import fc from "fast-check";
+import {
+    array,
+    assert,
+    asyncProperty,
+    constant,
+    constantFrom,
+    nat,
+    oneof,
+    property,
+    record,
+    string,
+    stringMatching,
+} from "fast-check";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
     analyzeActionVersionsHandler,
@@ -41,18 +53,16 @@ function assertValidToolResult(result: ToolResult): void {
     expect(parsed).not.toBeNull();
 }
 
-const adversarialTargetDirReadOnly = fc.oneof(
-    fc.constant("/nonexistent/path"),
-    fc.constant("../../../etc/passwd"),
-    fc.constant("/tmp/\0injected"),
-    fc.constant("file:///etc/shadow"),
-    fc.constant("/".repeat(4096)),
-    fc
-        .string({ minLength: 1, maxLength: 500 })
+const adversarialTargetDirReadOnly = oneof(
+    constant("/nonexistent/path"),
+    constant("../../../etc/passwd"),
+    constant("/tmp/\0injected"),
+    constant("file:///etc/shadow"),
+    constant("/".repeat(4096)),
+    string({ minLength: 1, maxLength: 500 })
         .filter((s) => s !== "." && s !== "..")
         .map((s) => `/nonexistent-fuzz-${s}`),
-    fc
-        .stringMatching(/^[a-zA-Z0-9\s/\\:._~\-!@#$%^&*()+=]{1,200}$/)
+    stringMatching(/^[a-zA-Z0-9\s/\\:._~\-!@#$%^&*()+=]{1,200}$/)
         .filter((s) => s !== "." && s !== "..")
         .map((s) => `/nonexistent-fuzz-${s}`),
 );
@@ -106,65 +116,57 @@ function createProtoPayload(value: Record<string, unknown>): object {
     });
 }
 
-const prototypePollutionPayload = fc.oneof(
-    fc.constant(createProtoPayload({ polluted: true })),
-    fc.constant({ constructor: { prototype: { polluted: true } } }),
-    fc.constant(
+const prototypePollutionPayload = oneof(
+    constant(createProtoPayload({ polluted: true })),
+    constant({ constructor: { prototype: { polluted: true } } }),
+    constant(
         Object.assign(Object.create(null), {
             ["__proto__"]: { isAdmin: true },
         }),
     ),
-    fc.constant(
+    constant(
         Object.assign(Object.create(null), {
             targetDir: "/tmp",
             ["__proto__"]: { polluted: true },
         }),
     ),
-    fc.constant({
+    constant({
         targetDir: "/tmp",
         constructor: { prototype: { polluted: true } },
     }),
-    fc.constant({
+    constant({
         prototype: { polluted: true },
     }),
 );
 
-const adversarialResolvedVersions = fc.oneof(
-    fc.constant(undefined),
-    fc.constant([]),
-    fc.array(
-        fc.record({
-            action: fc.oneof(
-                fc.string(),
-                fc.constant(""),
-                fc.constant("../traversal"),
+const adversarialResolvedVersions = oneof(
+    constant(undefined),
+    constant([]),
+    array(
+        record({
+            action: oneof(string(), constant(""), constant("../traversal")),
+            sha: oneof(
+                string(),
+                constant(""),
+                stringMatching(/^[0-9a-f]{0,40}$/),
             ),
-            sha: fc.oneof(
-                fc.string(),
-                fc.constant(""),
-                fc.stringMatching(/^[0-9a-f]{0,40}$/),
-            ),
-            versionTag: fc.oneof(
-                fc.string(),
-                fc.constant(""),
-                fc.constant("v0.0.0"),
-            ),
+            versionTag: oneof(string(), constant(""), constant("v0.0.0")),
         }),
         { minLength: 0, maxLength: 10 },
     ),
 );
 
-const adversarialActions = fc.oneof(
-    fc.constant(undefined),
-    fc.constant([]),
-    fc.array(
-        fc.oneof(
-            fc.string(),
-            fc.constant(""),
-            fc.constant("../../../etc/passwd"),
-            fc.constant("<script>alert(1)</script>"),
-            fc.constant("actions/checkout"),
-            fc.stringMatching(/^[a-zA-Z0-9\s/\\:._~\-!@#$%^&*()+=]{0,200}$/),
+const adversarialActions = oneof(
+    constant(undefined),
+    constant([]),
+    array(
+        oneof(
+            string(),
+            constant(""),
+            constant("../../../etc/passwd"),
+            constant("<script>alert(1)</script>"),
+            constant("actions/checkout"),
+            stringMatching(/^[a-zA-Z0-9\s/\\:._~\-!@#$%^&*()+=]{0,200}$/),
         ),
         { minLength: 0, maxLength: 20 },
     ),
@@ -187,8 +189,8 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
             for (const { name, handler } of readOnlyHandlers) {
                 it(`${name} handler never throws on adversarial targetDir`, async () => {
                     await expect(
-                        fc.assert(
-                            fc.asyncProperty(
+                        assert(
+                            asyncProperty(
                                 adversarialTargetDirReadOnly,
                                 async (targetDir) => {
                                     const result = await handler({ targetDir });
@@ -206,23 +208,20 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
             for (const { name, handler } of writeHandlers) {
                 it(`${name} handler never throws on adversarial targetDir within sandbox`, async () => {
                     await expect(
-                        fc.assert(
-                            fc.asyncProperty(
-                                fc.oneof(
-                                    fc.constant(testDir),
-                                    fc.constant(join(testDir, "subdir")),
-                                    fc.constant(
-                                        join(testDir, "deep/nested/path"),
-                                    ),
-                                    fc.constant(join(testDir, "a".repeat(200))),
-                                    fc
-                                        .string({ minLength: 1, maxLength: 50 })
-                                        .map((s) =>
+                        assert(
+                            asyncProperty(
+                                oneof(
+                                    constant(testDir),
+                                    constant(join(testDir, "subdir")),
+                                    constant(join(testDir, "deep/nested/path")),
+                                    constant(join(testDir, "a".repeat(200))),
+                                    string({ minLength: 1, maxLength: 50 }).map(
+                                        (s) =>
                                             join(
                                                 testDir,
                                                 s.replace(/[/\\]/g, "_"),
                                             ),
-                                        ),
+                                    ),
                                 ),
                                 async (targetDir) => {
                                     const result = await handler({ targetDir });
@@ -240,12 +239,12 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
             for (const { name, handler } of readOnlyHandlers) {
                 it(`${name} handler returns valid ToolResult for arbitrary objects`, async () => {
                     await expect(
-                        fc.assert(
-                            fc.asyncProperty(
-                                fc.record({
-                                    targetDir: fc.oneof(
-                                        fc.string(),
-                                        fc.constant("/nonexistent"),
+                        assert(
+                            asyncProperty(
+                                record({
+                                    targetDir: oneof(
+                                        string(),
+                                        constant("/nonexistent"),
                                     ),
                                 }),
                                 async (args) => {
@@ -263,9 +262,9 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
         describe("given adversarial inputs to create_copilot_setup_workflow (sandbox-isolated)", () => {
             it("never throws on arbitrary CreateWorkflowArgs within sandbox", async () => {
                 await expect(
-                    fc.assert(
-                        fc.asyncProperty(
-                            fc.constant(undefined).map(() => testDir),
+                    assert(
+                        asyncProperty(
+                            constant(undefined).map(() => testDir),
                             adversarialResolvedVersions,
                             async (targetDir, resolvedVersions) => {
                                 const result =
@@ -285,8 +284,8 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
         describe("given adversarial inputs to resolve_action_versions", () => {
             it("never throws on arbitrary ResolveActionsArgs", async () => {
                 await expect(
-                    fc.assert(
-                        fc.asyncProperty(
+                    assert(
+                        asyncProperty(
                             adversarialTargetDirReadOnly,
                             adversarialActions,
                             adversarialResolvedVersions,
@@ -309,8 +308,8 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
 
     describe("Security Invariant 2: Prototype Pollution Resistance", () => {
         it("prototype pollution payloads do not modify Object.prototype", async () => {
-            await fc.assert(
-                fc.asyncProperty(prototypePollutionPayload, async (payload) => {
+            await assert(
+                asyncProperty(prototypePollutionPayload, async (payload) => {
                     const protoBefore = Object.getOwnPropertyNames(
                         Object.prototype,
                     ).sort();
@@ -446,9 +445,9 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
 
         it("response JSON never contains circular references", async () => {
             const allHandlers = [...readOnlyHandlers, ...writeHandlers];
-            await fc.assert(
-                fc.asyncProperty(
-                    fc.constantFrom(...allHandlers),
+            await assert(
+                asyncProperty(
+                    constantFrom(...allHandlers),
                     async ({ handler }) => {
                         const result = await handler({ targetDir: testDir });
                         const serialized = JSON.stringify(result);
@@ -466,8 +465,8 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
 
     describe("Continuous Fuzzing: createMcpServer resilience", () => {
         it("server creation returns defined server instance", () => {
-            fc.assert(
-                fc.property(fc.nat({ max: 100 }), (_seed) => {
+            assert(
+                property(nat({ max: 100 }), (_seed) => {
                     const server = createMcpServer();
                     expect(server).toBeDefined();
                 }),
@@ -478,9 +477,9 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
 
     describe("Continuous Fuzzing: resolve_action_versions with generated inputs", () => {
         it("always returns valid ToolResult regardless of action name contents", async () => {
-            await fc.assert(
-                fc.asyncProperty(
-                    fc.array(fc.string({ minLength: 0, maxLength: 300 }), {
+            await assert(
+                asyncProperty(
+                    array(string({ minLength: 0, maxLength: 300 }), {
                         minLength: 0,
                         maxLength: 50,
                     }),
@@ -498,13 +497,13 @@ describe("MCP Server Fuzzing", { timeout: 30_000 }, () => {
         });
 
         it("filters resolved versions correctly for any combination of inputs", async () => {
-            await fc.assert(
-                fc.asyncProperty(
-                    fc.array(
-                        fc.record({
-                            action: fc.stringMatching(/^[a-z-]+\/[a-z-]+$/),
-                            sha: fc.stringMatching(/^[0-9a-f]{40}$/),
-                            versionTag: fc.stringMatching(/^v\d+\.\d+\.\d+$/),
+            await assert(
+                asyncProperty(
+                    array(
+                        record({
+                            action: stringMatching(/^[a-z-]+\/[a-z-]+$/),
+                            sha: stringMatching(/^[0-9a-f]{40}$/),
+                            versionTag: stringMatching(/^v\d+\.\d+\.\d+$/),
                         }),
                         { minLength: 0, maxLength: 10 },
                     ),
