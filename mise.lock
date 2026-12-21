@@ -215,7 +215,7 @@ version = "0.40.0"
 backend = "pipx:check-jsonschema"
 
 [[tools."pipx:graphifyy"]]
-version = "0.9.130"
+version = "0.9.131"
 backend = "pipx:graphifyy"
 
 [[tools."pipx:semgrep"]]
