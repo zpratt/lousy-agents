@@ -32,7 +32,7 @@
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.11",
-        "@lousy-agents/mcp": "5.25.3",
+        "@lousy-agents/mcp": "5.25.5",
         "@modelcontextprotocol/server-sequential-thinking": "2026.8.31",
         "@testcontainers/postgresql": "12.2.3",
         "@types/node": "26.6.12",
