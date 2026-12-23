@@ -63,7 +63,7 @@
     },
     "overrides": {
         "archiver-utils": {
-            "glob": "15.0.8"
+            "glob": "15.0.9"
         }
     }
 }

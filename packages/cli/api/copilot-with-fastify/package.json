@@ -27,7 +27,7 @@
     "overrides": {
         "zod": "4.6.7",
         "archiver-utils": {
-            "glob": "15.0.8"
+            "glob": "15.0.9"
         }
     },
     "devDependencies": {
