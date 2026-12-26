@@ -105,7 +105,7 @@ set -e
 export MISE_DATA_DIR=/mise MISE_CONFIG_DIR=/mise MISE_CACHE_DIR=/mise/cache
 
 # Install mise at the version the workflows pin (Renovate keeps them together)
-curl https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise MISE_VERSION=v2026.12.14 sh
+curl https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise MISE_VERSION=v2026.12.15 sh
 
 # Install Node and every other tool from mise.toml and mise.lock into /mise
 mise trust -a

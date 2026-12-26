@@ -17,7 +17,7 @@
     "pinDigests": true,
     "minimumReleaseAgePackageManagerSync": true,
     "constraints": {
-        "mise": "2026.12.14"
+        "mise": "v2026.12.15"
     },
     "packageRules": [
         {
