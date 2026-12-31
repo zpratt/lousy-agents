@@ -1,0 +1,21 @@
+[
+    {
+        "invocation": "doctor --help",
+        "exitCode": 0,
+        "stdout": [
+            "Diagnose agentic configuration across harnesses: inventory, classify, and evaluate preconditions (lousy-agents doctor v0.1.0)",
+            "",
+            "USAGE lousy-agents doctor [OPTIONS] ",
+            "",
+            "OPTIONS",
+            "",
+            "          --summary    Show archetype classification only — skip evaluation (Default: false)        ",
+            "  --format=<format>    Output format: human (default) or json (Default: human)                      ",
+            "               --ci    Force non-interactive mode (skip intent elicitation prompts) (Default: false)",
+            "",
+            "",
+            ""
+        ],
+        "stderr": [""]
+    }
+]

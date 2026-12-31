@@ -1,0 +1,55 @@
+[
+    {
+        "invocation": "doctor",
+        "exitCode": 0,
+        "stdout": [
+            "ℹ Archetype: pure",
+            "ℹ   Single-harness configuration. One AI coding assistant dominates the repository.",
+            "ℹ   Dominance score: 100%",
+            "ℹ   Total records: 1",
+            "ℹ   Harness breakdown:",
+            "ℹ     claude: 1",
+            "ℹ Intent: loaded",
+            "ℹ   Checked path: <tmp>/repo/.agentic-doctor/intent.json",
+            "✔ No findings.",
+            ""
+        ],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --format json",
+        "exitCode": 0,
+        "stdout": [
+            "{",
+            "  \"archetype\": \"pure\",",
+            "  \"dominanceScore\": 1,",
+            "  \"totalRecords\": 1,",
+            "  \"harnessBreakdown\": [",
+            "    {",
+            "      \"harness\": \"claude\",",
+            "      \"count\": 1",
+            "    }",
+            "  ],",
+            "  \"crossHarnessEdges\": 0,",
+            "  \"evaluation\": \"completed\",",
+            "  \"inventory\": [",
+            "    {",
+            "      \"id\": \"claude:CLAUDE.md\",",
+            "      \"path\": \"CLAUDE.md\",",
+            "      \"harness\": \"claude\",",
+            "      \"constructType\": \"instruction\",",
+            "      \"loadMechanism\": \"convention-loaded\"",
+            "    }",
+            "  ],",
+            "  \"edges\": [],",
+            "  \"intent\": {",
+            "    \"status\": \"loaded\",",
+            "    \"checkedPath\": \"<tmp>/repo/.agentic-doctor/intent.json\"",
+            "  },",
+            "  \"findings\": []",
+            "}",
+            ""
+        ],
+        "stderr": [""]
+    }
+]

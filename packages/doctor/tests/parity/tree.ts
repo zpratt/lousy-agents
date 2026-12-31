@@ -1,0 +1,123 @@
+import { execFile } from "node:child_process";
+import {
+    cp,
+    link,
+    mkdir,
+    mkdtemp,
+    realpath,
+    rm,
+    symlink,
+    writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+
+export interface GitState {
+    readonly tracked?: readonly string[];
+    readonly infoExclude?: string;
+    readonly globalExcludes?: string;
+}
+
+export interface Tree {
+    readonly name: string;
+    readonly criterion: string;
+    readonly fixture?: string;
+    readonly directories?: readonly string[];
+    readonly files?: Readonly<Record<string, string>>;
+    readonly links?: Readonly<Record<string, string>>;
+    readonly hardLinks?: Readonly<Record<string, string>>;
+    readonly git?: GitState;
+}
+
+export interface StagedTree {
+    readonly base: string;
+    readonly root: string;
+    readonly environment: NodeJS.ProcessEnv;
+    remove(): Promise<void>;
+}
+
+function environmentFor(base: string): NodeJS.ProcessEnv {
+    return {
+        // biome-ignore lint/style/useNamingConvention: env var
+        PATH: process.env.PATH,
+        // biome-ignore lint/style/useNamingConvention: env var
+        HOME: join(base, "home"),
+        // biome-ignore lint/style/useNamingConvention: env var
+        XDG_CONFIG_HOME: join(base, "home", ".config"),
+        // biome-ignore lint/style/useNamingConvention: env var
+        GIT_CONFIG_NOSYSTEM: "1",
+        // biome-ignore lint/style/useNamingConvention: env var
+        GIT_CEILING_DIRECTORIES: base,
+        // biome-ignore lint/style/useNamingConvention: env var
+        NO_COLOR: "1",
+    };
+}
+
+async function place(path: string, content: string): Promise<void> {
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content);
+}
+
+async function initGit(
+    root: string,
+    environment: NodeJS.ProcessEnv,
+    state: GitState,
+): Promise<void> {
+    const git = (...args: string[]) =>
+        execFileAsync("git", args, { cwd: root, env: environment });
+    await git("init", "--quiet");
+    if (state.infoExclude !== undefined) {
+        await place(join(root, ".git", "info", "exclude"), state.infoExclude);
+    }
+    if (state.globalExcludes !== undefined) {
+        const excludes = join(String(environment.HOME), "excludes");
+        await place(excludes, state.globalExcludes);
+        await git("config", "--global", "core.excludesFile", excludes);
+    }
+    if (state.tracked !== undefined) {
+        await git("add", "--force", "--", ...state.tracked);
+    }
+}
+
+export async function stageTree(
+    tree: Tree,
+    fixturesDirectory: string,
+): Promise<StagedTree> {
+    const base = await realpath(await mkdtemp(join(tmpdir(), "parity-")));
+    const root = join(base, tree.fixture ?? "repo");
+    const environment = environmentFor(base);
+    await mkdir(join(base, "home"), { recursive: true });
+    await mkdir(root, { recursive: true });
+    if (tree.fixture !== undefined) {
+        await cp(join(fixturesDirectory, tree.fixture), root, {
+            recursive: true,
+            verbatimSymlinks: true,
+        });
+    }
+    for (const path of tree.directories ?? []) {
+        await mkdir(join(root, path), { recursive: true });
+    }
+    for (const [path, content] of Object.entries(tree.files ?? {})) {
+        await place(join(root, path), content);
+    }
+    for (const [path, target] of Object.entries(tree.links ?? {})) {
+        await mkdir(dirname(join(root, path)), { recursive: true });
+        await symlink(target, join(root, path));
+    }
+    for (const [path, existing] of Object.entries(tree.hardLinks ?? {})) {
+        await mkdir(dirname(join(root, path)), { recursive: true });
+        await link(join(root, existing), join(root, path));
+    }
+    if (tree.git !== undefined) {
+        await initGit(root, environment, tree.git);
+    }
+    return {
+        base,
+        root,
+        environment,
+        remove: () => rm(base, { recursive: true, force: true }),
+    };
+}
