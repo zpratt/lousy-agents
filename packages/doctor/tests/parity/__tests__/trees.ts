@@ -227,6 +227,7 @@ const gapTrees: ParityTree[] = [
             ".github/agents/reviewer.agent.md": "---\nname: r\n---\n",
             ".github/hooks/hooks.json": "{}",
             ".claude-plugin/plugin.json": "{}",
+            ".codex-plugin/plugin.json": "{}",
             ".cursorrules": "rules\n",
             ".pi/AGENTS.md": AGENTS,
             ".gemini/GEMINI.md": "# Gemini\n",
@@ -324,6 +325,16 @@ const gapTrees: ParityTree[] = [
         files: {
             "CLAUDE.md": "@~/notes.md\n@/etc/notes.md\n@../outside.md\n@docs\n",
             "docs/a.md": "# A\n",
+        },
+    }),
+    gap("M11", "import-through-link-outside-root", {
+        files: { "CLAUDE.md": "@docs/link.md\n", "../outside.md": "# Out\n" },
+        links: { "docs/link.md": "../../outside.md" },
+    }),
+    gap("M11", "import-over-size-limit", {
+        files: {
+            "CLAUDE.md": "@docs/big.txt\n",
+            "docs/big.txt": "a".repeat(1_048_577),
         },
     }),
     gap("hard links", "hard-linked-import", {

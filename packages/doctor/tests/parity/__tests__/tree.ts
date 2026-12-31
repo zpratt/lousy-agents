@@ -89,6 +89,23 @@ export async function stageTree(
     const base = await realpath(await mkdtemp(join(tmpdir(), "parity-")));
     const root = join(base, tree.fixture ?? "repo");
     const environment = environmentFor(base);
+    const remove = () => rm(base, { recursive: true, force: true });
+    try {
+        await populate(tree, fixturesDirectory, base, root, environment);
+    } catch (error: unknown) {
+        await remove();
+        throw error;
+    }
+    return { base, root, environment, remove };
+}
+
+async function populate(
+    tree: Tree,
+    fixturesDirectory: string,
+    base: string,
+    root: string,
+    environment: NodeJS.ProcessEnv,
+): Promise<void> {
     await mkdir(join(base, "home"), { recursive: true });
     await mkdir(root, { recursive: true });
     if (tree.fixture !== undefined) {
@@ -114,10 +131,4 @@ export async function stageTree(
     if (tree.git !== undefined) {
         await initGit(root, environment, tree.git);
     }
-    return {
-        base,
-        root,
-        environment,
-        remove: () => rm(base, { recursive: true, force: true }),
-    };
 }

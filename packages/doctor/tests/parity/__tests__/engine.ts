@@ -3,9 +3,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const cliBin = resolve(here, "..", "..", "..", "cli", "dist", "index.js");
+const cliBin = resolve(here, "../../../../cli/dist/index.js");
 const terminalPreload = pathToFileURL(resolve(here, "tty-preload.mjs")).href;
 const RUN_TIMEOUT_MS = 60_000;
+const STOPPED_EXIT_CODE = -1;
 
 export interface TerminalScript {
     readonly prompt: string;
@@ -66,12 +67,12 @@ function runBuiltCli(input: EngineRun): Promise<EngineResult> {
     }
     return new Promise((resolveResult, reject) => {
         child.on("error", reject);
-        child.on("close", (exitCode, signal) => {
-            if (exitCode === null) {
-                reject(new Error(`doctor was stopped by ${signal}: ${stderr}`));
-                return;
-            }
-            resolveResult({ exitCode, stdout, stderr });
+        child.on("close", (exitCode) => {
+            resolveResult({
+                exitCode: exitCode ?? STOPPED_EXIT_CODE,
+                stdout,
+                stderr,
+            });
         });
     });
 }

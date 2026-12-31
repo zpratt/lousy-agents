@@ -1,7 +1,10 @@
 import Chance from "chance";
 import { describe, expect, it } from "vitest";
-import { compareTranscripts, type ParityException } from "./exceptions.js";
-import type { Entry } from "./transcript.js";
+import {
+    compareTranscripts,
+    type ParityException,
+} from "./__tests__/exceptions.js";
+import type { Entry } from "./__tests__/transcript.js";
 
 const chance = new Chance();
 const TREE = chance.word();
@@ -79,6 +82,25 @@ describe("D1 parity exceptions", () => {
                 differences: [`${INVOCATION}: stdout differs`],
                 unused: [listed],
             });
+        });
+    });
+
+    describe.each([
+        { field: "tree", wrong: { tree: `${TREE}-other` } },
+        { field: "invocation", wrong: { invocation: `${INVOCATION}-other` } },
+        { field: "stream", wrong: { stream: "stderr" as const } },
+    ])("when an entry names another $field", ({ wrong }) => {
+        it("should not excuse the difference", () => {
+            const result = compareTranscripts(
+                TREE,
+                [entry()],
+                [entry({ stdout: [AFTER] })],
+                [exception(wrong)],
+            );
+
+            expect(result.differences).toEqual([
+                `${INVOCATION}: stdout differs`,
+            ]);
         });
     });
 

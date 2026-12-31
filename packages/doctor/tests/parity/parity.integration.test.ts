@@ -1,18 +1,33 @@
+import { execFile } from "node:child_process";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { CRITERIA } from "../../src/use-cases/criteria.js";
-import { currentEngine, type DoctorEngine } from "./engine.js";
-import { compareTranscripts, ExceptionsSchema } from "./exceptions.js";
-import { type Transcript, TranscriptSchema, toEntry } from "./transcript.js";
-import { stageTree } from "./tree.js";
-import { PARITY_TREES, type ParityTree } from "./trees.js";
+import { currentEngine, type DoctorEngine } from "./__tests__/engine.js";
+import {
+    compareTranscripts,
+    ExceptionsSchema,
+} from "./__tests__/exceptions.js";
+import {
+    type Transcript,
+    TranscriptSchema,
+    toEntry,
+} from "./__tests__/transcript.js";
+import { stageTree } from "./__tests__/tree.js";
+import { PARITY_TREES, type ParityTree } from "./__tests__/trees.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixturesDirectory = resolve(here, "..", "fixtures");
 const expectedDirectory = resolve(here, "expected");
 const updating = process.env.UPDATE_PARITY === "1";
+const execFileAsync = promisify(execFile);
+
+async function record(path: string, transcript: Transcript): Promise<void> {
+    await writeFile(path, `${JSON.stringify(transcript, null, 4)}\n`);
+    await execFileAsync("npx", ["biome", "format", "--write", path]);
+}
 
 async function transcribe(
     engine: DoctorEngine,
@@ -52,11 +67,8 @@ function describeParity(engine: DoctorEngine): void {
 
                 const actual = await transcribe(engine, tree);
 
-                if (updating) {
-                    await writeFile(
-                        path,
-                        `${JSON.stringify(actual, null, 4)}\n`,
-                    );
+                if (updating && engine === currentEngine) {
+                    await record(path, actual);
                 }
                 const expected = TranscriptSchema.parse(
                     JSON.parse(await readFile(path, "utf8")),
