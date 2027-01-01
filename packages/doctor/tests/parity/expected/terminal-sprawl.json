@@ -3,15 +3,9 @@
         "invocation": "doctor (terminal, keys \"y\")",
         "exitCode": 0,
         "stdout": [
+            "asked: Is this intentional?",
             "ℹ",
             "Answer 'yes' if you want multiple harnesses to work together. Answer 'no' if this is legacy configuration.",
-            "\u001b[?25l",
-            "❯ Multiple AI harnesses are configured (copilot, claude). Is this intentional?",
-            "○ Yes / ● No",
-            "",
-            "\u001b[1A",
-            "\u001b[?25h\u001b[999D\u001b[4A\u001b[1B\u001b[J✔ Multiple AI harnesses are configured (copilot, claude). Is this intentional?",
-            "Yes",
             "ℹ   Noted.",
             "ℹ Archetype: accidental-sprawl",
             "ℹ   Multiple harnesses configured without cross-referencing. May indicate legacy or uncoordinated setup.",
@@ -26,8 +20,7 @@
             "ℹ",
             "Findings (2):",
             "ℹ   [HIGH][advisory] cross-harness-drift: Multiple AI harnesses are configured but share no cross-harness references. This may indicate accidental configuration sprawl rather than intentional multi-harness setup.",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
-            ""
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
         ],
         "stderr": [""]
     },
@@ -35,15 +28,9 @@
         "invocation": "doctor (terminal, keys \"n\")",
         "exitCode": 0,
         "stdout": [
+            "asked: Is this intentional?",
             "ℹ",
             "Answer 'yes' if you want multiple harnesses to work together. Answer 'no' if this is legacy configuration.",
-            "\u001b[?25l",
-            "❯ Multiple AI harnesses are configured (copilot, claude). Is this intentional?",
-            "○ Yes / ● No",
-            "",
-            "\u001b[1A",
-            "\u001b[?25h\u001b[999D\u001b[4A\u001b[1B\u001b[J✔ Multiple AI harnesses are configured (copilot, claude). Is this intentional?",
-            "No",
             "ℹ Archetype: accidental-sprawl",
             "ℹ   Multiple harnesses configured without cross-referencing. May indicate legacy or uncoordinated setup.",
             "ℹ   Dominance score: 50%",
@@ -57,8 +44,7 @@
             "ℹ",
             "Findings (2):",
             "ℹ   [HIGH][advisory] cross-harness-drift: Multiple AI harnesses are configured but share no cross-harness references. This may indicate accidental configuration sprawl rather than intentional multi-harness setup.",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
-            ""
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
         ],
         "stderr": [""]
     },
@@ -66,15 +52,10 @@
         "invocation": "doctor (terminal, keys \"\\r\")",
         "exitCode": 0,
         "stdout": [
+            "asked: Is this intentional?",
             "ℹ",
             "Answer 'yes' if you want multiple harnesses to work together. Answer 'no' if this is legacy configuration.",
-            "\u001b[?25l",
-            "❯ Multiple AI harnesses are configured (copilot, claude). Is this intentional?",
-            "○ Yes / ● No",
-            "",
-            "\u001b[999D\u001b[4A\u001b[1B\u001b[J✔ Multiple AI harnesses are configured (copilot, claude). Is this intentional?",
-            "No",
-            "\u001b[?25hℹ Archetype: accidental-sprawl",
+            "ℹ Archetype: accidental-sprawl",
             "ℹ   Multiple harnesses configured without cross-referencing. May indicate legacy or uncoordinated setup.",
             "ℹ   Dominance score: 50%",
             "ℹ   Total records: 2",
@@ -87,8 +68,7 @@
             "ℹ",
             "Findings (2):",
             "ℹ   [HIGH][advisory] cross-harness-drift: Multiple AI harnesses are configured but share no cross-harness references. This may indicate accidental configuration sprawl rather than intentional multi-harness setup.",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
-            ""
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
         ],
         "stderr": [""]
     },
@@ -109,8 +89,7 @@
             "ℹ",
             "Findings (2):",
             "ℹ   [HIGH][advisory] cross-harness-drift: Multiple AI harnesses are configured but share no cross-harness references. This may indicate accidental configuration sprawl rather than intentional multi-harness setup.",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
-            ""
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
         ],
         "stderr": [""]
     },
@@ -180,8 +159,7 @@
             "      \"description\": \"Multiple AI harnesses are configured but share no cross-harness references. This may indicate accidental configuration sprawl rather than intentional multi-harness setup.\"",
             "    }",
             "  ]",
-            "}",
-            ""
+            "}"
         ],
         "stderr": [""]
     },
@@ -196,8 +174,7 @@
             "ℹ   Harness breakdown:",
             "ℹ     claude: 1",
             "ℹ     copilot: 1",
-            "ℹ Evaluation skipped (--summary). Run without --summary to check criteria.",
-            ""
+            "ℹ Evaluation skipped (--summary). Run without --summary to check criteria."
         ],
         "stderr": [""]
     },
@@ -218,8 +195,7 @@
             "ℹ",
             "Findings (2):",
             "ℹ   [HIGH][advisory] cross-harness-drift: Multiple AI harnesses are configured but share no cross-harness references. This may indicate accidental configuration sprawl rather than intentional multi-harness setup.",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
-            ""
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
         ],
         "stderr": [
             "",

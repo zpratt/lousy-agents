@@ -27,16 +27,61 @@ export function describeInvocation(invocation: Invocation): string {
     );
 }
 
+const CONTROL_SEQUENCE = new RegExp(
+    `${String.fromCharCode(27)}\\[[?\\d;]*[A-Za-z]`,
+    "g",
+);
+const PROMPT_DRAWING = /^(?:[❯✔✖○●].*|Yes|No|)$/u;
+const TERMINAL_CLOCK = / {2,}\d{1,2}:\d{2}:\d{2}(?: [AP]M)?$/gmu;
+const STACK_FRAME = /^\s+at .+:\d+:\d+\)?$/;
+const DOCUMENTED_EXIT_CODES = [0, 1, 2];
+
+function withoutClock(output: string): string {
+    return output.replaceAll("\r", "").replace(TERMINAL_CLOCK, "");
+}
+
+function terminalFacts(prompt: string, output: string): string[] {
+    const lines = output
+        .replaceAll("\r", "")
+        .replace(CONTROL_SEQUENCE, "")
+        .split("\n");
+    const asked = lines.some((line) => line.includes(prompt));
+    return [
+        ...(asked ? [`asked: ${prompt}`] : []),
+        ...lines.filter((line) => !PROMPT_DRAWING.test(line.trim())),
+    ];
+}
+
 export function toEntry(
     invocation: Invocation,
     result: EngineResult,
     base: string,
 ): Entry {
     const lines = (text: string) => text.replaceAll(base, "<tmp>").split("\n");
+    const { terminal } = invocation;
+    const stdout = terminal
+        ? terminalFacts(terminal.prompt, withoutClock(result.stdout))
+        : result.stdout.split("\n");
+    const stderr = terminal ? withoutClock(result.stderr) : result.stderr;
     return {
         invocation: describeInvocation(invocation),
         exitCode: result.exitCode,
-        stdout: lines(result.stdout),
-        stderr: lines(result.stderr),
+        stdout: lines(stdout.join("\n")),
+        stderr: lines(stderr),
     };
+}
+
+export function requireRecordable(transcript: Transcript): void {
+    for (const entry of transcript) {
+        const crashed =
+            !DOCUMENTED_EXIT_CODES.includes(entry.exitCode) ||
+            [...entry.stdout, ...entry.stderr].some((line) =>
+                STACK_FRAME.test(line),
+            );
+        if (crashed) {
+            throw new Error(
+                `refusing to record a crash of ${entry.invocation}: ${entry.stderr.join("\n")}`,
+            );
+        }
+    }
 }

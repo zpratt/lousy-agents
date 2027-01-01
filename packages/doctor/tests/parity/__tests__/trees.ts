@@ -223,6 +223,19 @@ const gapTrees: ParityTree[] = [
         ],
     ),
     gap("M1", "help", {}, [{ args: ["--help"] }]),
+    gap(
+        "M1",
+        "argument-forms",
+        { files: { "CLAUDE.md": CLAUDE, [COPILOT_PATH]: "# Copilot\n" } },
+        [
+            { args: ["--ci=false"] },
+            { args: ["--no-ci"] },
+            { args: ["--unknown-flag"] },
+            { args: ["positional"] },
+            terminal("y", ["--ci=false"]),
+            terminal("y", ["--no-ci"]),
+        ],
+    ),
     gap("M3", "every-construct-type", {
         files: {
             "CLAUDE.md": CLAUDE,

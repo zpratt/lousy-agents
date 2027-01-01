@@ -11,6 +11,7 @@ import {
     ExceptionsSchema,
 } from "./__tests__/exceptions.js";
 import {
+    requireRecordable,
     type Transcript,
     TranscriptSchema,
     toEntry,
@@ -25,8 +26,15 @@ const updating = process.env.UPDATE_PARITY === "1";
 const execFileAsync = promisify(execFile);
 
 async function record(path: string, transcript: Transcript): Promise<void> {
+    requireRecordable(transcript);
     await writeFile(path, `${JSON.stringify(transcript, null, 4)}\n`);
-    await execFileAsync("npx", ["biome", "format", "--write", path]);
+    await execFileAsync("npx", [
+        "--no-install",
+        "biome",
+        "format",
+        "--write",
+        path,
+    ]);
 }
 
 async function transcribe(
@@ -74,6 +82,7 @@ function describeParity(engine: DoctorEngine): void {
                     JSON.parse(await readFile(path, "utf8")),
                 );
                 const comparison = compareTranscripts(
+                    engine.name,
                     tree.name,
                     expected,
                     actual,

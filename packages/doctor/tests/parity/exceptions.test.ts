@@ -2,11 +2,13 @@ import Chance from "chance";
 import { describe, expect, it } from "vitest";
 import {
     compareTranscripts,
+    ExceptionsSchema,
     type ParityException,
 } from "./__tests__/exceptions.js";
 import type { Entry } from "./__tests__/transcript.js";
 
 const chance = new Chance();
+const ENGINE = chance.word();
 const TREE = chance.word();
 const INVOCATION = `doctor --${chance.word()}`;
 const BEFORE = chance.sentence();
@@ -24,6 +26,7 @@ function entry(overrides: Partial<Entry> = {}): Entry {
 
 function exception(overrides: Partial<ParityException> = {}): ParityException {
     return {
+        engine: ENGINE,
         tree: TREE,
         invocation: INVOCATION,
         stream: "stdout",
@@ -42,6 +45,7 @@ describe("D1 parity exceptions", () => {
     ])("when $stream differs and nothing lists it", ({ stream, change }) => {
         it("should report the difference", () => {
             const result = compareTranscripts(
+                ENGINE,
                 TREE,
                 [entry()],
                 [entry(change)],
@@ -57,6 +61,7 @@ describe("D1 parity exceptions", () => {
     describe("when the difference is listed", () => {
         it("should pass and use the entry", () => {
             const result = compareTranscripts(
+                ENGINE,
                 TREE,
                 [entry()],
                 [entry({ stdout: [AFTER] })],
@@ -72,6 +77,7 @@ describe("D1 parity exceptions", () => {
             const listed = exception({ actual: [chance.sentence()] });
 
             const result = compareTranscripts(
+                ENGINE,
                 TREE,
                 [entry()],
                 [entry({ stdout: [AFTER] })],
@@ -86,12 +92,14 @@ describe("D1 parity exceptions", () => {
     });
 
     describe.each([
+        { field: "engine", wrong: { engine: `${ENGINE}-other` } },
         { field: "tree", wrong: { tree: `${TREE}-other` } },
         { field: "invocation", wrong: { invocation: `${INVOCATION}-other` } },
         { field: "stream", wrong: { stream: "stderr" as const } },
     ])("when an entry names another $field", ({ wrong }) => {
         it("should not excuse the difference", () => {
             const result = compareTranscripts(
+                ENGINE,
                 TREE,
                 [entry()],
                 [entry({ stdout: [AFTER] })],
@@ -109,6 +117,7 @@ describe("D1 parity exceptions", () => {
             const listed = exception();
 
             const result = compareTranscripts(
+                ENGINE,
                 TREE,
                 [entry()],
                 [entry()],
@@ -129,6 +138,7 @@ describe("D1 parity exceptions", () => {
                 Array.from({ length: count }, () => entry());
 
             const result = compareTranscripts(
+                ENGINE,
                 TREE,
                 repeated(counts.expected),
                 repeated(counts.actual),
@@ -143,11 +153,37 @@ describe("D1 parity exceptions", () => {
 
     describe("when an invocation is missing from one side", () => {
         it("should report it", () => {
-            const result = compareTranscripts(TREE, [entry()], [], []);
+            const result = compareTranscripts(ENGINE, TREE, [entry()], [], []);
 
             expect(result.differences).toEqual([
                 `${INVOCATION}: not exactly once in both transcripts`,
             ]);
+        });
+    });
+});
+
+describe("D1 parity exception file", () => {
+    describe("when an entry is complete and approved by zach", () => {
+        it("should accept it", () => {
+            const result = ExceptionsSchema.safeParse([exception()]);
+
+            expect(result.success).toBe(true);
+        });
+    });
+
+    describe.each([
+        { flaw: "another approver", change: { approvedBy: chance.word() } },
+        { flaw: "an empty reason", change: { reason: "" } },
+        { flaw: "no engine", change: { engine: undefined } },
+        { flaw: "an unknown key", change: { [chance.word()]: true } },
+        { flaw: "an unknown stream", change: { stream: chance.word() } },
+    ])("when an entry has $flaw", ({ change }) => {
+        it("should reject it", () => {
+            const result = ExceptionsSchema.safeParse([
+                { ...exception(), ...change },
+            ]);
+
+            expect(result.success).toBe(false);
         });
     });
 });

@@ -3,6 +3,7 @@ import { type Entry, STREAMS, type Transcript } from "./transcript.js";
 
 export const ExceptionsSchema = z.array(
     z.strictObject({
+        engine: z.string().min(1),
         tree: z.string().min(1),
         invocation: z.string().min(1),
         stream: z.enum(STREAMS),
@@ -24,12 +25,17 @@ function same(left: Entry[keyof Entry], right: Entry[keyof Entry]): boolean {
 }
 
 export function compareTranscripts(
+    engine: string,
     tree: string,
     expected: Transcript,
     actual: Transcript,
     exceptions: readonly ParityException[],
 ): Comparison {
-    const unused = new Set(exceptions.filter((item) => item.tree === tree));
+    const unused = new Set(
+        exceptions.filter(
+            (item) => item.engine === engine && item.tree === tree,
+        ),
+    );
     const differences: string[] = [];
     const names = new Set(
         [...expected, ...actual].map((entry) => entry.invocation),
