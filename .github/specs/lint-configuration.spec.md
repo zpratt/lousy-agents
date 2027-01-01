@@ -458,12 +458,12 @@ sequenceDiagram
 - File-level rule overrides (disabling a rule for a specific file path)
 - Inline disable comments (e.g., `<!-- lousy-agents-disable agent/name-mismatch -->`)
 - A `--fix` flag to auto-correct fixable issues
-- Shareable config presets (e.g., `extends: "lousy-agents/strict"`)
+- Shareable config presets
 - CLI flags to override individual rule severities (e.g., `--rule agent/name-mismatch=off`)
 
 ## Future Considerations
 
-- Add shareable config presets via c12's `extends` capability
+- Add shareable config presets that ship with the package, without resolving `extends`
 - Add file-level rule overrides using glob patterns in config
 - Add inline disable comments for per-file rule suppression
 - Add a `lousy-agents lint --init` command to generate a starter config file

@@ -714,7 +714,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Lint with lousy-agents
-        uses: zpratt/lousy-agents@v3
+        uses: zpratt/lousy-agents@1c55a8649933a9ab0cd844b93a94a1fe32ecaaab # v5.25.9
         with:
           github_token: ${{ github.token }}
 ```
@@ -766,7 +766,7 @@ jobs:
       checks: write
     steps:
       - uses: actions/checkout@v4
-      - uses: zpratt/lousy-agents@v3
+      - uses: zpratt/lousy-agents@1c55a8649933a9ab0cd844b93a94a1fe32ecaaab # v5.25.9
         with:
           github_token: ${{ github.token }}
 ```
@@ -781,7 +781,7 @@ Lint only agents with PR review comments:
 
 ```yaml
 - name: Lint agents
-  uses: zpratt/lousy-agents@v3
+  uses: zpratt/lousy-agents@1c55a8649933a9ab0cd844b93a94a1fe32ecaaab # v5.25.9
   with:
     github_token: ${{ github.token }}
     agents: 'true'
