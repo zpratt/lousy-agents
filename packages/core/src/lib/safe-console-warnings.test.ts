@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noConsole: this is about console.warn itself
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { withSafeConsoleWarnings } from "./safe-console-warnings.js";
 

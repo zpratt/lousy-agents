@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noConsole: this is about console.warn itself
 import { escapeControlCharacters } from "../entities/terminal-escape.js";
 
 let activeLoads = 0;
