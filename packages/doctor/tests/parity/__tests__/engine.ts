@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -65,6 +65,17 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     });
 }
 
+let interpreter: string | undefined;
+
+function pythonPath(): string {
+    interpreter ??= execFileSync(
+        "python3",
+        ["-I", "-c", "import sys; print(sys.executable)"],
+        { encoding: "utf8" },
+    ).trim();
+    return interpreter;
+}
+
 export function runProgram(
     program: Program,
     args: readonly string[],
@@ -72,7 +83,7 @@ export function runProgram(
     timeoutMs: number = RUN_TIMEOUT_MS,
 ): Promise<EngineResult> {
     const { terminal } = input;
-    const executable = program === "node" ? process.execPath : "python3";
+    const executable = program === "node" ? process.execPath : pythonPath();
     const options = {
         cwd: input.cwd,
         env: { ...input.baseEnvironment, ...input.environment },
@@ -82,7 +93,7 @@ export function runProgram(
         terminal === undefined
             ? spawn(executable, args, options)
             : spawn(
-                  "python3",
+                  pythonPath(),
                   [
                       "-I",
                       terminalRunner,

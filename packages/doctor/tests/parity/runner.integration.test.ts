@@ -1,8 +1,17 @@
+import { spawn, spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import Chance from "chance";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { runProgram, stopLiveRuns } from "./__tests__/engine.js";
 
 const chance = new Chance();
+const interruptedRun = fileURLToPath(
+    new URL("./__tests__/interrupted-run.ts", import.meta.url),
+);
+const options = { timeout: 10_000, interval: 50 };
 const PROGRAM_PROMPT = `${chance.word()}?`;
 const SURVIVES_HANG_UP = [
     "import signal, time",
@@ -95,7 +104,63 @@ describe("D1 parity runner with a program that is not Node", () => {
     });
 });
 
+function isRunning(pid: number): boolean {
+    const { stdout } = spawnSync("ps", ["-o", "stat=", "-p", `${pid}`], {
+        encoding: "utf8",
+    });
+    return stdout.trim() !== "" && !stdout.trim().startsWith("Z");
+}
+
+describe("D1 parity runner with git hidden from the engine", () => {
+    describe("when the PATH holds no programs", () => {
+        it.each([
+            { name: "without a terminal", terminal: undefined },
+            {
+                name: "on a terminal",
+                terminal: { prompt: PROGRAM_PROMPT, keys: "y" },
+            },
+        ])("should still start Python $name", async ({ terminal }) => {
+            const result = await runProgram("python", ["-I", "-c", "pass"], {
+                args: [],
+                cwd: process.cwd(),
+                baseEnvironment: Object.fromEntries([["PATH", "/nonexistent"]]),
+                ...(terminal ? { terminal } : {}),
+            });
+
+            expect(result.exitCode).toBe(0);
+        });
+    });
+});
+
 describe("D1 parity runner when the test process is stopped", () => {
+    describe.each(["SIGINT", "SIGTERM", "exit"] as const)(
+        "when it ends on %s with a run still going",
+        (stop) => {
+            it("should stop the engine", async () => {
+                const directory = await mkdtemp(join(tmpdir(), "parity-"));
+                const pidFile = join(directory, "pid");
+                const parent = spawn(
+                    process.execPath,
+                    ["--import", "tsx", interruptedRun, pidFile, stop],
+                    { stdio: "ignore" },
+                );
+                const ended = new Promise((done) => parent.on("close", done));
+                const engine = Number(
+                    await vi.waitFor(() => readFile(pidFile, "utf8"), options),
+                );
+
+                if (stop !== "exit") {
+                    parent.kill(stop);
+                }
+                await ended;
+
+                await vi.waitUntil(() => !isRunning(engine), options);
+                expect(isRunning(engine)).toBe(false);
+                await rm(directory, { recursive: true });
+            }, 20_000);
+        },
+    );
+
     describe("when a run is still going", () => {
         it.each([
             { name: "without a terminal", terminal: undefined },

@@ -89,7 +89,7 @@ const secrets: ParityTree[] = [
     hostile("MCP secret canary", "mcp-secrets-in-rejected-configs", {
         files: {
             "CLAUDE.md": CLAUDE,
-            ".mcp.json": `{"token": "${CANARY}",`,
+            ".mcp.json": `{"k":${CANARY}}`,
             ".vscode/mcp.json": JSON.stringify({ servers: CANARY }),
         },
     }),
