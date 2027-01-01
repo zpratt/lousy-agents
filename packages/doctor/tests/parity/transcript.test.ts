@@ -12,7 +12,12 @@ import {
 } from "./__tests__/transcript.js";
 
 const chance = new Chance();
-const SHELL_PROMPT = `${chance.word()}?`;
+const PROGRAM_PROMPT = `${chance.word()}?`;
+const SLEEPS_THROUGH_SIGTERM = [
+    "import signal, sys, time",
+    "signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))",
+    "time.sleep(30)",
+].join("\n");
 
 function entry(overrides: Partial<Entry> = {}): Entry {
     return {
@@ -30,8 +35,8 @@ function run(
     timeoutMs?: number,
 ) {
     return runProgram(
-        "shell",
-        ["-c", script],
+        "python",
+        ["-I", "-c", script],
         {
             args: [],
             cwd: process.cwd(),
@@ -44,7 +49,7 @@ function run(
 
 function asked(stdout: string) {
     return toEntry(
-        { args: [], terminal: { prompt: SHELL_PROMPT, keys: "y" } },
+        { args: [], terminal: { prompt: PROGRAM_PROMPT, keys: "y" } },
         { exitCode: 0, stdout, stderr: "" },
         chance.guid(),
     ).stdout;
@@ -145,8 +150,13 @@ describe("D1 parity runner with a program that is not Node", () => {
     describe("when it asks a question on a terminal", () => {
         it("should see a terminal and send it the keys", async () => {
             const result = await run(
-                `test -t 0 && test -t 1 && printf '%s' '${SHELL_PROMPT}' && read -r answer && echo "got $answer"`,
-                { prompt: SHELL_PROMPT, keys: "y\r" },
+                [
+                    "import sys",
+                    "assert sys.stdin.isatty() and sys.stdout.isatty()",
+                    `print("${PROGRAM_PROMPT}", end="", flush=True)`,
+                    `print("got", input())`,
+                ].join("\n"),
+                { prompt: PROGRAM_PROMPT, keys: "y\r" },
             );
 
             expect(result.exitCode).toBe(0);
@@ -159,20 +169,24 @@ describe("D1 parity runner with a program that is not Node", () => {
             { name: "without a terminal", terminal: undefined },
             {
                 name: "on a terminal",
-                terminal: { prompt: SHELL_PROMPT, keys: "y" },
+                terminal: { prompt: PROGRAM_PROMPT, keys: "y" },
             },
         ])("should reject the run $name", async ({ terminal }) => {
-            await expect(run("kill -9 $$", terminal)).rejects.toThrow(
-                "was stopped by",
-            );
+            await expect(
+                run("import os; os.kill(os.getpid(), 9)", terminal),
+            ).rejects.toThrow("was stopped by");
         });
     });
 
     describe("when it asks through /dev/tty", () => {
         it("should reach the test terminal", async () => {
             const result = await run(
-                `printf '%s' '${SHELL_PROMPT}' > /dev/tty && read -r answer < /dev/tty && echo "got $answer"`,
-                { prompt: SHELL_PROMPT, keys: "y\r" },
+                [
+                    `tty = open("/dev/tty", "w")`,
+                    `print("${PROGRAM_PROMPT}", end="", file=tty, flush=True)`,
+                    `print("got", open("/dev/tty").readline().strip())`,
+                ].join("\n"),
+                { prompt: PROGRAM_PROMPT, keys: "y\r" },
             );
 
             expect(result.stdout).toContain("got y");
@@ -184,11 +198,11 @@ describe("D1 parity runner with a program that is not Node", () => {
             { name: "without a terminal", terminal: undefined },
             {
                 name: "on a terminal",
-                terminal: { prompt: SHELL_PROMPT, keys: "y" },
+                terminal: { prompt: PROGRAM_PROMPT, keys: "y" },
             },
         ])("should reject the run $name", async ({ terminal }) => {
             await expect(
-                run("trap 'exit 0' TERM; sleep 30", terminal, 1_000),
+                run(SLEEPS_THROUGH_SIGTERM, terminal, 1_000),
             ).rejects.toThrow("timed out");
         });
     });

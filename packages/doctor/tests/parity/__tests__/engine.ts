@@ -34,7 +34,7 @@ export interface DoctorEngine {
     run(input: EngineRun): Promise<EngineResult>;
 }
 
-export type Program = "node" | "shell";
+export type Program = "node" | "python";
 
 export function runProgram(
     program: Program,
@@ -43,7 +43,7 @@ export function runProgram(
     timeoutMs: number = RUN_TIMEOUT_MS,
 ): Promise<EngineResult> {
     const { terminal } = input;
-    const executable = program === "node" ? process.execPath : "/bin/sh";
+    const executable = program === "node" ? process.execPath : "python3";
     const options = {
         cwd: input.cwd,
         env: { ...input.baseEnvironment, ...input.environment },
