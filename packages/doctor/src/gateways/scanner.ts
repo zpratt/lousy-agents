@@ -25,6 +25,7 @@ import {
 import { DEFAULT_MAX_EDGES } from "@lousy-agents/core/lib/instruction-import-expand.js";
 import type { InventoryRecord } from "../entities/edge-types.js";
 import { markReferencedRecords } from "../entities/inventory-references.js";
+import type { PresenceVerdicts } from "../use-cases/presence.js";
 import type { RepositoryScan } from "../use-cases/run-doctor.js";
 import type { EdgeResolutionContext } from "./edge-resolution.js";
 import {
@@ -124,7 +125,10 @@ function appendSkippedLinks(
 }
 
 /** What a walk found, whatever did the walking. */
-export type DoctorWalk = Awaited<ReturnType<typeof walkDoctorFiles>>;
+export type DoctorWalk = Awaited<ReturnType<typeof walkDoctorFiles>> & {
+    /** Present when noshow judged the presence criteria */
+    readonly presence?: PresenceVerdicts;
+};
 
 /** Which files doctor reads, in the order it reads them, and what cut the walk short. */
 export async function walkDoctorFiles(
@@ -245,8 +249,10 @@ export async function scanRepositoryWithReport(
     const loadGitIgnoredPaths =
         options.loadGitIgnoredPaths ?? createGitIgnoredPathsReader();
 
-    const walk = await (options.walk?.(absRoot, loadGitIgnoredPaths) ??
-        walkDoctorFiles(absRoot, { ...options, loadGitIgnoredPaths }));
+    const walk: DoctorWalk = await (options.walk?.(
+        absRoot,
+        loadGitIgnoredPaths,
+    ) ?? walkDoctorFiles(absRoot, { ...options, loadGitIgnoredPaths }));
     const {
         limits,
         depthLimitReached,
@@ -306,6 +312,7 @@ export async function scanRepositoryWithReport(
               }
             : {}),
         ...(unreadFiles.length > 0 ? { unreadFiles } : {}),
+        ...(walk.presence === undefined ? {} : { presence: walk.presence }),
     };
 }
 

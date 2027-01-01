@@ -17,6 +17,7 @@ import {
     type IntentLoadStatus,
     isIntentRejected,
 } from "../entities/intent-load.js";
+import { OWN_RULE_NOTE, type PresenceVerdicts } from "./presence.js";
 
 interface EvaluationContext {
     records: InventoryRecord[];
@@ -24,6 +25,8 @@ interface EvaluationContext {
     intent: DeclaredIntentArtifact | null;
     /** How the intent file load went; omitted means absent when intent is null. */
     intentLoadStatus?: IntentLoadStatus;
+    /** Present when noshow judged the presence criteria */
+    presence?: PresenceVerdicts | undefined;
 }
 
 /**
@@ -392,12 +395,18 @@ export function evaluate(
 
         switch (criterion.checkMethod) {
             case "inventory.fileExists": {
+                const own = checkFileExists(
+                    criterion,
+                    criterion.checkArgs as FileExistsArgs,
+                    ctx,
+                );
                 findings.push(
-                    ...checkFileExists(
-                        criterion,
-                        criterion.checkArgs as FileExistsArgs,
-                        ctx,
-                    ),
+                    ...(ctx.presence?.get(criterion.id) === "undecided"
+                        ? own.map((finding) => ({
+                              ...finding,
+                              description: `${finding.description} ${OWN_RULE_NOTE}`,
+                          }))
+                        : own),
                 );
                 break;
             }

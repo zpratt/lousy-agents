@@ -1,0 +1,106 @@
+/** Puts noshow's three presence rules into the terms of doctor's criteria. */
+
+import type {
+    PresenceVerdict,
+    PresenceVerdicts,
+} from "../../use-cases/presence.js";
+import type { Notice } from "./report.js";
+
+interface PresenceRule {
+    readonly criterion: string;
+    /** noshow's paths; one ending in "/" names a folder */
+    readonly paths: readonly string[];
+    /** A path with no "/" is also looked for by its name in any folder */
+    readonly anywhere: boolean;
+}
+
+const PRESENCE_RULES: readonly PresenceRule[] = [
+    {
+        criterion: "missing-claude-md",
+        paths: [
+            "CLAUDE.md",
+            "CLAUDE.local.md",
+            ".claude/CLAUDE.md",
+            ".claude/rules/",
+            "AGENTS.md",
+        ],
+        anywhere: true,
+    },
+    {
+        criterion: "missing-agents-md",
+        paths: ["AGENTS.md", "AGENTS.override.md"],
+        anywhere: false,
+    },
+    {
+        criterion: "missing-copilot-instructions",
+        paths: [".github/copilot-instructions.md"],
+        anywhere: false,
+    },
+];
+
+export const PRESENCE_RULE_IDS: ReadonlySet<string> = new Set(
+    PRESENCE_RULES.map((rule) => `noshow/${rule.criterion}`),
+);
+
+const TEXT_NAME = /\.(md|mdc|json|ya?ml|toml|txt)$/i;
+
+/** Links noshow does not count, which only a notice names. */
+const UNCOUNTED_LINKS: ReadonlySet<string> = new Set([
+    "symlink-dangling",
+    "symlink-cycle",
+]);
+
+function isBelow(path: string, folder: string): boolean {
+    return path.startsWith(`${folder}/`);
+}
+
+/** Whether what the notice is about may be, or hold, a file the rule looks for. */
+function hides(notice: Notice, rule: PresenceRule): boolean {
+    const isIgnoreFile = /(^|\/)\.gitignore$/.test(notice.path);
+    const at = isIgnoreFile
+        ? notice.path.slice(0, Math.max(0, notice.path.lastIndexOf("/"))) || "."
+        : notice.path;
+    const mayBeFolder =
+        isIgnoreFile ||
+        notice.code === "unreadable-directory" ||
+        (notice.code !== "unreadable-file" && !TEXT_NAME.test(at));
+    return (
+        at === "." ||
+        rule.paths.some((wanted) => {
+            const folder = wanted.replace(/\/$/, "");
+            const holdsFiles = folder !== wanted;
+            if (
+                folder === at ||
+                (holdsFiles && isBelow(at, folder)) ||
+                isBelow(folder, at)
+            ) {
+                return true;
+            }
+            return (
+                rule.anywhere &&
+                (mayBeFolder || at.slice(at.lastIndexOf("/") + 1) === wanted)
+            );
+        })
+    );
+}
+
+export function presenceVerdicts(input: {
+    readonly brokenRules: ReadonlySet<string>;
+    /** Notices that stop no run, of the run that read the whole tree */
+    readonly notices: readonly Notice[];
+}): PresenceVerdicts {
+    const unseen = input.notices.filter(
+        (notice) => notice.incomplete || UNCOUNTED_LINKS.has(notice.code),
+    );
+    const verdict = (rule: PresenceRule): PresenceVerdict => {
+        if (input.brokenRules.has(`noshow/${rule.criterion}`)) {
+            return "missing";
+        }
+        return unseen.some((notice) => hides(notice, rule))
+            ? "undecided"
+            : "present";
+    };
+    return new Map(
+        PRESENCE_RULES.map((rule) => [rule.criterion, verdict(rule)]),
+    );
+}

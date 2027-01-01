@@ -22,6 +22,10 @@ export type NoshowDiscovery =
           readonly files: readonly string[];
           readonly ignored: GitIgnoredPaths;
           readonly codes: readonly string[];
+          /** The rules the second run found broken */
+          readonly brokenRules: ReadonlySet<string>;
+          /** Every notice of the second run, which read the whole tree */
+          readonly deepNotices: readonly Notice[];
           readonly notices: readonly Exclude<
               NoticeDecision,
               { action: "ignore" }
@@ -110,6 +114,10 @@ export async function discoverWithNoshow(
             rootDirectoryName: basename(absRoot),
         }),
         codes: checked.report.notices.map((notice) => notice.code),
+        brokenRules: new Set(
+            checked.report.findings.map((finding) => finding.rule_id),
+        ),
+        deepNotices: checked.report.notices,
         notices: [
             ...walkLimitAdvisories(
                 listed.report.notices,

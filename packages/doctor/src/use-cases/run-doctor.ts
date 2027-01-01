@@ -20,6 +20,7 @@ import {
     type McpConfigDefectNotice,
     mcpConfigFindings,
 } from "./mcp-config-finding.js";
+import type { PresenceVerdicts } from "./presence.js";
 import {
     type ImportLimitNotice,
     importLimitFindings,
@@ -52,6 +53,8 @@ export interface RepositoryScan {
      * record is invented for that file.
      */
     mcpConfigDefects?: readonly McpConfigDefectNotice[];
+    /** Present when noshow judged the presence criteria */
+    presence?: PresenceVerdicts;
 }
 
 export interface DoctorRunPorts {
@@ -123,10 +126,10 @@ async function completeRun(
     input: DoctorRunInput,
     ports: DoctorRunPorts,
     base: DoctorRunBase,
-    mcpConfigDefects: readonly McpConfigDefectNotice[],
+    scan: RepositoryScan,
 ): Promise<DoctorRun> {
     const { records, classification } = base;
-    const configFindings = mcpConfigFindings(mcpConfigDefects);
+    const configFindings = mcpConfigFindings(scan.mcpConfigDefects ?? []);
 
     if (input.summaryOnly) {
         return { kind: "summary", ...base };
@@ -147,6 +150,7 @@ async function completeRun(
             classification,
             intent: loaded.intent,
             intentLoadStatus: loaded.report.status,
+            presence: scan.presence,
         }),
         ...configFindings,
     ];
@@ -178,12 +182,7 @@ export async function runDoctor(
         ],
     };
     try {
-        return await completeRun(
-            input,
-            ports,
-            base,
-            scan.mcpConfigDefects ?? [],
-        );
+        return await completeRun(input, ports, base, scan);
     } catch (error: unknown) {
         throw new DoctorRunFailure(error, base.scanWarnings);
     }

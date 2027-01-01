@@ -45,6 +45,8 @@ export type NoticeDecision =
           readonly nextStep: string;
           /** Whether the file list or only a noshow check is cut short */
           readonly affects: "files" | "checks";
+          /** The one rule that could not finish, if the notice names it */
+          readonly rule?: string | undefined;
       };
 
 type Rule = (notice: Notice) => NoticeDecision;
@@ -83,6 +85,9 @@ function exit(nextStep: string): Rule {
             .filter((part) => part !== undefined)
             .join(", ");
         return {
+            ...(notice.detail?.rule_id === undefined
+                ? {}
+                : { rule: notice.detail.rule_id }),
             action: "exit",
             exitCode: 3,
             path: notice.path,
