@@ -1,0 +1,24 @@
+[
+    {
+        "invocation": "doctor",
+        "exitCode": 1,
+        "stdout": [
+            "ℹ Archetype: pure",
+            "ℹ   Single-harness configuration. One AI coding assistant dominates the repository.",
+            "ℹ   Dominance score: 100%",
+            "ℹ   Total records: 1",
+            "ℹ   Harness breakdown:",
+            "ℹ     claude: 1",
+            "ℹ Intent: absent",
+            "ℹ   Checked path: <tmp>/repo/.agentic-doctor/intent.json",
+            "ℹ   Reason: No file exists at the checked path.",
+            "ℹ",
+            "Findings (3):",
+            "ℹ   [HIGH][defect] malformed-claude-import: A Claude @import reference points to a file inside the repository that does not exist.",
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            "ℹ   [MEDIUM][advisory] import-limit-reached: The repository scan checked only the first 256 @ imports of 1 file(s), so imports after them are not in this report: CLAUDE.md.",
+            ""
+        ],
+        "stderr": [""]
+    }
+]

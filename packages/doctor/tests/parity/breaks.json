@@ -424,5 +424,71 @@
         "file": "node_modules/consola/dist/chunks/prompt.mjs",
         "find": "s=t.inactive??\"No\"",
         "replace": "s=t.inactive??\"\""
+    },
+    {
+        "name": "ignored folders not left out",
+        "file": "packages/core/src/gateways/git-ignored-paths.ts",
+        "find": "directories.add(entry.slice(0, -1));",
+        "replace": "directories.add(entry);"
+    },
+    {
+        "name": "submodule folder skipped",
+        "file": "packages/doctor/src/gateways/scanner.ts",
+        "find": "    ...BUILD_OUTPUT_DIRECTORY_NAMES,\n];",
+        "replace": "    ...BUILD_OUTPUT_DIRECTORY_NAMES,\n    \"module\",\n];"
+    },
+    {
+        "name": "walked names not compared as NFC",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "const path = entryRelativePath.normalize(\"NFC\");",
+        "replace": "const path = entryRelativePath;"
+    },
+    {
+        "name": "walk depth 10 -> 9",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "DEFAULT_MAX_WALK_DEPTH = 10;",
+        "replace": "DEFAULT_MAX_WALK_DEPTH = 9;"
+    },
+    {
+        "name": "depth cut never reported",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "this.depthLimitReached = true;\n",
+        "replace": "\n"
+    },
+    {
+        "name": "walk depth 10 -> 50",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "DEFAULT_MAX_WALK_DEPTH = 10;",
+        "replace": "DEFAULT_MAX_WALK_DEPTH = 50;"
+    },
+    {
+        "name": "entry limit as low as a link-copy limit",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "DEFAULT_MAX_WALK_ENTRIES = 200_000;",
+        "replace": "DEFAULT_MAX_WALK_ENTRIES = 5_000;"
+    },
+    {
+        "name": "imports after HTML dropped",
+        "file": "packages/core/src/lib/import-tokens.ts",
+        "find": "if (isInsideCode(start) || isQuoted(target)) {",
+        "replace": "if (isInsideCode(start) || isQuoted(target) || content.lastIndexOf(\"<\", start) !== -1) {"
+    },
+    {
+        "name": "excluded file skipped",
+        "file": "packages/doctor/src/gateways/scanner.ts",
+        "find": "    ...BUILD_OUTPUT_DIRECTORY_NAMES,\n];",
+        "replace": "    ...BUILD_OUTPUT_DIRECTORY_NAMES,\n    \"sub\",\n];"
+    },
+    {
+        "name": "import limit raised",
+        "file": "packages/core/src/lib/instruction-import-expand.ts",
+        "find": "DEFAULT_MAX_EDGES = 256;",
+        "replace": "DEFAULT_MAX_EDGES = 2_048;"
+    },
+    {
+        "name": "walk depth 10 -> 20",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "DEFAULT_MAX_WALK_DEPTH = 10;",
+        "replace": "DEFAULT_MAX_WALK_DEPTH = 20;"
     }
 ]

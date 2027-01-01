@@ -65,6 +65,7 @@ const fixtureTrees: ParityTree[] = FIXTURES.map((fixture) => ({
 }));
 
 const CLAUDE = "# Claude\n";
+const MISSING_IMPORT = "@missing.md\n";
 const AGENTS = "# Agents\n";
 const COPILOT_PATH = ".github/copilot-instructions.md";
 
@@ -409,6 +410,90 @@ const gapTrees: ParityTree[] = [
             "sub/CLAUDE.md": "@missing.md\n",
         },
         git: { tracked: ["AGENTS.md", "sub/CLAUDE.md"] },
+    }),
+    gap("ignore rules", "ignore-negation-and-nesting", {
+        files: {
+            ".gitignore":
+                "AGENTS.md\n!kept/AGENTS.md\nbuilt/\nvendor/*\n!vendor/kept/\n",
+            "CLAUDE.md": CLAUDE,
+            "sub/.gitignore": "CLAUDE.md\n",
+            "sub/CLAUDE.md": MISSING_IMPORT,
+            "built/CLAUDE.md": MISSING_IMPORT,
+            "vendor/dropped/CLAUDE.md": MISSING_IMPORT,
+            "vendor/kept/CLAUDE.md": MISSING_IMPORT,
+            "dropped/AGENTS.md": MISSING_IMPORT,
+            "kept/AGENTS.md": MISSING_IMPORT,
+        },
+        git: {},
+    }),
+    gap("ignore rules", "submodule-ignored-file", {
+        files: {
+            "CLAUDE.md": CLAUDE,
+            "module/.gitignore": "AGENTS.md\n",
+            "module/AGENTS.md": MISSING_IMPORT,
+        },
+        git: {
+            submodule: "module",
+        },
+    }),
+    gap("ignore rules", "ignored-name-in-another-unicode-form", {
+        files: {
+            ".gitignore": "caf\u00e9/\n",
+            "CLAUDE.md": CLAUDE,
+            "caf\u00e9/CLAUDE.md": MISSING_IMPORT,
+            "cafe\u0301/CLAUDE.md": MISSING_IMPORT,
+        },
+        git: {},
+    }),
+    gap("depth limit", "instructions-at-and-past-walk-depth", {
+        files: {
+            "CLAUDE.md": CLAUDE,
+            [`${nested(10)}/CLAUDE.md`]: MISSING_IMPORT,
+            [`${nested(10)}/past/CLAUDE.md`]: MISSING_IMPORT,
+        },
+    }),
+    gap("depth limit", "empty-folder-past-walk-depth", {
+        files: { "CLAUDE.md": CLAUDE },
+        directories: [nested(11)],
+    }),
+    gap("depth limit", "folder-forty-deep", {
+        files: { "CLAUDE.md": CLAUDE },
+        directories: [nested(40)],
+    }),
+    gap("link-copy limit", "more-link-copies-than-noshow-allows", {
+        files: { "CLAUDE.md": CLAUDE, "z/CLAUDE.md": MISSING_IMPORT },
+        emptyFiles: { pool: 600 },
+        links: Object.fromEntries(
+            Array.from({ length: 10 }, (_, index) => [
+                `alias-${index}`,
+                "pool",
+            ]),
+        ),
+    }),
+    gap("unread imports", "imports-in-html-and-comments", {
+        files: {
+            "CLAUDE.md":
+                "<div>\n@docs/in-block.md\n</div>\n\n<!-- @./docs/in-comment.md -->\n\n<!--\n@docs/in-long-comment.md\n-->\n",
+        },
+    }),
+    gap("unread imports", "imports-in-excluded-file", {
+        files: {
+            "CLAUDE.md": CLAUDE,
+            ".claude/settings.json": JSON.stringify({
+                claudeMdExcludes: ["**/sub/CLAUDE.md"],
+            }),
+            "sub/CLAUDE.md": MISSING_IMPORT,
+        },
+    }),
+    gap(
+        "import limit",
+        "more-than-a-thousand-imports",
+        { files: { "CLAUDE.md": numberedImports(1001) } },
+        [HUMAN],
+    ),
+    gap("entry limit", "many-files-below-walk-depth", {
+        files: { "CLAUDE.md": CLAUDE, "z/CLAUDE.md": MISSING_IMPORT },
+        emptyFiles: { [`a/${nested(11)}`]: 200_100 },
     }),
 ];
 

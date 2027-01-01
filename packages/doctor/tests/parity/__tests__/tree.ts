@@ -18,12 +18,15 @@ import { promisify } from "node:util";
 import type { Invocation } from "./engine.js";
 
 const execFileAsync = promisify(execFile);
+const EMPTY_FILE_BATCH = 500;
 
 export interface GitState {
     readonly tracked?: readonly string[];
     readonly infoExclude?: string;
     readonly globalExcludes?: string;
     readonly config?: string;
+    /** A folder that is a repository of its own, recorded as a submodule */
+    readonly submodule?: string;
 }
 
 export interface Tree {
@@ -36,6 +39,8 @@ export interface Tree {
     readonly files?: Readonly<Record<string, string>>;
     readonly links?: Readonly<Record<string, string>>;
     readonly hardLinks?: Readonly<Record<string, string>>;
+    /** Directories that each get this many empty files */
+    readonly emptyFiles?: Readonly<Record<string, number>>;
     readonly git?: GitState;
     readonly fifos?: readonly string[];
     readonly modes?: Readonly<Record<string, number>>;
@@ -73,6 +78,22 @@ function environmentFor(base: string): NodeJS.ProcessEnv {
 async function place(path: string, content: string): Promise<void> {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, content);
+}
+
+async function fillWithEmptyFiles(
+    directory: string,
+    count: number,
+): Promise<void> {
+    await mkdir(directory, { recursive: true });
+    for (let start = 0; start < count; start += EMPTY_FILE_BATCH) {
+        await Promise.all(
+            Array.from(
+                { length: Math.min(EMPTY_FILE_BATCH, count - start) },
+                (_, index) =>
+                    writeFile(join(directory, String(start + index)), ""),
+            ),
+        );
+    }
 }
 
 async function linksBelow(directory: string): Promise<string[]> {
@@ -125,6 +146,23 @@ async function initGit(
     }
     if (state.config !== undefined) {
         await writeFile(join(root, ".git", "config"), state.config);
+    }
+    if (state.submodule !== undefined) {
+        const inSubmodule = (...args: string[]) =>
+            git("-C", state.submodule ?? "", ...args);
+        await inSubmodule("init", "--quiet");
+        await inSubmodule(
+            "-c",
+            "user.name=parity",
+            "-c",
+            "user.email=parity@example.invalid",
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "-m",
+            "empty",
+        );
+        await git("add", "--", state.submodule);
     }
     if (state.tracked !== undefined) {
         await git("add", "--force", "--", ...state.tracked);
@@ -183,6 +221,9 @@ async function populate(
     }
     for (const [path, content] of Object.entries(tree.files ?? {})) {
         await place(join(root, path), content);
+    }
+    for (const [path, count] of Object.entries(tree.emptyFiles ?? {})) {
+        await fillWithEmptyFiles(join(root, path), count);
     }
     for (const [path, target] of Object.entries(tree.links ?? {})) {
         await mkdir(dirname(join(root, path)), { recursive: true });
