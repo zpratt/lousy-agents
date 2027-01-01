@@ -10,6 +10,9 @@ const NoticeSchema = z.looseObject({
             limit: z.string().optional(),
             rule_id: z.string().optional(),
             assumption: z.string().optional(),
+            reason: z.string().optional(),
+            line: z.number().optional(),
+            column: z.number().optional(),
         })
         .optional(),
 });

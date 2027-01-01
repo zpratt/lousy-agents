@@ -32,6 +32,8 @@ export type NoticeDecision =
           readonly action: "advisory";
           readonly advisory: NoticeAdvisory;
           readonly path: string;
+          readonly line?: number | undefined;
+          readonly column?: number | undefined;
           /** noshow may have missed a file doctor's presence rules look for */
           readonly presenceFallback: boolean;
       }
@@ -48,10 +50,13 @@ type Rule = (notice: Notice) => NoticeDecision;
 const ignore: Rule = () => ({ action: "ignore" });
 
 function advisory(name: NoticeAdvisory, presenceFallback = false): Rule {
-    return ({ path }) => ({
+    return ({ path, detail }) => ({
         action: "advisory",
         advisory: name,
         path,
+        ...(detail?.line === undefined
+            ? {}
+            : { line: detail.line, column: detail.column }),
         presenceFallback,
     });
 }
@@ -59,7 +64,13 @@ function advisory(name: NoticeAdvisory, presenceFallback = false): Rule {
 function exit(nextStep: string): Rule {
     return (notice) => {
         const limit = notice.detail?.limit;
-        const what = limit === undefined ? notice.code : `limit ${limit}`;
+        const what = [
+            limit === undefined ? notice.code : `limit ${limit}`,
+            notice.detail?.rule_id,
+            notice.detail?.reason,
+        ]
+            .filter((part) => part !== undefined)
+            .join(", ");
         return {
             action: "exit",
             exitCode: 3,
@@ -73,6 +84,12 @@ function exit(nextStep: string): Rule {
 const SCAN_LESS = exit("run doctor on a smaller folder");
 const REPORT_IT = exit("report this to the lousy-agents maintainers");
 const FIX_SETTINGS = exit("simplify .claude/settings.json");
+
+/** Doubts that a change to `claudeMdExcludes` settles. */
+const SETTINGS_ASSUMPTIONS: ReadonlySet<string> = new Set([
+    "claude_excludes_repository_folder",
+    "claude_settings_file_accepted",
+]);
 
 /** Only a rule doctor reports can lose a result. */
 const whenRuleIsUsed: Rule = (notice) =>
@@ -115,7 +132,7 @@ const CODE_RULES: ReadonlyMap<string, Rule> = new Map([
             if (!notice.incomplete) {
                 return ignore(notice);
             }
-            return notice.detail?.assumption === "claude_settings_file_accepted"
+            return SETTINGS_ASSUMPTIONS.has(notice.detail?.assumption ?? "")
                 ? FIX_SETTINGS(notice)
                 : REPORT_IT(notice);
         },
