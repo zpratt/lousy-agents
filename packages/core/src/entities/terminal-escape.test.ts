@@ -139,3 +139,17 @@ describe("toTerminalSafeError", () => {
         });
     });
 });
+
+describe("toTerminalSafeError with a message over several lines", () => {
+    describe("when the error is printed", () => {
+        it("should keep the lines and mark each one after the first as a continuation", () => {
+            const error = new Error("first\n::error::second\r\nthird\u001b");
+
+            const safe = toTerminalSafeError(error) as Error;
+
+            expect(safe.message).toBe(
+                "first\n  | ::error::second\n  | third\\u001b",
+            );
+        });
+    });
+});

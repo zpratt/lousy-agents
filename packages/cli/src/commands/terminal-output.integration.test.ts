@@ -197,4 +197,30 @@ describe("terminal output of lint and doctor", () => {
             expect(`${output.stdout}${output.stderr}`).not.toMatch(UNSAFE);
         });
     });
+
+    describe("given a lint configuration that extends a source that cannot be resolved", () => {
+        it.each([
+            ["a path", `./x\n${FORGED_LINE}${ESC}[31m`],
+            ["not a string", [{ source: 5, name: `${OVERRIDE}${CSI}` }]],
+        ])(
+            "should keep the warning on one safe line when the source is %s",
+            async (_kind, source) => {
+                const root = await repository({
+                    "lousy-agents.config.json": JSON.stringify({
+                        extends: source,
+                    }),
+                });
+
+                const output = await runCli(root, ["lint"]);
+
+                expect(`${output.stdout}${output.stderr}`).not.toMatch(UNSAFE);
+                expect(
+                    linesOf(output).filter((line) =>
+                        line.trimStart().startsWith(FORGED_LINE),
+                    ),
+                ).toEqual([]);
+                expect(output.stderr).toContain("Cannot extend config");
+            },
+        );
+    });
 });
