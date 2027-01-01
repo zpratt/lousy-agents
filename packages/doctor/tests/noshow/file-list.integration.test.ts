@@ -270,7 +270,7 @@ describe.skipIf(!engineDirectory)("noshow file discovery differences", () => {
         }
     }
 
-    it("#1788.6 leaves out a link written with a full path, until coach#1616", async () => {
+    it("#1788.6 should list a link written with a full path", async () => {
         const missing = await missingFromEngine(
             {
                 name: "full-path-link",
@@ -280,7 +280,7 @@ describe.skipIf(!engineDirectory)("noshow file discovery differences", () => {
             (root) => symlink(join(root, "AGENTS.md"), join(root, "CLAUDE.md")),
         );
 
-        expect(missing).toEqual(["CLAUDE.md"]);
+        expect(missing).toEqual([]);
     });
 
     it("#1788.6 leaves out link paths when the entry limit cuts the walk, until #1789", async () => {

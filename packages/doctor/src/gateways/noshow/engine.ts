@@ -93,8 +93,10 @@ export function runNoshowScan(
         );
     }
     return new Promise((resolve) => {
+        // The path comes from doctor's own package or from the operator's
+        // environment, never from the scanned repository; no shell and no argument.
         const child = execFile(
-            binaryPath,
+            binaryPath, // nosemgrep: detect-child-process
             [],
             {
                 cwd: tmpdir(),
