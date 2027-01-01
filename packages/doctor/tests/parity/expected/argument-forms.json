@@ -91,9 +91,10 @@
         "invocation": "doctor --ci=false (terminal, keys \"y\")",
         "exitCode": 0,
         "stdout": [
-            "asked: Is this intentional?",
             "ℹ",
             "Answer 'yes' if you want multiple harnesses to work together. Answer 'no' if this is legacy configuration.",
+            "asked: Multiple AI harnesses are configured (copilot, claude). Is this intentional?",
+            "Yes",
             "ℹ   Noted.",
             "ℹ Archetype: accidental-sprawl",
             "ℹ   Multiple harnesses configured without cross-referencing. May indicate legacy or uncoordinated setup.",
@@ -116,9 +117,10 @@
         "invocation": "doctor --no-ci (terminal, keys \"y\")",
         "exitCode": 0,
         "stdout": [
-            "asked: Is this intentional?",
             "ℹ",
             "Answer 'yes' if you want multiple harnesses to work together. Answer 'no' if this is legacy configuration.",
+            "asked: Multiple AI harnesses are configured (copilot, claude). Is this intentional?",
+            "Yes",
             "ℹ   Noted.",
             "ℹ Archetype: accidental-sprawl",
             "ℹ   Multiple harnesses configured without cross-referencing. May indicate legacy or uncoordinated setup.",

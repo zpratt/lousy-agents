@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { type Entry, STREAMS, type Transcript } from "./transcript.js";
 
+export const ENGINES = ["typescript", "noshow"] as const;
+
 export const ExceptionsSchema = z.array(
     z.strictObject({
-        engine: z.string().min(1),
+        engine: z.enum(ENGINES),
         tree: z.string().min(1),
         invocation: z.string().min(1),
         stream: z.enum(STREAMS),

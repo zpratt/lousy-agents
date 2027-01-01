@@ -1,7 +1,15 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import Chance from "chance";
 import { describe, expect, it } from "vitest";
 import { runCommand } from "./__tests__/engine.js";
-import { type Entry, requireRecordable } from "./__tests__/transcript.js";
+import { record } from "./__tests__/record.js";
+import {
+    type Entry,
+    requireRecordable,
+    toEntry,
+} from "./__tests__/transcript.js";
 
 const chance = new Chance();
 const SHELL_PROMPT = `${chance.word()}?`;
@@ -16,13 +24,29 @@ function entry(overrides: Partial<Entry> = {}): Entry {
     };
 }
 
-function run(script: string, terminal?: { prompt: string; keys: string }) {
-    return runCommand(["sh", "-c", script], {
-        args: [],
-        cwd: process.cwd(),
-        baseEnvironment: process.env,
-        ...(terminal ? { terminal } : {}),
-    });
+function run(
+    script: string,
+    terminal?: { prompt: string; keys: string },
+    timeoutMs?: number,
+) {
+    return runCommand(
+        ["sh", "-c", script],
+        {
+            args: [],
+            cwd: process.cwd(),
+            baseEnvironment: process.env,
+            ...(terminal ? { terminal } : {}),
+        },
+        timeoutMs,
+    );
+}
+
+function asked(stdout: string) {
+    return toEntry(
+        { args: [], terminal: { prompt: SHELL_PROMPT, keys: "y" } },
+        { exitCode: 0, stdout, stderr: "" },
+        chance.guid(),
+    ).stdout;
 }
 
 describe("D1 parity recording", () => {
@@ -43,11 +67,75 @@ describe("D1 parity recording", () => {
                 stderr: ["    at run (file:///cli.js:1:2)"],
             },
         },
+        {
+            crash: "a stack frame that opens its properties",
+            change: {
+                exitCode: 1,
+                stderr: ["    at open (node:fs:1:2) {"],
+            },
+        },
+        {
+            crash: "a system error without frames",
+            change: {
+                exitCode: 1,
+                stderr: ["[Error: EACCES: permission denied] {"],
+            },
+        },
     ])("when a run ends with $crash", ({ change }) => {
         it("should refuse it", () => {
             expect(() => requireRecordable([entry(change)])).toThrow(
                 "refusing to record a crash",
             );
+        });
+    });
+});
+
+describe("D1 parity recording to a file", () => {
+    describe("when the run crashed", () => {
+        it("should refuse and leave the file alone", async () => {
+            const directory = await mkdtemp(join(tmpdir(), "parity-"));
+            const path = join(directory, "expected.json");
+            const before = chance.sentence();
+            await writeFile(path, before);
+
+            const recording = record(path, [entry({ exitCode: 134 })]);
+
+            await expect(recording).rejects.toThrow("refusing to record");
+            expect(await readFile(path, "utf8")).toBe(before);
+            await rm(directory, { recursive: true });
+        });
+    });
+});
+
+describe("D1 parity terminal facts", () => {
+    const question = `${chance.sentence()} Is this intentional?`;
+    const report = chance.sentence();
+    const prompt = `❯ ${question}\r\n○ Yes / ● No\r\n✔ ${question}\r\n`;
+
+    describe("when a question is drawn and answered", () => {
+        it("should keep the whole question once, where it was asked", () => {
+            expect(asked(`${prompt}${report}\r\n`)).toEqual([
+                `asked: ${question}`,
+                report,
+            ]);
+        });
+    });
+
+    describe("when the question changes or moves", () => {
+        it.each([
+            {
+                change: "other words",
+                output: `❯ ${chance.sentence()} Is this intentional?\n${report}\n`,
+            },
+            { change: "the report first", output: `${report}\n${prompt}` },
+        ])("should differ for $change", ({ output }) => {
+            expect(asked(output)).not.toEqual(asked(`${prompt}${report}\n`));
+        });
+    });
+
+    describe("when a line starts with a check mark of its own", () => {
+        it("should keep it", () => {
+            expect(asked("✔ No findings.\n")).toEqual(["✔ No findings."]);
         });
     });
 });
@@ -76,6 +164,31 @@ describe("D1 parity runner with a program that is not Node", () => {
             await expect(run("kill -9 $$", terminal)).rejects.toThrow(
                 "was stopped by",
             );
+        });
+    });
+
+    describe("when it asks through /dev/tty", () => {
+        it("should reach the test terminal", async () => {
+            const result = await run(
+                `printf '%s' '${SHELL_PROMPT}' > /dev/tty && read -r answer < /dev/tty && echo "got $answer"`,
+                { prompt: SHELL_PROMPT, keys: "y\r" },
+            );
+
+            expect(result.stdout).toContain("got y");
+        });
+    });
+
+    describe("when it hangs, then exits cleanly on SIGTERM", () => {
+        it.each([
+            { name: "without a terminal", terminal: undefined },
+            {
+                name: "on a terminal",
+                terminal: { prompt: SHELL_PROMPT, keys: "y" },
+            },
+        ])("should reject the run $name", async ({ terminal }) => {
+            await expect(
+                run("trap 'exit 0' TERM; sleep 30", terminal, 1_000),
+            ).rejects.toThrow("timed out");
         });
     });
 });

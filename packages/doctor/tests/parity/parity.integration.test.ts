@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { CRITERIA } from "../../src/use-cases/criteria.js";
 import { currentEngine, type DoctorEngine } from "./__tests__/engine.js";
@@ -10,8 +8,9 @@ import {
     compareTranscripts,
     ExceptionsSchema,
 } from "./__tests__/exceptions.js";
+import { record } from "./__tests__/record.js";
 import {
-    requireRecordable,
+    describeInvocation,
     type Transcript,
     TranscriptSchema,
     toEntry,
@@ -23,19 +22,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const fixturesDirectory = resolve(here, "..", "fixtures");
 const expectedDirectory = resolve(here, "expected");
 const updating = process.env.UPDATE_PARITY === "1";
-const execFileAsync = promisify(execFile);
-
-async function record(path: string, transcript: Transcript): Promise<void> {
-    requireRecordable(transcript);
-    await writeFile(path, `${JSON.stringify(transcript, null, 4)}\n`);
-    await execFileAsync("npx", [
-        "--no-install",
-        "biome",
-        "format",
-        "--write",
-        path,
-    ]);
-}
 
 async function transcribe(
     engine: DoctorEngine,
@@ -130,8 +116,13 @@ function describeParity(engine: DoctorEngine): void {
             },
         );
 
-        it("D1: should fail when a listed exception names no tree", async () => {
-            const names = PARITY_TREES.map((tree) => tree.name);
+        it("D1: should fail when a listed exception names no run", async () => {
+            const runs = PARITY_TREES.flatMap((tree) =>
+                tree.invocations.map(
+                    (invocation) =>
+                        `${tree.name}: ${describeInvocation(invocation)}`,
+                ),
+            );
 
             const exceptions = ExceptionsSchema.parse(
                 JSON.parse(
@@ -139,9 +130,13 @@ function describeParity(engine: DoctorEngine): void {
                 ),
             );
 
-            expect(
-                exceptions.filter((item) => !names.includes(item.tree)),
-            ).toEqual([]);
+            expect(runs).toEqual(
+                expect.arrayContaining(
+                    exceptions.map(
+                        (item) => `${item.tree}: ${item.invocation}`,
+                    ),
+                ),
+            );
         });
     });
 }

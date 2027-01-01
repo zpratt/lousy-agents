@@ -8,7 +8,7 @@ import {
 import type { Entry } from "./__tests__/transcript.js";
 
 const chance = new Chance();
-const ENGINE = chance.word();
+const ENGINE = "noshow";
 const TREE = chance.word();
 const INVOCATION = `doctor --${chance.word()}`;
 const BEFORE = chance.sentence();
@@ -92,7 +92,7 @@ describe("D1 parity exceptions", () => {
     });
 
     describe.each([
-        { field: "engine", wrong: { engine: `${ENGINE}-other` } },
+        { field: "engine", wrong: { engine: "typescript" as const } },
         { field: "tree", wrong: { tree: `${TREE}-other` } },
         { field: "invocation", wrong: { invocation: `${INVOCATION}-other` } },
         { field: "stream", wrong: { stream: "stderr" as const } },
@@ -175,6 +175,9 @@ describe("D1 parity exception file", () => {
         { flaw: "another approver", change: { approvedBy: chance.word() } },
         { flaw: "an empty reason", change: { reason: "" } },
         { flaw: "no engine", change: { engine: undefined } },
+        { flaw: "an unknown engine", change: { engine: chance.word() } },
+        { flaw: "an empty tree", change: { tree: "" } },
+        { flaw: "an empty invocation", change: { invocation: "" } },
         { flaw: "an unknown key", change: { [chance.word()]: true } },
         { flaw: "an unknown stream", change: { stream: chance.word() } },
     ])("when an entry has $flaw", ({ change }) => {

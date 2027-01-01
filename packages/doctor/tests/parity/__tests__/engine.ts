@@ -37,6 +37,7 @@ export interface DoctorEngine {
 export function runCommand(
     command: readonly string[],
     input: EngineRun,
+    timeoutMs: number = RUN_TIMEOUT_MS,
 ): Promise<EngineResult> {
     const { terminal } = input;
     const [file = "", ...args] =
@@ -53,7 +54,7 @@ export function runCommand(
     const child = spawn(file, args, {
         cwd: input.cwd,
         env: { ...input.baseEnvironment, ...input.environment },
-        timeout: RUN_TIMEOUT_MS,
+        detached: true,
     });
     let stdout = "";
     let stderr = "";
@@ -66,13 +67,21 @@ export function runCommand(
         stderr += chunk;
     });
     child.stdin.end();
+    let timedOut = false;
+    const deadline = setTimeout(() => {
+        timedOut = true;
+        if (child.pid !== undefined) {
+            process.kill(-child.pid, terminal ? "SIGTERM" : "SIGKILL");
+        }
+    }, timeoutMs);
     return new Promise((resolveResult, reject) => {
         child.on("error", reject);
         child.on("close", (exitCode, signal) => {
-            if (exitCode === null) {
+            clearTimeout(deadline);
+            if (timedOut || exitCode === null) {
                 reject(
                     new Error(
-                        `${command.join(" ")} was stopped by ${signal}\nstdout: ${stdout}\nstderr: ${stderr}`,
+                        `${command.join(" ")} ${timedOut ? "timed out" : `was stopped by ${signal}`}\nstdout: ${stdout}\nstderr: ${stderr}`,
                     ),
                 );
                 return;
