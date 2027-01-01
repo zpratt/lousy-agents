@@ -49,12 +49,12 @@ const SCANNABLE_EXTENSIONS = new Set([
 const SCANNABLE_EXTENSIONLESS = new Set([".cursorrules"]);
 
 /** Doctor also skips build output, which the shared walk's default list does not. */
-const DOCTOR_SKIPPED_DIRECTORY_NAMES = [
+export const DOCTOR_SKIPPED_DIRECTORY_NAMES = [
     ...DEFAULT_SKIPPED_DIRECTORY_NAMES,
     ...BUILD_OUTPUT_DIRECTORY_NAMES,
 ];
 
-function isScannableFile(name: string): boolean {
+export function isScannableFile(name: string): boolean {
     if (SCANNABLE_EXTENSIONLESS.has(name)) return true;
     const dot = name.lastIndexOf(".");
     if (dot === -1) return false;
@@ -77,7 +77,7 @@ export interface ScanOptions {
     readonly loadGitIgnoredPaths?: GitIgnoredPathsLoader;
 }
 
-function parentSegmentCount(relativePath: string): number {
+export function parentSegmentCount(relativePath: string): number {
     const segments = relativePath
         .split("/")
         .filter((segment) => segment !== "");
@@ -118,23 +118,15 @@ function appendSkippedLinks(
     }
 }
 
-/**
- * Scans a repository into an inventory using the shared walk.
- *
- * Doctor inventories every logical location a harness can load, so a
- * directory reached through an alias (for example
- * `.claude/skills -> ../.agents/skills`) is listed again under each name; only
- * a symlink back to one of its own ancestors is refused. The directory limit,
- * which counts every logical listing, and the entry budget, which counts the
- * entries examined across all of them, are what bound a fan-out of aliases.
- * Each real file is read once however many locations reach it.
- */
-export async function scanRepositoryWithReport(
+/** Which files doctor reads, in the order it reads them, and what cut the walk short. */
+export async function walkDoctorFiles(
     repoRoot: string,
-    options: ScanOptions = {},
-): Promise<RepositoryScan> {
+    options: Pick<
+        ScanOptions,
+        "maxDirectories" | "maxEntries" | "loadGitIgnoredPaths"
+    > = {},
+) {
     const absRoot = resolve(repoRoot);
-    const rootReal = await realpath(absRoot);
     const maxDirectories =
         options.maxDirectories ?? DEFAULT_MAX_WALK_DIRECTORIES;
     const loadGitIgnoredPaths =
@@ -186,9 +178,7 @@ export async function scanRepositoryWithReport(
     );
     // Files the root walk cannot reach are appended after its list, in the
     // catalog walk's order. They are not interleaved into that walk's order.
-    const files = [...walked.files, ...beyondRootDepth].map((file) =>
-        toSourceFile(absRoot, rootReal, file),
-    );
+    const files = [...walked.files, ...beyondRootDepth];
     const catalogWalks = instructionWalks.filter(
         (location) => location.role === "catalog",
     );
@@ -216,6 +206,51 @@ export async function scanRepositoryWithReport(
     for (const walk of constructWalks) {
         appendSkippedLinks(skippedOutsideRoot, walk.skippedOutsideRoot);
     }
+
+    return {
+        files,
+        limits: walked.limits,
+        depthLimitReached,
+        directoryLimitReached,
+        entryLimitReached,
+        skippedOutsideRoot,
+    };
+}
+
+/**
+ * Scans a repository into an inventory using the shared walk.
+ *
+ * Doctor inventories every logical location a harness can load, so a
+ * directory reached through an alias (for example
+ * `.claude/skills -> ../.agents/skills`) is listed again under each name; only
+ * a symlink back to one of its own ancestors is refused. The directory limit,
+ * which counts every logical listing, and the entry budget, which counts the
+ * entries examined across all of them, are what bound a fan-out of aliases.
+ * Each real file is read once however many locations reach it.
+ */
+export async function scanRepositoryWithReport(
+    repoRoot: string,
+    options: ScanOptions = {},
+): Promise<RepositoryScan> {
+    const absRoot = resolve(repoRoot);
+    const rootReal = await realpath(absRoot);
+    const loadGitIgnoredPaths =
+        options.loadGitIgnoredPaths ?? createGitIgnoredPathsReader();
+
+    const walk = await walkDoctorFiles(absRoot, {
+        ...options,
+        loadGitIgnoredPaths,
+    });
+    const {
+        limits,
+        depthLimitReached,
+        directoryLimitReached,
+        entryLimitReached,
+        skippedOutsideRoot,
+    } = walk;
+    const files = walk.files.map((file) =>
+        toSourceFile(absRoot, rootReal, file),
+    );
 
     const edgeContext: EdgeResolutionContext = {
         repoRoot: absRoot,
@@ -245,15 +280,15 @@ export async function scanRepositoryWithReport(
         ...(directoryLimitReached
             ? {
                   directoryLimit: {
-                      maxDirectories: walked.limits.maxDirectories,
+                      maxDirectories: limits.maxDirectories,
                   },
               }
             : {}),
         ...(depthLimitReached
-            ? { depthLimit: { maxDepth: walked.limits.maxDepth } }
+            ? { depthLimit: { maxDepth: limits.maxDepth } }
             : {}),
         ...(entryLimitReached
-            ? { entryLimit: { maxEntries: walked.limits.maxEntries } }
+            ? { entryLimit: { maxEntries: limits.maxEntries } }
             : {}),
         ...(skippedOutsideRoot.length > 0 ? { skippedOutsideRoot } : {}),
         ...(filesOverImportLimit.length > 0

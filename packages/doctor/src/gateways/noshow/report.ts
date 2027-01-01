@@ -1,0 +1,28 @@
+// biome-ignore-all lint/style/useNamingConvention: noshow's wire names
+import { z } from "zod";
+
+const NoticeSchema = z.looseObject({
+    code: z.string(),
+    path: z.string(),
+    incomplete: z.boolean(),
+    detail: z
+        .looseObject({
+            limit: z.string().optional(),
+            rule_id: z.string().optional(),
+        })
+        .optional(),
+});
+
+export type Notice = z.infer<typeof NoticeSchema>;
+
+export const ScanAnswerSchema = z.object({
+    schema_version: z.literal("1"),
+    report: z.looseObject({
+        spec_version: z.string(),
+        notices: z.array(NoticeSchema),
+        findings: z.array(z.unknown()),
+        facts: z.looseObject({ files: z.array(z.string()) }),
+    }),
+});
+
+export type Report = z.infer<typeof ScanAnswerSchema>["report"];

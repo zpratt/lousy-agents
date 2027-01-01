@@ -122,8 +122,8 @@ describe.skipIf(!engineDirectory)("noshow file discovery", () => {
             name: "ignored-claude-md",
             files: {
                 ...claude,
-                ".gitignore": "sub/CLAUDE.md\n",
-                "sub/CLAUDE.md": "# Sub\n",
+                ".gitignore": "CLAUDE.local.md\n",
+                "CLAUDE.local.md": "# Local\n",
             },
             git: {},
         },
@@ -140,7 +140,7 @@ describe.skipIf(!engineDirectory)("noshow file discovery", () => {
             name: "broken-frontmatter",
             files: {
                 ...claude,
-                ".claude/rules/a.md": "---\npaths: [\n---\n# A\n",
+                ".claude/rules/a.md": "---\nreferences: ,a.md\n---\n# A\n",
             },
         },
     ])(
