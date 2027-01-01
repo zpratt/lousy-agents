@@ -409,11 +409,7 @@ export function evaluate(
         }
 
         const verdict = ctx.presence?.get(criterion.id);
-        // Codex is not in use to noshow where only .agents/skills/ is there.
-        if (
-            verdict === "present" ||
-            (verdict === "not-in-use" && criterion.id === "missing-agents-md")
-        ) {
+        if (verdict === "present" || verdict === "not-in-use") {
             continue;
         }
 

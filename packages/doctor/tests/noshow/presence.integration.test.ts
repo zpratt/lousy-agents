@@ -199,3 +199,22 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
         },
     );
 });
+
+describe.skipIf(!engineDirectory)(
+    "#1795 a harness noshow sees no use of",
+    () => {
+        it("#1795.1 (needs approval, not yet listed) should not report Copilot instructions as missing when only .vscode/mcp.json is there", async () => {
+            const tree = {
+                files: { ".vscode/mcp.json": '{ "servers": {} }\n' },
+            };
+
+            const before = await runDoctorOn(tree, undefined);
+            const after = await runDoctorOn(tree, engine);
+
+            expect(
+                findings(before, "missing-copilot-instructions"),
+            ).toHaveLength(1);
+            expect(findings(after, "missing-copilot-instructions")).toEqual([]);
+        });
+    },
+);
