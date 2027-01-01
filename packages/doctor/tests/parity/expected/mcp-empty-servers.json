@@ -1,0 +1,63 @@
+[
+    {
+        "invocation": "doctor",
+        "exitCode": 0,
+        "stdout": ["ℹ No agentic constructs found in the repository.", ""],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --ci",
+        "exitCode": 0,
+        "stdout": ["ℹ No agentic constructs found in the repository.", ""],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --format json",
+        "exitCode": 0,
+        "stdout": [
+            "{",
+            "  \"archetype\": \"none\",",
+            "  \"dominanceScore\": 0,",
+            "  \"totalRecords\": 0,",
+            "  \"harnessBreakdown\": [],",
+            "  \"crossHarnessEdges\": 0,",
+            "  \"evaluation\": \"not-applicable\",",
+            "  \"inventory\": [],",
+            "  \"edges\": [],",
+            "  \"findings\": []",
+            "}",
+            ""
+        ],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --summary",
+        "exitCode": 0,
+        "stdout": [
+            "ℹ Archetype: none",
+            "ℹ   No agentic configuration detected.",
+            "ℹ   Dominance score: 0%",
+            "ℹ   Total records: 0",
+            "ℹ Evaluation skipped (--summary). Run without --summary to check criteria.",
+            ""
+        ],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --summary --format json",
+        "exitCode": 0,
+        "stdout": [
+            "{",
+            "  \"archetype\": \"none\",",
+            "  \"dominanceScore\": 0,",
+            "  \"totalRecords\": 0,",
+            "  \"harnessBreakdown\": [],",
+            "  \"crossHarnessEdges\": 0,",
+            "  \"evaluation\": \"skipped\",",
+            "  \"inventory\": []",
+            "}",
+            ""
+        ],
+        "stderr": [""]
+    }
+]

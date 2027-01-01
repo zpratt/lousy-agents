@@ -1,0 +1,106 @@
+import { spawn } from "node:child_process";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const cliBin = resolve(here, "../../../../cli/dist/index.js");
+const terminalRunner = resolve(here, "pty-run.py");
+const RUN_TIMEOUT_MS = 60_000;
+
+export interface TerminalScript {
+    readonly prompt: string;
+    readonly keys: string;
+}
+
+export interface Invocation {
+    readonly args: readonly string[];
+    readonly environment?: Readonly<Record<string, string>>;
+    readonly terminal?: TerminalScript;
+}
+
+export interface EngineRun extends Invocation {
+    readonly cwd: string;
+    readonly baseEnvironment: NodeJS.ProcessEnv;
+}
+
+export interface EngineResult {
+    readonly exitCode: number;
+    readonly stdout: string;
+    readonly stderr: string;
+}
+
+export interface DoctorEngine {
+    readonly name: string;
+    run(input: EngineRun): Promise<EngineResult>;
+}
+
+export type Program = "node" | "python";
+
+export function runProgram(
+    program: Program,
+    args: readonly string[],
+    input: EngineRun,
+    timeoutMs: number = RUN_TIMEOUT_MS,
+): Promise<EngineResult> {
+    const { terminal } = input;
+    const executable = program === "node" ? process.execPath : "python3";
+    const options = {
+        cwd: input.cwd,
+        env: { ...input.baseEnvironment, ...input.environment },
+        detached: true,
+    };
+    const child =
+        terminal === undefined
+            ? spawn(executable, args, options)
+            : spawn(
+                  "python3",
+                  [
+                      "-I",
+                      terminalRunner,
+                      terminal.prompt,
+                      terminal.keys,
+                      executable,
+                      ...args,
+                  ],
+                  options,
+              );
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+        stdout += chunk;
+    });
+    child.stderr.on("data", (chunk: string) => {
+        stderr += chunk;
+    });
+    child.stdin.end();
+    let timedOut = false;
+    const deadline = setTimeout(() => {
+        timedOut = true;
+        if (child.pid !== undefined) {
+            process.kill(-child.pid, terminal ? "SIGTERM" : "SIGKILL");
+        }
+    }, timeoutMs);
+    return new Promise((resolveResult, reject) => {
+        child.on("error", reject);
+        child.on("close", (exitCode, signal) => {
+            clearTimeout(deadline);
+            if (timedOut || exitCode === null) {
+                reject(
+                    new Error(
+                        `${[program, ...args].join(" ")} ${timedOut ? "timed out" : `was stopped by ${signal}`}\nstdout: ${stdout}\nstderr: ${stderr}`,
+                    ),
+                );
+                return;
+            }
+            resolveResult({ exitCode, stdout, stderr });
+        });
+    });
+}
+
+export const currentEngine: DoctorEngine = {
+    name: "typescript",
+    run: (input) =>
+        runProgram("node", [cliBin, "doctor", ...input.args], input),
+};

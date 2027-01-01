@@ -1,0 +1,104 @@
+[
+    {
+        "invocation": "doctor",
+        "exitCode": 1,
+        "stdout": [
+            "ℹ Archetype: none",
+            "ℹ   No agentic configuration detected.",
+            "ℹ   Dominance score: 0%",
+            "ℹ   Total records: 0",
+            "ℹ Intent: absent",
+            "ℹ   Checked path: <tmp>/mcp-reserved-server-name/.agentic-doctor/intent.json",
+            "ℹ   Reason: No file exists at the checked path.",
+            "ℹ",
+            "Findings (1):",
+            "ℹ   [HIGH][defect] malformed-mcp-config: The MCP config at .mcp.json is malformed: it declares a reserved server name (__proto__, constructor, or prototype).",
+            ""
+        ],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --ci",
+        "exitCode": 1,
+        "stdout": [
+            "ℹ Archetype: none",
+            "ℹ   No agentic configuration detected.",
+            "ℹ   Dominance score: 0%",
+            "ℹ   Total records: 0",
+            "ℹ Intent: absent",
+            "ℹ   Checked path: <tmp>/mcp-reserved-server-name/.agentic-doctor/intent.json",
+            "ℹ   Reason: No file exists at the checked path.",
+            "ℹ",
+            "Findings (1):",
+            "ℹ   [HIGH][defect] malformed-mcp-config: The MCP config at .mcp.json is malformed: it declares a reserved server name (__proto__, constructor, or prototype).",
+            ""
+        ],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --format json",
+        "exitCode": 1,
+        "stdout": [
+            "{",
+            "  \"archetype\": \"none\",",
+            "  \"dominanceScore\": 0,",
+            "  \"totalRecords\": 0,",
+            "  \"harnessBreakdown\": [],",
+            "  \"crossHarnessEdges\": 0,",
+            "  \"evaluation\": \"completed\",",
+            "  \"inventory\": [],",
+            "  \"edges\": [],",
+            "  \"intent\": {",
+            "    \"status\": \"absent\",",
+            "    \"checkedPath\": \"<tmp>/mcp-reserved-server-name/.agentic-doctor/intent.json\",",
+            "    \"reason\": \"No file exists at the checked path.\"",
+            "  },",
+            "  \"findings\": [",
+            "    {",
+            "      \"id\": \"malformed-mcp-config:.mcp.json\",",
+            "      \"criterionId\": \"malformed-mcp-config\",",
+            "      \"targetId\": \".mcp.json\",",
+            "      \"severity\": \"high\",",
+            "      \"category\": \"malformed-reference\",",
+            "      \"classification\": \"defect\",",
+            "      \"intentGated\": false,",
+            "      \"assumedIntent\": false,",
+            "      \"description\": \"The MCP config at .mcp.json is malformed: it declares a reserved server name (__proto__, constructor, or prototype).\"",
+            "    }",
+            "  ]",
+            "}",
+            ""
+        ],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --summary",
+        "exitCode": 0,
+        "stdout": [
+            "ℹ Archetype: none",
+            "ℹ   No agentic configuration detected.",
+            "ℹ   Dominance score: 0%",
+            "ℹ   Total records: 0",
+            "ℹ Evaluation skipped (--summary). Run without --summary to check criteria.",
+            ""
+        ],
+        "stderr": [""]
+    },
+    {
+        "invocation": "doctor --summary --format json",
+        "exitCode": 0,
+        "stdout": [
+            "{",
+            "  \"archetype\": \"none\",",
+            "  \"dominanceScore\": 0,",
+            "  \"totalRecords\": 0,",
+            "  \"harnessBreakdown\": [],",
+            "  \"crossHarnessEdges\": 0,",
+            "  \"evaluation\": \"skipped\",",
+            "  \"inventory\": []",
+            "}",
+            ""
+        ],
+        "stderr": [""]
+    }
+]
