@@ -21,7 +21,8 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (1):",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            ""
         ],
         "stderr": [""]
     },
@@ -46,7 +47,8 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (1):",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            ""
         ],
         "stderr": [""]
     },
@@ -71,7 +73,8 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (1):",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            ""
         ],
         "stderr": [""]
     },
@@ -92,7 +95,8 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (1):",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            ""
         ],
         "stderr": [""]
     },
@@ -159,7 +163,8 @@
             "      \"description\": \"No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype.\"",
             "    }",
             "  ]",
-            "}"
+            "}",
+            ""
         ],
         "stderr": [""]
     },
@@ -175,7 +180,8 @@
             "ℹ     claude: 1",
             "ℹ     shared: 1",
             "ℹ   Cross-harness edges: 1",
-            "ℹ Evaluation skipped (--summary). Run without --summary to check criteria."
+            "ℹ Evaluation skipped (--summary). Run without --summary to check criteria.",
+            ""
         ],
         "stderr": [""]
     },
@@ -196,7 +202,8 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (1):",
-            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]"
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            ""
         ],
         "stderr": [
             "",

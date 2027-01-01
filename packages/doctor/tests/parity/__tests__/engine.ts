@@ -36,6 +36,35 @@ export interface DoctorEngine {
 
 export type Program = "node" | "python";
 
+const liveGroups = new Set<number>();
+
+function killGroup(pid: number, signal: NodeJS.Signals): void {
+    try {
+        process.kill(-pid, signal);
+    } catch (error: unknown) {
+        if (!(error instanceof Error && "code" in error)) {
+            throw error;
+        }
+        if (error.code !== "ESRCH") {
+            throw error;
+        }
+    }
+}
+
+export function stopLiveRuns(): void {
+    for (const pid of liveGroups) {
+        killGroup(pid, "SIGKILL");
+    }
+}
+
+process.on("exit", stopLiveRuns);
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.once(signal, () => {
+        stopLiveRuns();
+        process.kill(process.pid, signal);
+    });
+}
+
 export function runProgram(
     program: Program,
     args: readonly string[],
@@ -64,6 +93,10 @@ export function runProgram(
                   ],
                   options,
               );
+    const { pid } = child;
+    if (pid !== undefined) {
+        liveGroups.add(pid);
+    }
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8");
@@ -78,14 +111,17 @@ export function runProgram(
     let timedOut = false;
     const deadline = setTimeout(() => {
         timedOut = true;
-        if (child.pid !== undefined) {
-            process.kill(-child.pid, terminal ? "SIGTERM" : "SIGKILL");
+        if (pid !== undefined) {
+            killGroup(pid, terminal ? "SIGTERM" : "SIGKILL");
         }
     }, timeoutMs);
     return new Promise((resolveResult, reject) => {
         child.on("error", reject);
         child.on("close", (exitCode, signal) => {
             clearTimeout(deadline);
+            if (pid !== undefined) {
+                liveGroups.delete(pid);
+            }
             if (timedOut || exitCode === null) {
                 reject(
                     new Error(

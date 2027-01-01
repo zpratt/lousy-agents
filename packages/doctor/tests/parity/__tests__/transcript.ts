@@ -27,37 +27,55 @@ export function describeInvocation(invocation: Invocation): string {
     );
 }
 
-const CONTROL_SEQUENCE = new RegExp(
-    `${String.fromCharCode(27)}\\[[?\\d;]*[A-Za-z]`,
+const CURSOR_SEQUENCE = new RegExp(
+    `${String.fromCharCode(27)}\\[(?:\\?25[hl]|\\d*[ABCDJK])`,
     "g",
 );
-const PROMPT_DRAWING = /^(?:[○●] Yes \/ [○●] No|)$/u;
+const PROMPT_DRAWING = /^[○●] Yes \/ [○●] No$/u;
 const ASKING = /^❯ /u;
 const ANSWERED = /^✔ /u;
-const TERMINAL_CLOCK = / {2,}\d{1,2}:\d{2}:\d{2}(?: [AP]M)?$/gmu;
+const TERMINAL_CLOCK = / {2,}\d{1,2}:\d{2}:\d{2}(?: [AP]M)?$/u;
+const PADDED_LINE_LENGTH = 990;
 const STACK_FRAME = /^\s+at .+:\d+:\d+\)?(?: \{)?$/;
-const THROWN_ERROR = /^\s*\[?\w*Error(?: \[\w+\])?:/;
+const WARNING = /^(?: WARN |\[warn\]) /;
 const DOCUMENTED_EXIT_CODES = [0, 1, 2];
 
 function withoutClock(output: string): string {
-    return output.replaceAll("\r", "").replace(TERMINAL_CLOCK, "");
+    return output
+        .replaceAll("\r", "")
+        .split("\n")
+        .map((line) =>
+            line.length >= PADDED_LINE_LENGTH
+                ? line.replace(TERMINAL_CLOCK, "")
+                : line,
+        )
+        .join("\n");
 }
 
 function terminalFacts(output: string): string[] {
     const asked = new Set<string>();
+    let prompting = false;
     return output
         .replaceAll("\r", "")
-        .replace(CONTROL_SEQUENCE, "")
         .split("\n")
-        .flatMap((line) => {
+        .flatMap((raw) => {
+            const line = raw.replace(CURSOR_SEQUENCE, "");
             if (ASKING.test(line)) {
                 const question = line.replace(ASKING, "");
                 asked.add(question);
+                prompting = true;
                 return [`asked: ${question}`];
             }
-            const repeated =
-                ANSWERED.test(line) && asked.has(line.replace(ANSWERED, ""));
-            return repeated || PROMPT_DRAWING.test(line.trim()) ? [] : [line];
+            if (ANSWERED.test(line) && asked.has(line.replace(ANSWERED, ""))) {
+                prompting = false;
+                return [];
+            }
+            const onlyMovedCursor = raw !== "" && line === "";
+            const drawing =
+                onlyMovedCursor ||
+                PROMPT_DRAWING.test(line.trim()) ||
+                (prompting && line === "");
+            return drawing ? [] : [line];
         });
 }
 
@@ -87,7 +105,9 @@ export function requireRecordable(transcript: Transcript): void {
             [...entry.stdout, ...entry.stderr].some((line) =>
                 STACK_FRAME.test(line),
             ) ||
-            entry.stderr.some((line) => THROWN_ERROR.test(line));
+            entry.stderr.some(
+                (line) => line.trim() !== "" && !WARNING.test(line),
+            );
         if (crashed) {
             throw new Error(
                 `refusing to record a crash of ${entry.invocation}: ${entry.stderr.join("\n")}`,

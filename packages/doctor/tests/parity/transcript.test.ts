@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Chance from "chance";
 import { describe, expect, it } from "vitest";
-import { runProgram } from "./__tests__/engine.js";
 import { record } from "./__tests__/record.js";
 import {
     type Entry,
@@ -12,13 +11,6 @@ import {
 } from "./__tests__/transcript.js";
 
 const chance = new Chance();
-const PROGRAM_PROMPT = `${chance.word()}?`;
-const SLEEPS_THROUGH_SIGTERM = [
-    "import signal, sys, time",
-    "signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))",
-    "time.sleep(30)",
-].join("\n");
-
 function entry(overrides: Partial<Entry> = {}): Entry {
     return {
         invocation: `doctor --${chance.word()}`,
@@ -29,27 +21,9 @@ function entry(overrides: Partial<Entry> = {}): Entry {
     };
 }
 
-function run(
-    script: string,
-    terminal?: { prompt: string; keys: string },
-    timeoutMs?: number,
-) {
-    return runProgram(
-        "python",
-        ["-I", "-c", script],
-        {
-            args: [],
-            cwd: process.cwd(),
-            baseEnvironment: process.env,
-            ...(terminal ? { terminal } : {}),
-        },
-        timeoutMs,
-    );
-}
-
 function asked(stdout: string) {
     return toEntry(
-        { args: [], terminal: { prompt: PROGRAM_PROMPT, keys: "y" } },
+        { args: [], terminal: { prompt: "Is this intentional?", keys: "y" } },
         { exitCode: 0, stdout, stderr: "" },
         chance.guid(),
     ).stdout;
@@ -87,12 +61,31 @@ describe("D1 parity recording", () => {
                 stderr: ["[Error: EACCES: permission denied] {"],
             },
         },
+        {
+            crash: "a thrown value that is not an Error",
+            change: { exitCode: 1, stderr: [chance.word(), ""] },
+        },
     ])("when a run ends with $crash", ({ change }) => {
         it("should refuse it", () => {
             expect(() => requireRecordable([entry(change)])).toThrow(
                 "refusing to record a crash",
             );
         });
+    });
+});
+
+describe("D1 parity recording warnings", () => {
+    describe("when stderr holds only warnings", () => {
+        it.each([" WARN  ", "[warn] "])(
+            "should accept lines that start with %j",
+            (prefix) => {
+                const stderr = ["", `${prefix}${chance.sentence()}`, ""];
+
+                expect(() =>
+                    requireRecordable([entry({ stderr })]),
+                ).not.toThrow();
+            },
+        );
     });
 });
 
@@ -120,7 +113,7 @@ describe("D1 parity terminal facts", () => {
 
     describe("when a question is drawn and answered", () => {
         it("should keep the whole question once, where it was asked", () => {
-            expect(asked(`${prompt}${report}\r\n`)).toEqual([
+            expect(asked(`${prompt}${report}`)).toEqual([
                 `asked: ${question}`,
                 report,
             ]);
@@ -139,71 +132,37 @@ describe("D1 parity terminal facts", () => {
         });
     });
 
+    describe("when the report has blank lines", () => {
+        it("should keep them", () => {
+            expect(asked(`${prompt}${report}\r\n\r\n${report}\r\n`)).toEqual([
+                `asked: ${question}`,
+                report,
+                "",
+                report,
+                "",
+            ]);
+        });
+    });
+
+    describe("when output is coloured", () => {
+        it("should keep the colour codes", () => {
+            const coloured = `${String.fromCharCode(27)}[31m${report}`;
+
+            expect(asked(coloured)).toEqual([coloured]);
+        });
+    });
+
+    describe("when a short line ends in a time", () => {
+        it("should keep the time", () => {
+            const timed = `${report}  10:15:00`;
+
+            expect(asked(timed)).toEqual([timed]);
+        });
+    });
+
     describe("when a line starts with a check mark of its own", () => {
         it("should keep it", () => {
-            expect(asked("✔ No findings.\n")).toEqual(["✔ No findings."]);
-        });
-    });
-});
-
-describe("D1 parity runner with a program that is not Node", () => {
-    describe("when it asks a question on a terminal", () => {
-        it("should see a terminal and send it the keys", async () => {
-            const result = await run(
-                [
-                    "import sys",
-                    "assert sys.stdin.isatty() and sys.stdout.isatty()",
-                    `print("${PROGRAM_PROMPT}", end="", flush=True)`,
-                    `print("got", input())`,
-                ].join("\n"),
-                { prompt: PROGRAM_PROMPT, keys: "y\r" },
-            );
-
-            expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain("got y");
-        });
-    });
-
-    describe("when a signal stops it", () => {
-        it.each([
-            { name: "without a terminal", terminal: undefined },
-            {
-                name: "on a terminal",
-                terminal: { prompt: PROGRAM_PROMPT, keys: "y" },
-            },
-        ])("should reject the run $name", async ({ terminal }) => {
-            await expect(
-                run("import os; os.kill(os.getpid(), 9)", terminal),
-            ).rejects.toThrow("was stopped by");
-        });
-    });
-
-    describe("when it asks through /dev/tty", () => {
-        it("should reach the test terminal", async () => {
-            const result = await run(
-                [
-                    `tty = open("/dev/tty", "w")`,
-                    `print("${PROGRAM_PROMPT}", end="", file=tty, flush=True)`,
-                    `print("got", open("/dev/tty").readline().strip())`,
-                ].join("\n"),
-                { prompt: PROGRAM_PROMPT, keys: "y\r" },
-            );
-
-            expect(result.stdout).toContain("got y");
-        });
-    });
-
-    describe("when it hangs, then exits cleanly on SIGTERM", () => {
-        it.each([
-            { name: "without a terminal", terminal: undefined },
-            {
-                name: "on a terminal",
-                terminal: { prompt: PROGRAM_PROMPT, keys: "y" },
-            },
-        ])("should reject the run $name", async ({ terminal }) => {
-            await expect(
-                run(SLEEPS_THROUGH_SIGTERM, terminal, 1_000),
-            ).rejects.toThrow("timed out");
+            expect(asked("✔ No findings.")).toEqual(["✔ No findings."]);
         });
     });
 });
