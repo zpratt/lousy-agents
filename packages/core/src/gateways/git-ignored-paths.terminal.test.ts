@@ -15,7 +15,7 @@ describe("createGitIgnoredPathsLoader", () => {
             await execFileAsync("git", ["init", "-q", directory]);
             await writeFile(
                 join(directory, ".git", "config"),
-                '[core]\n\trepositoryformatversion = 0\n[extensions]\n\tobjectformat = "\u001b[31m"\n',
+                '[core]\n\trepositoryformatversion = 0\n[extensions]\n\tobjectformat = "\u202e"\n',
             );
             const warnings: string[] = [];
 
@@ -24,7 +24,7 @@ describe("createGitIgnoredPathsLoader", () => {
             })(directory);
             await rm(directory, { recursive: true, force: true });
 
-            expect(warnings).toEqual([expect.stringContaining("\\u001b")]);
+            expect(warnings).toEqual([expect.stringContaining("\\u202e")]);
         });
     });
 });
