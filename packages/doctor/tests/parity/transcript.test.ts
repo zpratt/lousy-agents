@@ -21,9 +21,21 @@ function entry(overrides: Partial<Entry> = {}): Entry {
     };
 }
 
-function asked(stdout: string) {
+const ESCAPE = String.fromCharCode(27);
+const LINE_LENGTH = 998;
+
+function logLine(message: string, time: string, length = LINE_LENGTH) {
+    return `${message.padEnd(length - time.length)}${time}`;
+}
+
+function transcribed(stdout: string, terminal = true) {
     return toEntry(
-        { args: [], terminal: { prompt: "Is this intentional?", keys: "y" } },
+        {
+            args: [],
+            ...(terminal
+                ? { terminal: { prompt: "Is this intentional?", keys: "y" } }
+                : {}),
+        },
         { exitCode: 0, stdout, stderr: "" },
         chance.guid(),
     ).stdout;
@@ -106,63 +118,125 @@ describe("D1 parity recording to a file", () => {
     });
 });
 
-describe("D1 parity terminal facts", () => {
+describe("D1 parity terminal output", () => {
+    const report = `ℹ ${chance.sentence()}`;
     const question = `${chance.sentence()} Is this intentional?`;
-    const report = chance.sentence();
-    const prompt = `❯ ${question}\r\n○ Yes / ● No\r\n✔ ${question}\r\n`;
+    const highlighted = "○ Yes / ● No";
+    const shown = `${ESCAPE}[?25h`;
 
-    describe("when a question is drawn and answered", () => {
-        it("should keep the whole question once, where it was asked", () => {
-            expect(asked(`${prompt}${report}`)).toEqual([
-                `asked: ${question}`,
-                report,
+    function screen(
+        overrides: {
+            line?: string;
+            options?: string;
+            cursor?: string;
+            after?: string;
+        } = {},
+    ) {
+        const {
+            line = logLine(report, "9:59:59 AM"),
+            options = `${highlighted}\r\n`,
+            cursor = shown,
+            after = "",
+        } = overrides;
+        return `❯ ${question}\r\n${options}${cursor}${line}\r\n${after}`;
+    }
+
+    describe.each([
+        { change: "an erase sequence", output: { after: `${ESCAPE}[2K` } },
+        { change: "a cursor-up sequence", output: { after: `${ESCAPE}[1A` } },
+        { change: "no cursor-show", output: { cursor: "" } },
+        {
+            change: "the highlight on the other option",
+            output: { options: "● Yes / ○ No\r\n" },
+        },
+        { change: "no option line", output: { options: "" } },
+        { change: "no clock", output: { line: report } },
+        {
+            change: "a shifted clock",
+            output: { line: logLine(report, "9:59:59 AM", LINE_LENGTH - 1) },
+        },
+        {
+            change: "a carriage return in a report line",
+            output: { line: logLine(`\r${report}`, "9:59:59 AM") },
+        },
+        { change: "an extra blank line", output: { after: "\r\n" } },
+    ])("when it has $change", ({ output }) => {
+        it("should differ", () => {
+            expect(transcribed(screen(output))).not.toEqual(
+                transcribed(screen()),
+            );
+        });
+    });
+
+    describe("when only the clock has moved on", () => {
+        it("should match", () => {
+            const later = screen({ line: logLine(report, "10:00:00 AM") });
+
+            expect(transcribed(later)).toEqual(transcribed(screen()));
+        });
+    });
+
+    describe("when a log line is padded to the terminal width", () => {
+        it("should keep its length in place of the clock", () => {
+            const line = logLine(report, "9:59:59 AM");
+
+            expect(transcribed(`${line}\r`)).toEqual([
+                `${report}<clock ${LINE_LENGTH}>\r`,
             ]);
         });
     });
 
-    describe("when the question changes or moves", () => {
-        it.each([
-            {
-                change: "other words",
-                output: `❯ ${chance.sentence()} Is this intentional?\n${report}\n`,
-            },
-            { change: "the report first", output: `${report}\n${prompt}` },
-        ])("should differ for $change", ({ output }) => {
-            expect(asked(output)).not.toEqual(asked(`${prompt}${report}\n`));
-        });
-    });
-
-    describe("when the report has blank lines", () => {
-        it("should keep them", () => {
-            expect(asked(`${prompt}${report}\r\n\r\n${report}\r\n`)).toEqual([
-                `asked: ${question}`,
-                report,
-                "",
-                report,
-                "",
-            ]);
-        });
-    });
-
-    describe("when output is coloured", () => {
-        it("should keep the colour codes", () => {
-            const coloured = `${String.fromCharCode(27)}[31m${report}`;
-
-            expect(asked(coloured)).toEqual([coloured]);
-        });
-    });
-
-    describe("when a short line ends in a time", () => {
+    describe.each([
+        { edge: "989 characters", line: logLine(report, "9:59:59 AM", 989) },
+        {
+            edge: "989 characters and a carriage return",
+            line: `${logLine(report, "9:59:59 AM", 989)}\r`,
+        },
+        {
+            edge: "one space before its time",
+            line: `${report.padEnd(LINE_LENGTH - 11, "x")} 9:59:59 AM`,
+        },
+    ])("when a line has $edge", ({ line }) => {
         it("should keep the time", () => {
-            const timed = `${report}  10:15:00`;
-
-            expect(asked(timed)).toEqual([timed]);
+            expect(transcribed(line)).toEqual([line]);
         });
     });
 
-    describe("when a line starts with a check mark of its own", () => {
+    describe.each([
+        { edge: "is 990 characters", time: "9:59:59 AM", length: 990 },
+        { edge: "has a 24-hour time", time: "21:59:59", length: LINE_LENGTH },
+    ])("when a padded line $edge", ({ time, length }) => {
+        it("should mask the time", () => {
+            expect(transcribed(logLine(report, time, length))).toEqual([
+                `${report}<clock ${length}>`,
+            ]);
+        });
+    });
+
+    describe("when a line was too long to pad", () => {
+        it("should mask the leading time", () => {
+            const message = chance.string({ length: 1000, alpha: true });
+
+            expect(transcribed(`[9:59:59 AM] ${message}`)).toEqual([
+                `[<clock>] ${message}`,
+            ]);
+        });
+    });
+
+    describe.each([
+        { place: "end", line: `${report}  10:15:00` },
+        { place: "start", line: `[10:15:00] ${report}` },
+    ])("when a short line has a time at the $place", ({ line }) => {
         it("should keep it", () => {
-            expect(asked("✔ No findings.")).toEqual(["✔ No findings."]);
+            expect(transcribed(line)).toEqual([line]);
+        });
+    });
+
+    describe("when the run has no terminal", () => {
+        it("should keep a padded clock", () => {
+            const line = logLine(report, "9:59:59 AM");
+
+            expect(transcribed(line, false)).toEqual([line]);
         });
     });
 });

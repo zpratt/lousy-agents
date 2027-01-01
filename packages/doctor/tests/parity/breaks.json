@@ -1,0 +1,428 @@
+[
+    {
+        "name": "summary stderr warnings dropped",
+        "file": "packages/doctor/src/formatters/present-run.ts",
+        "find": "renderHumanSummary(summary, output.logger);\n            warnAboutFindings(output.logger, run.scanWarnings);",
+        "replace": "renderHumanSummary(summary, output.logger);"
+    },
+    {
+        "name": "imports inside code no longer skipped",
+        "file": "packages/core/src/lib/import-tokens.ts",
+        "find": "if (isInsideCode(start) || isQuoted(target)) {",
+        "replace": "if (isQuoted(target)) {"
+    },
+    {
+        "name": "links inside code no longer skipped",
+        "file": "packages/doctor/src/lib/edge-parser.ts",
+        "find": "if (isInsideCode(open)) {",
+        "replace": "if (isInsideCode(-1)) {"
+    },
+    {
+        "name": "quoted imports counted",
+        "file": "packages/core/src/lib/import-tokens.ts",
+        "find": "if (isInsideCode(start) || isQuoted(target)) {",
+        "replace": "if (isInsideCode(start)) {"
+    },
+    {
+        "name": "human sort ignores category",
+        "file": "packages/doctor/src/formatters/human-renderer.ts",
+        "find": "return (\n            CATEGORY_ORDER.indexOf(a.category) -",
+        "replace": "return 0 * (\n            CATEGORY_ORDER.indexOf(a.category) -"
+    },
+    {
+        "name": "walk depth 10 -> 11",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "DEFAULT_MAX_WALK_DEPTH = 10;",
+        "replace": "DEFAULT_MAX_WALK_DEPTH = 11;"
+    },
+    {
+        "name": "directory limit 10000 -> 10001",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "DEFAULT_MAX_WALK_DIRECTORIES = 10_000;",
+        "replace": "DEFAULT_MAX_WALK_DIRECTORIES = 10_001;"
+    },
+    {
+        "name": "MCP size limit +1 MiB",
+        "file": "packages/doctor/src/gateways/mcp-config.ts",
+        "find": "MAX_MCP_CONFIG_BYTES = 1_048_576;",
+        "replace": "MAX_MCP_CONFIG_BYTES = 2_097_152;"
+    },
+    {
+        "name": "intent size limit raised",
+        "file": "packages/doctor/src/gateways/intent-artifact.ts",
+        "find": "MAX_INTENT_BYTES = 65_536;",
+        "replace": "MAX_INTENT_BYTES = 6_553_600;"
+    },
+    {
+        "name": "intent schema issue cap 20 -> 1",
+        "file": "packages/doctor/src/gateways/intent-artifact.ts",
+        "find": "MAX_SCHEMA_ISSUES = 20;",
+        "replace": "MAX_SCHEMA_ISSUES = 1;"
+    },
+    {
+        "name": "gitignored MCP configs still read",
+        "file": "packages/doctor/src/gateways/scanner.ts",
+        "find": "isGitIgnoredPath(ignoredPaths, relativePath),",
+        "replace": "false && isGitIgnoredPath(ignoredPaths, relativePath),"
+    },
+    {
+        "name": "build output dirs no longer skipped",
+        "file": "packages/doctor/src/gateways/scanner.ts",
+        "find": "    ...BUILD_OUTPUT_DIRECTORY_NAMES,\n];",
+        "replace": "];"
+    },
+    {
+        "name": "fixture dirs no longer skipped",
+        "file": "packages/doctor/src/gateways/scanner.ts",
+        "find": "isFixtureDirectory(relativePath, basename(absRoot)),",
+        "replace": "false && isFixtureDirectory(relativePath, basename(absRoot)),"
+    },
+    {
+        "name": "gitignored files no longer skipped at all",
+        "file": "packages/core/src/gateways/git-ignored-paths.ts",
+        "find": "\"--ignored\",\n    \"--exclude-standard\",",
+        "replace": "\"--ignored\",\n    \"--exclude=zz-nothing\","
+    },
+    {
+        "name": "global excludes not honoured",
+        "file": "packages/core/src/gateways/git-ignored-paths.ts",
+        "find": "\"core.fsmonitor=false\",",
+        "replace": "\"core.fsmonitor=false\",\n    \"-c\",\n    \"core.excludesFile=/dev/null\","
+    },
+    {
+        "name": "deep agent files dropped",
+        "file": "packages/doctor/src/gateways/scanner.ts",
+        "find": "const deepConstructFiles = [...agentWalk.files, ...subagentWalk.files];",
+        "replace": "const deepConstructFiles: typeof agentWalk.files = [];"
+    },
+    {
+        "name": "outside-root links not reported for catalog walks",
+        "file": "packages/doctor/src/gateways/scanner.ts",
+        "find": "    for (const walk of constructWalks) {\n        appendSkippedLinks(skippedOutsideRoot, walk.skippedOutsideRoot);\n    }",
+        "replace": ""
+    },
+    {
+        "name": "links to FILES outside the root not reported",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "            if (\n                this.wouldHaveCollected(",
+        "replace": "            if (\n                entry.kind !== \"file\" && this.wouldHaveCollected("
+    },
+    {
+        "name": "tracked ignored files also skipped",
+        "file": "packages/core/src/gateways/git-ignored-paths.ts",
+        "find": "\"--others\",",
+        "replace": "\"--cached\",\n    \"--others\","
+    },
+    {
+        "name": "subagent records dropped",
+        "file": "packages/doctor/src/gateways/scanner.ts",
+        "find": "const deepConstructFiles = [...agentWalk.files, ...subagentWalk.files];",
+        "replace": "walked.files.splice(0, walked.files.length, ...walked.files.filter((f) => !f.relativePath.includes(\"agents/\")));\n    const deepConstructFiles = [...agentWalk.files, ...subagentWalk.files];"
+    },
+    {
+        "name": "symlinked MCP config reported as merely unreadable",
+        "file": "packages/doctor/src/gateways/mcp-config.ts",
+        "find": "return \"symlink\";",
+        "replace": "return \"unreadable\";"
+    },
+    {
+        "name": "rejected MCP config echoes its content",
+        "file": "packages/doctor/src/gateways/mcp-config.ts",
+        "find": "return defect(source, \"invalid-schema\");",
+        "replace": "return defect({ ...source, relPath: source.relPath + content }, \"invalid-schema\");"
+    },
+    {
+        "name": "git asked below the repository top",
+        "file": "packages/core/src/gateways/git-ignored-paths.ts",
+        "find": "if (!(await isRepositoryRoot(directory))) {",
+        "replace": "if (!directory) {"
+    },
+    {
+        "name": "git failure goes silent",
+        "file": "packages/core/src/gateways/git-ignored-paths.ts",
+        "find": "onUnavailable(result.reason);",
+        "replace": "void onUnavailable;"
+    },
+    {
+        "name": "unreadable MCP config treated as missing",
+        "file": "packages/doctor/src/gateways/mcp-config.ts",
+        "find": "return \"unreadable\";\n}",
+        "replace": "return undefined;\n}"
+    },
+    {
+        "name": "unreadable intent drops the error code",
+        "file": "packages/doctor/src/gateways/intent-artifact.ts",
+        "find": "`The file could not be read (${errnoCode}).`",
+        "replace": "\"The file could not be read.\""
+    },
+    {
+        "name": "entry limit raised",
+        "file": "packages/core/src/gateways/repository-walk.ts",
+        "find": "DEFAULT_MAX_WALK_ENTRIES = 200_000",
+        "replace": "DEFAULT_MAX_WALK_ENTRIES = 500_000"
+    },
+    {
+        "name": "omitted intent issue count hidden",
+        "file": "packages/doctor/src/gateways/intent-artifact.ts",
+        "find": "omittedIssueCount > 0",
+        "replace": "omittedIssueCount > 100"
+    },
+    {
+        "name": "parser message echoed for a broken MCP config",
+        "file": "packages/doctor/src/gateways/mcp-config.ts",
+        "find": "raw = JSON.parse(content);\n    } catch {\n        return defect(source, \"invalid-json\");",
+        "replace": "raw = JSON.parse(content);\n    } catch (e) {\n        return defect({ ...source, relPath: `${source.relPath} ${(e as Error).message}` }, \"invalid-json\");"
+    },
+    {
+        "name": "finding id missing-copilot-instructions",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"missing-copilot-instructions\",",
+        "replace": "id: \"missing-copilot-instructions-mutated\","
+    },
+    {
+        "name": "finding id missing-intent-artifact",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"missing-intent-artifact\",",
+        "replace": "id: \"missing-intent-artifact-mutated\","
+    },
+    {
+        "name": "finding id invalid-intent-artifact",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"invalid-intent-artifact\",",
+        "replace": "id: \"invalid-intent-artifact-mutated\","
+    },
+    {
+        "name": "finding id malformed-claude-import",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"malformed-claude-import\",",
+        "replace": "id: \"malformed-claude-import-mutated\","
+    },
+    {
+        "name": "finding id unread-claude-import",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"unread-claude-import\",",
+        "replace": "id: \"unread-claude-import-mutated\","
+    },
+    {
+        "name": "finding id external-claude-import",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"external-claude-import\",",
+        "replace": "id: \"external-claude-import-mutated\","
+    },
+    {
+        "name": "finding id cross-harness-drift",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"cross-harness-drift\",",
+        "replace": "id: \"cross-harness-drift-mutated\","
+    },
+    {
+        "name": "finding id wrong-direction-copilot-imports-claude",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"wrong-direction-copilot-imports-claude\",",
+        "replace": "id: \"wrong-direction-copilot-imports-claude-mutated\","
+    },
+    {
+        "name": "finding id wrong-direction-copilot-links-claude",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"wrong-direction-copilot-links-claude\",",
+        "replace": "id: \"wrong-direction-copilot-links-claude-mutated\","
+    },
+    {
+        "name": "finding id missing-claude-md",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"missing-claude-md\",",
+        "replace": "id: \"missing-claude-md-mutated\","
+    },
+    {
+        "name": "finding id missing-agents-md",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"missing-agents-md\",",
+        "replace": "id: \"missing-agents-md-mutated\","
+    },
+    {
+        "name": "finding id missing-hermes-config",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"missing-hermes-config\",",
+        "replace": "id: \"missing-hermes-config-mutated\","
+    },
+    {
+        "name": "finding id missing-crush-config",
+        "file": "packages/doctor/src/use-cases/criteria.ts",
+        "find": "id: \"missing-crush-config\",",
+        "replace": "id: \"missing-crush-config-mutated\","
+    },
+    {
+        "name": "finding id discovery-limit-reached",
+        "file": "packages/doctor/src/use-cases/discovery-limit-finding.ts",
+        "find": "\"discovery-limit-reached\"",
+        "replace": "\"discovery-limit-reached-mutated\""
+    },
+    {
+        "name": "finding id discovery-symlink-skipped",
+        "file": "packages/doctor/src/use-cases/scan-notice-findings.ts",
+        "find": "\"discovery-symlink-skipped\"",
+        "replace": "\"discovery-symlink-skipped-mutated\""
+    },
+    {
+        "name": "finding id import-limit-reached",
+        "file": "packages/doctor/src/use-cases/scan-notice-findings.ts",
+        "find": "\"import-limit-reached\"",
+        "replace": "\"import-limit-reached-mutated\""
+    },
+    {
+        "name": "finding id instruction-file-unread",
+        "file": "packages/doctor/src/use-cases/scan-notice-findings.ts",
+        "find": "\"instruction-file-unread\"",
+        "replace": "\"instruction-file-unread-mutated\""
+    },
+    {
+        "name": "finding id malformed-mcp-config",
+        "file": "packages/doctor/src/use-cases/mcp-config-finding.ts",
+        "find": "\"malformed-mcp-config\"",
+        "replace": "\"malformed-mcp-config-mutated\""
+    },
+    {
+        "name": "glob binding reported as soft reference",
+        "file": "packages/doctor/src/lib/edge-parser.ts",
+        "find": "({ type: \"glob-binding\", rawTarget: glob })",
+        "replace": "({ type: \"soft-reference\", rawTarget: glob })"
+    },
+    {
+        "name": "frontmatter reference reported as hard import",
+        "file": "packages/doctor/src/lib/edge-parser.ts",
+        "find": "({ type: \"soft-reference\", rawTarget: ref })",
+        "replace": "({ type: \"hard-import\", rawTarget: ref })"
+    },
+    {
+        "name": "Markdown link reported as hard import",
+        "file": "packages/doctor/src/lib/edge-parser.ts",
+        "find": "({ type: \"soft-reference\", rawTarget: href })",
+        "replace": "({ type: \"hard-import\", rawTarget: href })"
+    },
+    {
+        "name": "hard import reported as soft reference",
+        "file": "packages/doctor/src/lib/edge-parser.ts",
+        "find": "type: \"hard-import\",\n            rawTarget",
+        "replace": "type: \"soft-reference\",\n            rawTarget"
+    },
+    {
+        "name": "inventory id changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "id: record.id,\n",
+        "replace": "id: `${record.id}x`,\n"
+    },
+    {
+        "name": "inventory path changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "path: record.path,\n",
+        "replace": "path: `${record.path}x`,\n"
+    },
+    {
+        "name": "inventory harness changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "harness: record.harness,\n",
+        "replace": "harness: \"shared\",\n"
+    },
+    {
+        "name": "inventory constructType changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "constructType: record.constructType,\n",
+        "replace": "constructType: \"hook\",\n"
+    },
+    {
+        "name": "inventory loadMechanism changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "loadMechanism: record.loadMechanism,\n",
+        "replace": "loadMechanism: \"referenced\",\n"
+    },
+    {
+        "name": "inventory server name changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "{ serverName: record.serverName }",
+        "replace": "{ serverName: `${record.serverName}x` }"
+    },
+    {
+        "name": "inventory transport changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "{ transport: record.transport }",
+        "replace": "{ transport: \"mutated\" }"
+    },
+    {
+        "name": "edge crossHarness inverted",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "crossHarness: isCrossHarnessTarget(",
+        "replace": "crossHarness: !isCrossHarnessTarget("
+    },
+    {
+        "name": "edge reason changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "? { reason: edge.reason }",
+        "replace": "? { reason: \"unreadable\" as const }"
+    },
+    {
+        "name": "edge malformed inverted",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "malformed: edge.malformed,\n",
+        "replace": "malformed: !edge.malformed,\n"
+    },
+    {
+        "name": "edge to changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "to: target,\n",
+        "replace": "to: `${target}x`,\n"
+    },
+    {
+        "name": "edge from changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "from: edge.direction.from,\n",
+        "replace": "from: `${edge.direction.from}x`,\n"
+    },
+    {
+        "name": "blocking exit code changed",
+        "file": "packages/doctor/src/formatters/present-run.ts",
+        "find": "BLOCKING_FINDINGS_EXIT_CODE = 1",
+        "replace": "BLOCKING_FINDINGS_EXIT_CODE = 3"
+    },
+    {
+        "name": "prompt answer inverted",
+        "file": "packages/doctor/src/cli/intent-elicitor.ts",
+        "find": "if (answer) {",
+        "replace": "if (!answer) {"
+    },
+    {
+        "name": "git warning reworded",
+        "file": "packages/core/src/gateways/git-ignored-paths.ts",
+        "find": "Could not read Git's ignore rules",
+        "replace": "Could not load Git's ignore rules"
+    },
+    {
+        "name": "git ignore rules not applied",
+        "file": "packages/doctor/src/gateways/doctor-gateways.ts",
+        "find": "respectGitIgnore: options.respectGitIgnore,",
+        "replace": "respectGitIgnore: false,"
+    },
+    {
+        "name": "intent symlink reason reworded",
+        "file": "packages/doctor/src/gateways/intent-artifact.ts",
+        "find": "passes through a symbolic link",
+        "replace": "crosses a symbolic link"
+    },
+    {
+        "name": "terminal erases each finding after printing it",
+        "file": "packages/doctor/src/formatters/human-renderer.ts",
+        "find": "            `  ${severityTag}${classTag} ${finding.criterionId}: ${finding.description}${assumedTag}`,\n        );\n",
+        "replace": "            `  ${severityTag}${classTag} ${finding.criterionId}: ${finding.description}${assumedTag}`,\n        );\n        if (process.stdout.isTTY) {\n            process.stdout.write(\"\\u001b[1A\\u001b[2K\");\n        }\n"
+    },
+    {
+        "name": "terminal prompt highlights the other default",
+        "file": "packages/doctor/src/cli/intent-elicitor.ts",
+        "find": "type: \"confirm\", initial: false",
+        "replace": "type: \"confirm\", initial: true"
+    },
+    {
+        "name": "terminal prompt loses its No option",
+        "file": "node_modules/consola/dist/chunks/prompt.mjs",
+        "find": "s=t.inactive??\"No\"",
+        "replace": "s=t.inactive??\"\""
+    }
+]

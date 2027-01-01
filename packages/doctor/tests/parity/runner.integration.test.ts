@@ -136,7 +136,9 @@ describe("D1 parity runner when the test process is stopped", () => {
     describe.each(["SIGINT", "SIGTERM", "exit"] as const)(
         "when it ends on %s with a run still going",
         (stop) => {
-            it("should stop the engine", async () => {
+            it("should stop the engine and end as it was told", async ({
+                onTestFinished,
+            }) => {
                 const directory = await mkdtemp(join(tmpdir(), "parity-"));
                 const pidFile = join(directory, "pid");
                 const parent = spawn(
@@ -144,19 +146,33 @@ describe("D1 parity runner when the test process is stopped", () => {
                     ["--import", "tsx", interruptedRun, pidFile, stop],
                     { stdio: "ignore" },
                 );
-                const ended = new Promise((done) => parent.on("close", done));
-                const engine = Number(
+                const ended = new Promise((done) =>
+                    parent.on("close", (code, signal) =>
+                        done({ code, signal }),
+                    ),
+                );
+                let engine = 0;
+                onTestFinished(async () => {
+                    parent.kill("SIGKILL");
+                    if (engine > 0 && isRunning(engine)) {
+                        process.kill(engine, "SIGKILL");
+                    }
+                    await rm(directory, { recursive: true });
+                });
+                engine = Number(
                     await vi.waitFor(() => readFile(pidFile, "utf8"), options),
                 );
 
                 if (stop !== "exit") {
                     parent.kill(stop);
                 }
-                await ended;
-
+                expect(await ended).toEqual(
+                    stop === "exit"
+                        ? { code: 0, signal: null }
+                        : { code: null, signal: stop },
+                );
                 await vi.waitUntil(() => !isRunning(engine), options);
                 expect(isRunning(engine)).toBe(false);
-                await rm(directory, { recursive: true });
             }, 20_000);
         },
     );
