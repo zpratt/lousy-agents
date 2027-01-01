@@ -26,6 +26,8 @@ export type NoshowDiscovery =
           readonly brokenRules: ReadonlySet<string>;
           /** Every notice of the second run, which read the whole tree */
           readonly deepNotices: readonly Notice[];
+          /** Files an import names that claudeMdExcludes keeps from loading */
+          readonly excludedImports: readonly string[];
           readonly notices: readonly Exclude<
               NoticeDecision,
               { action: "ignore" }
@@ -118,6 +120,9 @@ export async function discoverWithNoshow(
             checked.report.findings.map((finding) => finding.rule_id),
         ),
         deepNotices: checked.report.notices,
+        excludedImports: (checked.report.facts.edges ?? [])
+            .filter((edge) => edge.status === "excluded")
+            .map((edge) => edge.to || edge.target.text),
         notices: [
             ...walkLimitAdvisories(
                 listed.report.notices,

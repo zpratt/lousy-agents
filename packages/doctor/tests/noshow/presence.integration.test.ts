@@ -205,7 +205,10 @@ describe.skipIf(!engineDirectory)(
     () => {
         it("#1795.1 (needs approval, not yet listed) should not report Copilot instructions as missing when only .vscode/mcp.json is there", async () => {
             const tree = {
-                files: { ".vscode/mcp.json": '{ "servers": { "a": { "command": "a" } } }\n' },
+                files: {
+                    ".vscode/mcp.json":
+                        '{ "servers": { "a": { "command": "a" } } }\n',
+                },
             };
 
             const before = await runDoctorOn(tree, undefined);

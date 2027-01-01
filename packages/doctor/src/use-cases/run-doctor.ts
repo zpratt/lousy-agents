@@ -22,6 +22,7 @@ import {
 } from "./mcp-config-finding.js";
 import type { PresenceVerdicts } from "./presence.js";
 import {
+    excludedFileFindings,
     type ImportLimitNotice,
     importLimitFindings,
     skippedSymlinkFindings,
@@ -55,6 +56,8 @@ export interface RepositoryScan {
     mcpConfigDefects?: readonly McpConfigDefectNotice[];
     /** Present when noshow judged the presence criteria */
     presence?: PresenceVerdicts;
+    /** Files claudeMdExcludes keeps Claude Code from loading */
+    excludedFiles?: readonly string[];
 }
 
 export interface DoctorRunPorts {
@@ -183,6 +186,7 @@ export async function runDoctor(
             ),
             ...skippedSymlinkFindings(scan.skippedOutsideRoot ?? []),
             ...importLimitFindings(scan.importLimit),
+            ...excludedFileFindings(scan.excludedFiles ?? []),
             ...unreadFileFindings(scan.unreadFiles ?? []),
         ],
     };

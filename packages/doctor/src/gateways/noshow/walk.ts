@@ -138,6 +138,14 @@ export async function walkWithNoshow(
             notices: discovery.deepNotices,
         }),
         directoryLimitReached: false,
+        excludedFiles: [
+            ...new Set([
+                ...discovery.deepNotices
+                    .filter((notice) => notice.code === "excluded-agent-file")
+                    .map((notice) => notice.path),
+                ...discovery.excludedImports,
+            ]),
+        ],
         entryLimitReached: false,
         skippedOutsideRoot: composeSkippedLinks(
             links.filter((link): link is SkippedLink => "kind" in link),
