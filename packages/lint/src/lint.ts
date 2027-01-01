@@ -26,6 +26,7 @@ import { createFeedbackLoopCommandsGateway } from "@lousy-agents/core/gateways/s
 import { createSkillLintGateway } from "@lousy-agents/core/gateways/skill-lint-gateway.js";
 import { createSubagentLintGateway } from "@lousy-agents/core/gateways/subagent-lint-gateway.js";
 import { loadLintConfig } from "@lousy-agents/core/lib/lint-config.js";
+import { ExecutableConfigError } from "@lousy-agents/core/lib/load-data-config.js";
 import { AnalyzeInstructionQualityUseCase } from "@lousy-agents/core/use-cases/analyze-instruction-quality.js";
 import { applySeverityFilter } from "@lousy-agents/core/use-cases/apply-severity-filter.js";
 import { LintAgentFrontmatterUseCase } from "@lousy-agents/core/use-cases/lint-agent-frontmatter.js";
@@ -365,6 +366,9 @@ export async function runLint(options: LintOptions): Promise<LintResult> {
             throw new LintValidationError(
                 `Invalid lint configuration: ${error.issues.map((e) => e.message).join("; ")}`,
             );
+        }
+        if (error instanceof ExecutableConfigError) {
+            throw new LintValidationError(error.message);
         }
         throw error;
     }

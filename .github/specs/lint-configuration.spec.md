@@ -26,7 +26,7 @@ so that I can **control which rules cause lint failures, which produce warnings,
 
 #### Acceptance Criteria
 
-- When the user creates a `lousy-agents.config.ts` (or any c12-supported config file) with rule overrides, the lint command shall use those severity levels instead of defaults
+- When the user creates a `lousy-agents.config.json` (or another supported data config file) with rule overrides, the lint command shall use those severity levels instead of defaults
 - When a rule is set to `"off"`, the lint command shall skip the check and produce no diagnostic for that rule
 - When a rule is set to `"warn"`, the lint command shall emit a warning diagnostic but shall not cause a non-zero exit code
 - When a rule is set to `"error"`, the lint command shall emit an error diagnostic and cause a non-zero exit code
@@ -36,9 +36,10 @@ so that I can **control which rules cause lint failures, which produce warnings,
 
 #### Notes
 
-- c12 supports multiple config file formats: `.lousy-agentsrc.json`, `lousy-agents.config.ts`, `lousy-agents.config.mjs`, etc.
+- Supported config files are data only: `lousy-agents.config.{json,jsonc,json5,yaml,yml,toml}` (also under `.config/`) and `.lousy-agentsrc` (key=value)
 - The existing c12 config name `"lousy-agents"` is already used by the init command; lint config should be a nested key within the same config namespace
-- Configuration files (`.ts`, `.mjs`) execute code at load time. Documentation shall warn users that config files must be treated as executable code and reviewed with the same rigor as source code. The lint command shall only load configuration from the target directory being linted, never from user-supplied remote paths
+- The project being linted may be untrusted. The lint command shall not run code from it or fetch anything on its behalf while loading configuration: `extends` is not resolved, and no transpile cache is read
+- If the project has a JavaScript or TypeScript config file, then the lint command shall not run it, shall fail, and shall name the file and the supported formats
 
 ---
 
@@ -126,12 +127,13 @@ so that I can **start using lint immediately without creating a config file**.
 
 New configuration schema (loaded via c12):
 
-```typescript
-// lousy-agents.config.ts example
-export default {
-  lint: {
-    rules: {
-      agents: {
+`lousy-agents.config.json` example:
+
+```json
+{
+  "lint": {
+    "rules": {
+      "agents": {
         "agent/missing-frontmatter": "error",
         "agent/invalid-frontmatter": "error",
         "agent/missing-name": "error",
@@ -139,15 +141,15 @@ export default {
         "agent/name-mismatch": "error",
         "agent/missing-description": "error",
         "agent/invalid-description": "error",
-        "agent/invalid-field": "warn",
+        "agent/invalid-field": "warn"
       },
-      instructions: {
+      "instructions": {
         "instruction/parse-error": "warn",
         "instruction/command-not-in-code-block": "warn",
         "instruction/command-outside-section": "off",
-        "instruction/missing-error-handling": "warn",
+        "instruction/missing-error-handling": "warn"
       },
-      skills: {
+      "skills": {
         "skill/invalid-frontmatter": "error",
         "skill/missing-frontmatter": "error",
         "skill/missing-name": "error",
@@ -155,11 +157,11 @@ export default {
         "skill/name-mismatch": "error",
         "skill/missing-description": "error",
         "skill/invalid-description": "error",
-        "skill/missing-allowed-tools": "warn",
-      },
-    },
-  },
-};
+        "skill/missing-allowed-tools": "warn"
+      }
+    }
+  }
+}
 ```
 
 New entity types:
@@ -208,7 +210,7 @@ flowchart TB
         FILTER["Severity Filter"]
     end
     subgraph External["External"]
-        FILE["lousy-agents.config.ts"]
+        FILE["lousy-agents.config.json"]
     end
 
     FILE -->|"user overrides"| C12
@@ -436,12 +438,12 @@ sequenceDiagram
 - Documentation shall describe the configuration file format with examples
 - Documentation shall list all available rule IDs organized by target
 - Documentation shall explain the three severity levels: `"error"`, `"warn"`, `"off"`
-- Documentation shall include an example `lousy-agents.config.ts` showing rule overrides
+- Documentation shall include an example `lousy-agents.config.json` showing rule overrides
 
 **Verification**:
 - [x] Documentation is accurate and matches implementation
 - [x] All rule IDs in documentation match the rule registry
-- [x] Example config is valid TypeScript
+- [x] Example config is valid JSON
 
 **Done when**:
 - [x] Documentation is complete and accurate

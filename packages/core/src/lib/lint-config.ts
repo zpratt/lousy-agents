@@ -3,7 +3,6 @@
  * Loads lint rule severity overrides from c12 config and merges with defaults.
  */
 
-import { loadConfig } from "c12";
 import { z } from "zod";
 import {
     DEFAULT_LINT_RULES,
@@ -11,6 +10,7 @@ import {
     type RuleConfigMap,
     type RuleSeverityConfig,
 } from "../entities/lint-rules.js";
+import { loadDataConfig } from "./load-data-config.js";
 import { withSafeConsoleWarnings } from "./safe-console-warnings.js";
 
 /** Zod schema for a rule config map: rule IDs validated with regex to prevent prototype pollution */
@@ -64,7 +64,7 @@ function mergeTargetRules(
 }
 
 /**
- * Loads lint configuration from the target directory using c12.
+ * Loads lint configuration from the data files in the target directory.
  * Merges user overrides with default rule severities.
  * Throws on config load failures (syntax errors, permission denied, validation errors).
  */
@@ -72,7 +72,7 @@ export async function loadLintConfig(
     targetDir: string,
 ): Promise<LintRulesConfig> {
     const { config } = await withSafeConsoleWarnings(() =>
-        loadConfig({
+        loadDataConfig({
             name: "lousy-agents",
             cwd: targetDir,
         }),
