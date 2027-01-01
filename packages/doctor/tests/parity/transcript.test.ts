@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Chance from "chance";
 import { describe, expect, it } from "vitest";
-import { runCommand } from "./__tests__/engine.js";
+import { runProgram } from "./__tests__/engine.js";
 import { record } from "./__tests__/record.js";
 import {
     type Entry,
@@ -29,8 +29,9 @@ function run(
     terminal?: { prompt: string; keys: string },
     timeoutMs?: number,
 ) {
-    return runCommand(
-        ["sh", "-c", script],
+    return runProgram(
+        "shell",
+        ["-c", script],
         {
             args: [],
             cwd: process.cwd(),

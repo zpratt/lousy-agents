@@ -34,28 +34,36 @@ export interface DoctorEngine {
     run(input: EngineRun): Promise<EngineResult>;
 }
 
-export function runCommand(
-    command: readonly string[],
+export type Program = "node" | "shell";
+
+export function runProgram(
+    program: Program,
+    args: readonly string[],
     input: EngineRun,
     timeoutMs: number = RUN_TIMEOUT_MS,
 ): Promise<EngineResult> {
     const { terminal } = input;
-    const [file = "", ...args] =
-        terminal === undefined
-            ? command
-            : [
-                  "python3",
-                  "-I",
-                  terminalRunner,
-                  terminal.prompt,
-                  terminal.keys,
-                  ...command,
-              ];
-    const child = spawn(file, args, {
+    const executable = program === "node" ? process.execPath : "/bin/sh";
+    const options = {
         cwd: input.cwd,
         env: { ...input.baseEnvironment, ...input.environment },
         detached: true,
-    });
+    };
+    const child =
+        terminal === undefined
+            ? spawn(executable, args, options)
+            : spawn(
+                  "python3",
+                  [
+                      "-I",
+                      terminalRunner,
+                      terminal.prompt,
+                      terminal.keys,
+                      executable,
+                      ...args,
+                  ],
+                  options,
+              );
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8");
@@ -81,7 +89,7 @@ export function runCommand(
             if (timedOut || exitCode === null) {
                 reject(
                     new Error(
-                        `${command.join(" ")} ${timedOut ? "timed out" : `was stopped by ${signal}`}\nstdout: ${stdout}\nstderr: ${stderr}`,
+                        `${[program, ...args].join(" ")} ${timedOut ? "timed out" : `was stopped by ${signal}`}\nstdout: ${stdout}\nstderr: ${stderr}`,
                     ),
                 );
                 return;
@@ -94,5 +102,5 @@ export function runCommand(
 export const currentEngine: DoctorEngine = {
     name: "typescript",
     run: (input) =>
-        runCommand([process.execPath, cliBin, "doctor", ...input.args], input),
+        runProgram("node", [cliBin, "doctor", ...input.args], input),
 };
