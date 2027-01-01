@@ -15,6 +15,7 @@ import {
     type ResolvedConfig,
     type UserInputConfig,
 } from "c12";
+import { consola } from "consola";
 import { escapeControlCharacters } from "../entities/terminal-escape.js";
 
 export class ExecutableConfigError extends Error {
@@ -38,16 +39,22 @@ const jsonOnlyImporter = {
     import: importJsonOnly,
 } as unknown as NonNullable<LoadConfigOptions["jiti"]>;
 
-export function loadDataConfig<T extends UserInputConfig>(
+export async function loadDataConfig<T extends UserInputConfig>(
     options: Pick<
         LoadConfigOptions<T>,
         "name" | "cwd" | "defaults" | "packageJson"
     >,
 ): Promise<ResolvedConfig<T>> {
-    return loadConfig<T>({
+    const resolved = await loadConfig<T>({
         ...options,
         extend: false,
         giget: false,
         jiti: jsonOnlyImporter,
     });
+    if (resolved.config && Object.hasOwn(resolved.config, "extends")) {
+        consola.warn(
+            'The "extends" key in the project config is ignored: configuration is never fetched or read from another location.',
+        );
+    }
+    return resolved;
 }

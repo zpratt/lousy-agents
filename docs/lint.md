@@ -140,7 +140,7 @@ Keep one configuration file. `.lousy-agentsrc.json` and `.lousy-agentsrc.yaml` a
 
 JavaScript and TypeScript config files (`.js`, `.ts`, `.mjs`, `.cjs`, `.mts`, `.cts`, or no extension) are refused, because loading one would run code from the project being linted. The command stops with an error that names the file. Move its settings into a data file, then delete it.
 
-The `extends` key is ignored: configuration is never fetched or read from another location.
+The `extends` key is ignored with a warning: configuration is never fetched or read from another location. Copy any shared rules into your own file.
 
 ## Usage
 
