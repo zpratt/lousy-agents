@@ -221,3 +221,25 @@ describe.skipIf(!engineDirectory)(
         });
     },
 );
+
+describe.skipIf(!engineDirectory)("#1795 a harness only noshow sees", () => {
+    it.each([
+        {
+            file: ".github/agents/readme.txt",
+            criterion: "missing-copilot-instructions",
+        },
+        { file: ".codex/x", criterion: "missing-agents-md" },
+    ])(
+        "#1795.1 (needs approval, not yet listed) should report $criterion when only $file is there",
+        async ({ file, criterion }) => {
+            const tree = { files: { [file]: "x\n" } };
+
+            const before = await runDoctorOn(tree, undefined);
+            const after = await runDoctorOn(tree, engine);
+
+            expect(before.exitCode).toBe(0);
+            expect(findings(after, criterion)).toHaveLength(1);
+            expect(after.exitCode).toBe(1);
+        },
+    );
+});

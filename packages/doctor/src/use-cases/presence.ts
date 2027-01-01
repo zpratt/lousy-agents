@@ -12,7 +12,7 @@ export type PresenceVerdict =
 export type PresenceVerdicts = ReadonlyMap<string, PresenceVerdict>;
 
 export const OWN_RULE_NOTE =
-    "noshow could not look at every place this file may be, so doctor's own rule decided this.";
+    "doctor could not look at every place this file may be, so doctor's own rule decided this.";
 
 /**
  * noshow's condition for a missing CLAUDE.md, which a `.claude/` folder no
@@ -21,6 +21,6 @@ export const OWN_RULE_NOTE =
 export const NOSHOW_DESCRIPTIONS: ReadonlyMap<string, string> = new Map([
     [
         "missing-claude-md",
-        "Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md.",
+        "Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores do not count.",
     ],
 ]);
