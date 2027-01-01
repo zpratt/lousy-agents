@@ -13,6 +13,7 @@ export interface DoctorProcess<Stream extends TextOutput = NodeJS.WriteStream> {
     stdin: { isTTY?: boolean };
     stdout: Stream;
     stderr: Stream;
+    env?: Readonly<Record<string, string | undefined>>;
 }
 
 export interface LoggerStreams<Stream extends TextOutput> {
@@ -41,6 +42,9 @@ export function createDoctorEnvironment<Stream extends TextOutput>(
     return {
         cwd: doctorProcess.cwd(),
         stdinIsTty: doctorProcess.stdin.isTTY === true,
+        // Not a user feature: it stands until doctor ships its own engine.
+        noshowEngine:
+            doctorProcess.env?.LOUSY_AGENTS_DOCTOR_NOSHOW_ENGINE || undefined,
         createLogger: (format: DoctorFormat) =>
             createStreamLogger(loggerStreamsFor(format, doctorProcess)),
         writeStdout: (text) => {

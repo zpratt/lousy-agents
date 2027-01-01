@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/useNamingConvention: noshow's wire names
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -36,10 +37,8 @@ async function stubEngine(name: string, body: string): Promise<string> {
 
 function answerWith(files: readonly string[], notices: unknown[] = []) {
     const answer = {
-        // biome-ignore lint/style/useNamingConvention: wire name
         schema_version: "1",
         report: {
-            // biome-ignore lint/style/useNamingConvention: wire name
             spec_version: "0.19.0",
             notices,
             findings: [],
@@ -115,7 +114,13 @@ async function runDoctorOn(
                 stdout += text;
             },
         });
-        return { exitCode, stdout, stderr };
+        const withoutBase = (text: string) =>
+            text.replaceAll(staged.base, "<tmp>");
+        return {
+            exitCode,
+            stdout: withoutBase(stdout),
+            stderr: withoutBase(stderr),
+        };
     } finally {
         vi.unstubAllEnvs();
         await staged.remove();

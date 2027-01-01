@@ -3,6 +3,7 @@ import type { ConsolaInstance } from "consola";
 import { warnAboutFindings } from "../formatters/human-renderer.js";
 import { presentDoctorRun } from "../formatters/present-run.js";
 import { createDoctorGateways } from "../gateways/doctor-gateways.js";
+import { NoshowScanError } from "../gateways/noshow/walk.js";
 import {
     type DoctorFormat,
     parseDoctorOptions,
@@ -21,6 +22,7 @@ import {
 } from "./intent-elicitor.js";
 
 const USAGE_ERROR_EXIT_CODE = 2;
+const UNFINISHED_SCAN_EXIT_CODE = 3;
 const USAGE_ERROR_LOG_FORMAT: DoctorFormat = "human";
 
 export interface DoctorCommandEnvironment {
@@ -29,6 +31,8 @@ export interface DoctorCommandEnvironment {
     createLogger(format: DoctorFormat): ConsolaInstance;
     writeStdout(text: string): void;
     confirm?(question: string): Promise<boolean>;
+    /** Absolute path of a noshow-scan program; unset, doctor walks the tree */
+    noshowEngine?: string | undefined;
 }
 
 async function runDoctorOrWarn(
@@ -53,6 +57,7 @@ async function runDoctorOrWarn(
  * Returns `0` when no critical or high defect is found, `1` when one is, and `2` when the
  * options are not an object or `summary` or `ci` is not a boolean. Only a programmatic caller
  * can reach `2`: the `doctor` command line goes through citty, which coerces boolean flags first.
+ * With `noshowEngine` set it returns `3`, with no report, when the scan cannot be finished.
  * An unsupported `format` is not an error; it logs a warning and renders human output.
  *
  * If a step after the scan throws, the scan warnings are logged first, so a scan that stopped at
@@ -73,10 +78,12 @@ export async function runDoctorCommand(
         logger.warn(warning);
     }
 
-    const run = await runDoctorOrWarn(
+    const pending = runDoctorOrWarn(
         { repoPath: resolve(environment.cwd), summaryOnly: options.summary },
         {
-            ...createDoctorGateways(logger),
+            ...createDoctorGateways(logger, {
+                noshowEngine: environment.noshowEngine,
+            }),
             ...(shouldElicitIntent(
                 options,
                 environment.stdinIsTty,
@@ -94,6 +101,16 @@ export async function runDoctorCommand(
         },
         logger,
     );
+    let run: DoctorRun;
+    try {
+        run = await pending;
+    } catch (error: unknown) {
+        if (error instanceof NoshowScanError) {
+            logger.error(error.message);
+            return UNFINISHED_SCAN_EXIT_CODE;
+        }
+        throw error;
+    }
 
     return presentDoctorRun(run, options.format, {
         logger,
