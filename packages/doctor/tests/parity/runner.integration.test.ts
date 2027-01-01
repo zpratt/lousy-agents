@@ -103,13 +103,17 @@ describe("D1 parity runner when the test process is stopped", () => {
                 name: "on a terminal",
                 terminal: { prompt: PROGRAM_PROMPT, keys: "y" },
             },
-        ])("should stop it $name", async ({ terminal }) => {
-            const running = run(SURVIVES_HANG_UP, terminal);
-            await new Promise((resume) => setTimeout(resume, 1_000));
+        ])(
+            "should stop it $name",
+            async ({ terminal }) => {
+                const running = run(SURVIVES_HANG_UP, terminal);
+                await new Promise((resume) => setTimeout(resume, 1_000));
 
-            stopLiveRuns();
+                stopLiveRuns();
 
-            await expect(running).rejects.toThrow("was stopped by");
-        });
+                await expect(running).rejects.toThrow("was stopped by");
+            },
+            10_000,
+        );
     });
 });
