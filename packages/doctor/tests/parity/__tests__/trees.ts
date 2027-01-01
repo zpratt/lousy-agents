@@ -414,15 +414,15 @@ const gapTrees: ParityTree[] = [
     gap("ignore rules", "ignore-negation-and-nesting", {
         files: {
             ".gitignore":
-                "*.local.md\nbuilt/\n!keep.local.md\nvendor/*\n!vendor/kept/\n",
-            "CLAUDE.md": "@drop.local.md\n@keep.local.md\n",
+                "AGENTS.md\n!kept/AGENTS.md\nbuilt/\nvendor/*\n!vendor/kept/\n",
+            "CLAUDE.md": CLAUDE,
             "sub/.gitignore": "AGENTS.md\n",
             "sub/AGENTS.md": MISSING_IMPORT,
             "built/CLAUDE.md": MISSING_IMPORT,
             "vendor/dropped/CLAUDE.md": MISSING_IMPORT,
             "vendor/kept/CLAUDE.md": MISSING_IMPORT,
-            "drop.local.md": MISSING_IMPORT,
-            "keep.local.md": MISSING_IMPORT,
+            "dropped/AGENTS.md": MISSING_IMPORT,
+            "kept/AGENTS.md": MISSING_IMPORT,
         },
         git: {},
     }),
@@ -473,7 +473,7 @@ const gapTrees: ParityTree[] = [
     gap("unread imports", "imports-in-html-and-comments", {
         files: {
             "CLAUDE.md":
-                "<div>\n@docs/in-block.md\n</div>\n\n<!-- @docs/in-comment.md -->\n\n<!--\n@docs/in-long-comment.md\n-->\n",
+                "<div>\n@docs/in-block.md\n</div>\n\n<!-- @./docs/in-comment.md -->\n\n<!--\n@docs/in-long-comment.md\n-->\n",
         },
     }),
     gap("unread imports", "imports-in-excluded-file", {
