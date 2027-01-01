@@ -81,6 +81,14 @@ function messagesOf(error: unknown): string[] {
         : [String(error ?? "")];
 }
 
+// The mark keeps a later line from being read as output of its own, such as a
+// workflow command, which the Actions runner accepts after leading spaces.
+const CONTINUATION = "\n  | ";
+
+function escapeLines(text: string): string {
+    return text.split(/\r?\n/).map(escapeControlCharacters).join(CONTINUATION);
+}
+
 /**
  * The error to hand to whatever prints an uncaught failure. It is the original
  * when its text is safe, and otherwise an escaped copy without its causes.
@@ -93,9 +101,9 @@ export function toTerminalSafeError(error: unknown): unknown {
         return error;
     }
     if (!(error instanceof Error)) {
-        return new Error(escapeControlCharacters(String(error)));
+        return new Error(escapeLines(String(error)));
     }
-    const safe = new Error(escapeControlCharacters(error.message));
+    const safe = new Error(escapeLines(error.message));
     const stack = error.stack ?? "";
     const messageAt = stack.indexOf(error.message);
     const frames =
