@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Chance from "chance";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_LINT_RULES } from "../entities/lint-rules.js";
 import {
     EXECUTABLE_CONFIG_FILES,
     executableConfig,
@@ -13,7 +12,8 @@ import {
     startTemplateServer,
     type TemplateServer,
     writeFileIn,
-} from "./__tests__/hostile-config-fixtures.js";
+} from "../../tests/hostile-config-fixtures.js";
+import { DEFAULT_LINT_RULES } from "../entities/lint-rules.js";
 import { loadCopilotSetupConfig } from "./copilot-setup-config.js";
 import { loadLintConfig } from "./lint-config.js";
 
