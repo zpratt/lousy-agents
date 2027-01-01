@@ -110,6 +110,12 @@ jobs:
       - name: Build project
         run: mise run build
 
+      - name: Build the noshow engine
+        # Only read access and no secret reaches this job.
+        run: |
+          ./scripts/noshow-engine/build.sh "$RUNNER_TEMP/noshow"
+          echo "NOSHOW_ENGINE_DIR=$RUNNER_TEMP/noshow" >> "$GITHUB_ENV"
+
       - name: Run integration tests
         run: npm run test:integration
 

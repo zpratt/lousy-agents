@@ -1,0 +1,130 @@
+// biome-ignore-all lint/style/useNamingConvention: noshow's wire names
+import Chance from "chance";
+import { describe, expect, it } from "vitest";
+import { decideNotice, USED_RULE_IDS } from "./notices.js";
+
+const chance = new Chance();
+const USED = chance.pickone([...USED_RULE_IDS]);
+const UNUSED = "noshow/broken-reference";
+
+function notice(
+    code: string,
+    detail: Record<string, unknown> = {},
+    incomplete = true,
+) {
+    return { code, path: chance.word(), incomplete, detail };
+}
+
+describe("noshow notice table", () => {
+    describe.each([
+        notice("limit-reached", { limit: "max_depth" }),
+        notice("limit-reached", { limit: "max_entries" }),
+        notice("limit-reached", { limit: "max_link_copies" }),
+        notice("limit-reached", { limit: "max_edges" }),
+        notice("limit-reached", { limit: "max_ignore_steps" }),
+        notice("limit-reached", { limit: "max_ignore_bytes" }),
+        notice("limit-reached", {
+            limit: "max_findings_per_rule",
+            rule_id: USED,
+        }),
+        notice("check-failed", { rule_id: USED }),
+        notice("check-failed", { reason: "unsupported_pattern" }),
+        notice("harness-behavior-unverified"),
+        notice("cancelled"),
+    ])("#1788.5 when $code with $detail can hide a result", (given) => {
+        it("should stop with exit 3, naming the limit or code and a next step", () => {
+            const decision = decideNotice(given);
+
+            expect(decision).toMatchObject({
+                action: "exit",
+                exitCode: 3,
+                cause: expect.stringContaining(
+                    String(given.detail.limit ?? given.code),
+                ),
+                nextStep: expect.stringMatching(/\S/),
+            });
+        });
+    });
+
+    describe.each([
+        chance.word({ length: 12 }),
+        "path-not-checked",
+        "scope-undecided",
+    ])(
+        "#1788.5 when the code is %s, which a full run does not give",
+        (code) => {
+            it("should stop with exit 3", () => {
+                expect(decideNotice(notice(code))).toMatchObject({
+                    action: "exit",
+                });
+            });
+        },
+    );
+
+    describe("#1788.5 when the limit is not one the table knows", () => {
+        it("should stop with exit 3", () => {
+            const given = notice("limit-reached", { limit: chance.word() });
+
+            expect(decideNotice(given)).toMatchObject({ action: "exit" });
+        });
+    });
+
+    describe.each([
+        notice("limit-reached", { limit: "max_apply_to_bytes" }),
+        notice("limit-reached", { limit: "max_rule_paths_bytes" }),
+        notice("limit-reached", { limit: "max_references" }),
+        notice("limit-reached", {
+            limit: "max_findings_per_rule",
+            rule_id: UNUSED,
+        }),
+        notice("check-failed", { rule_id: UNUSED }),
+        notice("harness-behavior-unverified", {}, false),
+    ])("#1788.5 when $code with $detail cannot hide a result", (given) => {
+        it("should ignore it", () => {
+            expect(decideNotice(given)).toEqual({ action: "ignore" });
+        });
+    });
+
+    describe.each([
+        {
+            given: notice("excluded-agent-file"),
+            advisory: "excluded-agent-file",
+        },
+        {
+            given: notice("import-outside-root"),
+            advisory: "external-claude-import",
+        },
+        {
+            given: notice("unreadable-file"),
+            advisory: "instruction-file-unread",
+        },
+        {
+            given: notice("limit-reached", { limit: "max_file_bytes" }),
+            advisory: "instruction-file-unread",
+        },
+        {
+            given: notice("symlink-outside-root"),
+            advisory: "discovery-symlink-skipped",
+        },
+    ])("#1788.5 when $given.code is given", ({ given, advisory }) => {
+        it(`should become the ${advisory} advisory`, () => {
+            expect(decideNotice(given)).toEqual({
+                action: "advisory",
+                advisory,
+                presenceFallback: false,
+            });
+        });
+    });
+
+    describe.each(["unreadable-directory", "symlink-unresolved"])(
+        "#1788.5 when %s is given",
+        (code) => {
+            it("should become an advisory that has doctor check presence itself", () => {
+                expect(decideNotice(notice(code))).toMatchObject({
+                    action: "advisory",
+                    presenceFallback: true,
+                });
+            });
+        },
+    );
+});
