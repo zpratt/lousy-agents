@@ -405,5 +405,25 @@ describe.skipIf(!engineDirectory)("#1789 doctor with noshow", () => {
         );
 
         expect(run.exitCode).toBe(0);
+        // Doctor's own walk names no such link: a difference that needs approval.
+        expect(run.stdout).toContain("discovery-symlink-skipped");
+    });
+
+    it("#1789.3 names a link under an aliased folder once, which needs approval", async () => {
+        const tree = {
+            files: {
+                "CLAUDE.md": CLAUDE,
+                "real/a.md": CLAUDE,
+                "../outside.md": CLAUDE,
+            },
+            links: { "real/o.md": "../../outside.md", alias: "real" },
+        };
+
+        const off = await runDoctorOn(tree, undefined);
+        const on = await runDoctorOn(tree, realEngine);
+
+        expect(off.stdout).toContain("alias/o.md");
+        expect(on.stdout).toContain("real/o.md");
+        expect(on.stdout).not.toContain("alias/o.md");
     });
 });
