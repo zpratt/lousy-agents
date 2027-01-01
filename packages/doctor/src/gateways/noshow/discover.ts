@@ -26,14 +26,28 @@ export type NoshowDiscovery =
     | Extract<ScanOutcome, { status: "failed" }>;
 
 /** The first run only says how far doctor's own walk reaches. */
-const WALK_LIMITS: ReadonlySet<string> = new Set(["max_depth", "max_entries"]);
+const WALK_LIMITS = ["max_depth", "max_entries"];
 
-function walkLimitAdvisories(notices: readonly Notice[]): Notice[] {
-    return notices.filter(
-        (notice) =>
-            notice.code === "limit-reached" &&
-            WALK_LIMITS.has(notice.detail?.limit ?? ""),
-    );
+/** One advisory for each limit, at the first path it cut. */
+function walkLimitAdvisories(notices: readonly Notice[]) {
+    return WALK_LIMITS.flatMap((limit) => {
+        const first = notices.find(
+            (notice) =>
+                notice.code === "limit-reached" &&
+                notice.detail?.limit === limit,
+        );
+        return first === undefined
+            ? []
+            : [
+                  {
+                      action: "advisory" as const,
+                      advisory: "discovery-limit-reached" as const,
+                      path: first.path,
+                      limit,
+                      presenceFallback: false,
+                  },
+              ];
+    });
 }
 
 export async function discoverWithNoshow(
@@ -70,7 +84,6 @@ export async function discoverWithNoshow(
         return checked;
     }
 
-    const cuts = walkLimitAdvisories(listed.report.notices);
     return {
         status: "ok",
         files: composeFileList({
@@ -81,12 +94,7 @@ export async function discoverWithNoshow(
         }),
         codes: checked.report.notices.map((notice) => notice.code),
         notices: [
-            ...cuts.map((notice) => ({
-                action: "advisory" as const,
-                advisory: "discovery-limit-reached" as const,
-                limit: notice.detail?.limit,
-                presenceFallback: false,
-            })),
+            ...walkLimitAdvisories(listed.report.notices),
             ...checked.report.notices
                 .map(decideNotice)
                 .filter((decision) => decision.action !== "ignore"),

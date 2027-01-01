@@ -93,6 +93,8 @@ export function composeFileList(input: {
         paths
             .filter(
                 (path) =>
+                    // Doctor's walk refuses a name that holds a backslash.
+                    !path.includes("\\") &&
                     isScannableFile(path.slice(path.lastIndexOf("/") + 1)) &&
                     !inSkippedDirectory(path, input.rootDirectoryName) &&
                     !isGitIgnoredPath(input.ignored, path),

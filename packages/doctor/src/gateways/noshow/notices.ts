@@ -31,12 +31,14 @@ export type NoticeDecision =
     | {
           readonly action: "advisory";
           readonly advisory: NoticeAdvisory;
+          readonly path: string;
           /** noshow may have missed a file doctor's presence rules look for */
           readonly presenceFallback: boolean;
       }
     | {
           readonly action: "exit";
           readonly exitCode: 3;
+          readonly path: string;
           readonly cause: string;
           readonly nextStep: string;
       };
@@ -46,7 +48,12 @@ type Rule = (notice: Notice) => NoticeDecision;
 const ignore: Rule = () => ({ action: "ignore" });
 
 function advisory(name: NoticeAdvisory, presenceFallback = false): Rule {
-    return () => ({ action: "advisory", advisory: name, presenceFallback });
+    return ({ path }) => ({
+        action: "advisory",
+        advisory: name,
+        path,
+        presenceFallback,
+    });
 }
 
 function exit(nextStep: string): Rule {
@@ -56,6 +63,7 @@ function exit(nextStep: string): Rule {
         return {
             action: "exit",
             exitCode: 3,
+            path: notice.path,
             cause: `the noshow engine could not finish a check (${what})`,
             nextStep,
         };
@@ -64,6 +72,7 @@ function exit(nextStep: string): Rule {
 
 const SCAN_LESS = exit("run doctor on a smaller folder");
 const REPORT_IT = exit("report this to the lousy-agents maintainers");
+const FIX_SETTINGS = exit("simplify .claude/settings.json");
 
 /** Only a rule doctor reports can lose a result. */
 const whenRuleIsUsed: Rule = (notice) =>
@@ -97,14 +106,19 @@ const CODE_RULES: ReadonlyMap<string, Rule> = new Map([
         // With no rule, the failed check is the one of claudeMdExcludes.
         (notice) =>
             notice.detail?.rule_id === undefined
-                ? exit("simplify claudeMdExcludes in .claude/settings.json")(
-                      notice,
-                  )
+                ? FIX_SETTINGS(notice)
                 : whenRuleIsUsed(notice),
     ],
     [
         "harness-behavior-unverified",
-        (notice) => (notice.incomplete ? REPORT_IT(notice) : ignore(notice)),
+        (notice) => {
+            if (!notice.incomplete) {
+                return ignore(notice);
+            }
+            return notice.detail?.assumption === "claude_settings_file_accepted"
+                ? FIX_SETTINGS(notice)
+                : REPORT_IT(notice);
+        },
     ],
     // Only a run restricted to some paths gives these two.
     ["path-not-checked", REPORT_IT],
