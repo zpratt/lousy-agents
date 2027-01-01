@@ -2,6 +2,7 @@ import { mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Chance from "chance";
+import { consola } from "consola";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     EXECUTABLE_CONFIG_FILES,
@@ -169,6 +170,31 @@ describe("project config loading", () => {
                 expect(await exists(marker)).toBe(false);
             });
         });
+    });
+
+    describe("given a data config with an extends key", () => {
+        it.each(LOADERS)(
+            "should warn that %s ignores it, without quoting it",
+            async (_name, load) => {
+                const warn = vi
+                    .spyOn(consola, "warn")
+                    .mockImplementation(() => {});
+                const source = `./${chance.word()}-shared`;
+                await writeFileIn(
+                    repository,
+                    "lousy-agents.config.json",
+                    JSON.stringify({ extends: source }),
+                );
+
+                await load(repository);
+
+                expect(warn).toHaveBeenCalledWith(
+                    expect.stringContaining('"extends" key'),
+                );
+                expect(String(warn.mock.calls)).not.toContain(source);
+                warn.mockRestore();
+            },
+        );
     });
 
     describe("given a data config without extends", () => {
