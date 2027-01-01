@@ -8,6 +8,7 @@ import {
     compareTranscripts,
     ExceptionsSchema,
 } from "./__tests__/exceptions.js";
+import { CANARY } from "./__tests__/hostile-trees.js";
 import { record } from "./__tests__/record.js";
 import {
     describeInvocation,
@@ -15,8 +16,8 @@ import {
     TranscriptSchema,
     toEntry,
 } from "./__tests__/transcript.js";
-import { stageTree } from "./__tests__/tree.js";
-import { PARITY_TREES, type ParityTree } from "./__tests__/trees.js";
+import { type ParityTree, stageTree } from "./__tests__/tree.js";
+import { PARITY_TREES } from "./__tests__/trees.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixturesDirectory = resolve(here, "..", "fixtures");
@@ -44,45 +45,72 @@ async function transcribe(
     }
 }
 
+async function recordedOutputs(): Promise<string> {
+    const recorded = await Promise.all(
+        PARITY_TREES.map((tree) =>
+            readFile(resolve(expectedDirectory, `${tree.name}.json`), "utf8"),
+        ),
+    );
+    return recorded.join("");
+}
+
 function describeParity(engine: DoctorEngine): void {
     describe(`D1 doctor parity, ${engine.name} engine`, () => {
-        it.concurrent.each(PARITY_TREES)(
+        const matchesRecord = async (
+            tree: ParityTree,
+            assert: typeof expect,
+        ) => {
+            const path = resolve(expectedDirectory, `${tree.name}.json`);
+            const exceptions = ExceptionsSchema.parse(
+                JSON.parse(
+                    await readFile(resolve(here, "exceptions.json"), "utf8"),
+                ),
+            );
+
+            const actual = await transcribe(engine, tree);
+
+            if (updating && engine === currentEngine) {
+                await record(path, actual);
+            }
+            const expected = TranscriptSchema.parse(
+                JSON.parse(await readFile(path, "utf8")),
+            );
+            const comparison = compareTranscripts(
+                engine.name,
+                tree.name,
+                expected,
+                actual,
+                exceptions,
+            );
+            assert(comparison.differences, JSON.stringify(actual)).toEqual([]);
+            assert(comparison.unused).toEqual([]);
+        };
+
+        const needsUnprivilegedUser = (tree: ParityTree) =>
+            tree.modes !== undefined;
+
+        it.concurrent.for(
+            PARITY_TREES.filter((tree) => !needsUnprivilegedUser(tree)),
+        )(
             "D1 $criterion: should match the recorded output when doctor runs on $name",
-            async (tree) => {
-                const path = resolve(expectedDirectory, `${tree.name}.json`);
-                const exceptions = ExceptionsSchema.parse(
-                    JSON.parse(
-                        await readFile(
-                            resolve(here, "exceptions.json"),
-                            "utf8",
-                        ),
-                    ),
-                );
+            (tree, context) => matchesRecord(tree, context.expect),
+        );
 
-                const actual = await transcribe(engine, tree);
-
-                if (updating && engine === currentEngine) {
-                    await record(path, actual);
-                }
-                const expected = TranscriptSchema.parse(
-                    JSON.parse(await readFile(path, "utf8")),
-                );
-                const comparison = compareTranscripts(
-                    engine.name,
-                    tree.name,
-                    expected,
-                    actual,
-                    exceptions,
-                );
-                expect(comparison.differences, JSON.stringify(actual)).toEqual(
-                    [],
-                );
-                expect(comparison.unused).toEqual([]);
-            },
+        it
+            .skipIf(process.getuid?.() === 0)
+            .each(PARITY_TREES.filter(needsUnprivilegedUser))(
+            "D1 $criterion: should match the recorded output when doctor runs on $name",
+            (tree) => matchesRecord(tree, expect),
         );
 
         it("D1: should fail when the run is recording new output", () => {
             expect(updating, "unset UPDATE_PARITY to compare").toBe(false);
+        });
+
+        it("D1: should fail when a recorded output repeats a planted secret", async () => {
+            const recorded = await recordedOutputs();
+
+            expect(recorded).not.toContain(CANARY);
         });
 
         it("D1: should fail when a recorded output belongs to no tree", async () => {
@@ -103,16 +131,9 @@ function describeParity(engine: DoctorEngine): void {
         ])(
             "D1: should hold %s when the recorded outputs are read",
             async (finding) => {
-                const recorded = await Promise.all(
-                    PARITY_TREES.map((tree) =>
-                        readFile(
-                            resolve(expectedDirectory, `${tree.name}.json`),
-                            "utf8",
-                        ),
-                    ),
-                );
+                const recorded = await recordedOutputs();
 
-                expect(recorded.join("")).toContain(finding);
+                expect(recorded).toContain(finding);
             },
         );
 

@@ -1,0 +1,81 @@
+[
+    {
+        "invocation": "doctor",
+        "exitCode": 0,
+        "stdout": [
+            "ℹ Archetype: pure",
+            "ℹ   Single-harness configuration. One AI coding assistant dominates the repository.",
+            "ℹ   Dominance score: 100%",
+            "ℹ   Total records: 1",
+            "ℹ   Harness breakdown:",
+            "ℹ     claude: 1",
+            "ℹ Intent: absent",
+            "ℹ   Checked path: <tmp>/repo/.agentic-doctor/intent.json",
+            "ℹ   Reason: No file exists at the checked path.",
+            "ℹ",
+            "Findings (1):",
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            ""
+        ],
+        "stderr": [
+            "",
+            " WARN  Could not read Git's ignore rules (fatal: bad config line 1 in file .git/config), so git-ignored files and directories were not left out.",
+            "",
+            ""
+        ]
+    },
+    {
+        "invocation": "doctor --format json",
+        "exitCode": 0,
+        "stdout": [
+            "{",
+            "  \"archetype\": \"pure\",",
+            "  \"dominanceScore\": 1,",
+            "  \"totalRecords\": 1,",
+            "  \"harnessBreakdown\": [",
+            "    {",
+            "      \"harness\": \"claude\",",
+            "      \"count\": 1",
+            "    }",
+            "  ],",
+            "  \"crossHarnessEdges\": 0,",
+            "  \"evaluation\": \"completed\",",
+            "  \"inventory\": [",
+            "    {",
+            "      \"id\": \"claude:CLAUDE.md\",",
+            "      \"path\": \"CLAUDE.md\",",
+            "      \"harness\": \"claude\",",
+            "      \"constructType\": \"instruction\",",
+            "      \"loadMechanism\": \"convention-loaded\"",
+            "    }",
+            "  ],",
+            "  \"edges\": [],",
+            "  \"intent\": {",
+            "    \"status\": \"absent\",",
+            "    \"checkedPath\": \"<tmp>/repo/.agentic-doctor/intent.json\",",
+            "    \"reason\": \"No file exists at the checked path.\"",
+            "  },",
+            "  \"findings\": [",
+            "    {",
+            "      \"id\": \"missing-intent-artifact:all:intent\",",
+            "      \"criterionId\": \"missing-intent-artifact\",",
+            "      \"targetId\": \"all:intent\",",
+            "      \"severity\": \"medium\",",
+            "      \"category\": \"governance\",",
+            "      \"classification\": \"defect\",",
+            "      \"intentGated\": false,",
+            "      \"assumedIntent\": true,",
+            "      \"description\": \"No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype.\"",
+            "    }",
+            "  ]",
+            "}",
+            ""
+        ],
+        "stderr": [
+            "",
+            " WARN  Could not read Git's ignore rules (fatal: bad config line 1 in file .git/config), so git-ignored files and directories were not left out.",
+            "",
+            ""
+        ]
+    }
+]
