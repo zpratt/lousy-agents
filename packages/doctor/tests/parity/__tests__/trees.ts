@@ -1,9 +1,6 @@
 import type { Invocation } from "./engine.js";
-import type { Tree } from "./tree.js";
-
-export interface ParityTree extends Tree {
-    readonly invocations: readonly Invocation[];
-}
+import { HOSTILE_TREES } from "./hostile-trees.js";
+import type { ParityTree, Tree } from "./tree.js";
 
 const HUMAN: Invocation = { args: [] };
 const CI: Invocation = { args: ["--ci"] };
@@ -418,4 +415,5 @@ const gapTrees: ParityTree[] = [
 export const PARITY_TREES: readonly ParityTree[] = [
     ...fixtureTrees,
     ...gapTrees,
+    ...HOSTILE_TREES,
 ];

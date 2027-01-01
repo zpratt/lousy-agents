@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import {
+    chmod,
     cp,
     link,
     mkdir,
@@ -14,6 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
+import type { Invocation } from "./engine.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -21,6 +23,7 @@ export interface GitState {
     readonly tracked?: readonly string[];
     readonly infoExclude?: string;
     readonly globalExcludes?: string;
+    readonly config?: string;
 }
 
 export interface Tree {
@@ -34,6 +37,13 @@ export interface Tree {
     readonly links?: Readonly<Record<string, string>>;
     readonly hardLinks?: Readonly<Record<string, string>>;
     readonly git?: GitState;
+    readonly fifos?: readonly string[];
+    readonly modes?: Readonly<Record<string, number>>;
+    readonly workingDirectory?: string;
+}
+
+export interface ParityTree extends Tree {
+    readonly invocations: readonly Invocation[];
 }
 
 export interface StagedTree {
@@ -113,6 +123,9 @@ async function initGit(
         await place(excludes, state.globalExcludes);
         await git("config", "--global", "core.excludesFile", excludes);
     }
+    if (state.config !== undefined) {
+        await writeFile(join(root, ".git", "config"), state.config);
+    }
     if (state.tracked !== undefined) {
         await git("add", "--force", "--", ...state.tracked);
     }
@@ -125,14 +138,24 @@ export async function stageTree(
     const base = await realpath(await mkdtemp(join(tmpdir(), "parity-")));
     const root = join(base, tree.fixture ?? "repo");
     const environment = environmentFor(base);
-    const remove = () => rm(base, { recursive: true, force: true });
+    const remove = async () => {
+        for (const path of Object.keys(tree.modes ?? {})) {
+            await chmod(join(root, path), 0o700);
+        }
+        await rm(base, { recursive: true, force: true });
+    };
     try {
         await populate(tree, fixturesDirectory, base, root, environment);
     } catch (error: unknown) {
         await remove();
         throw error;
     }
-    return { base, root, environment, remove };
+    return {
+        base,
+        root: join(root, tree.workingDirectory ?? "."),
+        environment,
+        remove,
+    };
 }
 
 async function populate(
@@ -172,5 +195,13 @@ async function populate(
     await requireResolvingLinks(root, tree.dangling ?? []);
     if (tree.git !== undefined) {
         await initGit(root, environment, tree.git);
+    }
+    for (const path of tree.fifos ?? []) {
+        await mkdir(dirname(join(root, path)), { recursive: true });
+        await rm(join(root, path), { force: true });
+        await execFileAsync("mkfifo", [join(root, path)]);
+    }
+    for (const [path, mode] of Object.entries(tree.modes ?? {})) {
+        await chmod(join(root, path), mode);
     }
 }

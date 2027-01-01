@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -36,6 +36,46 @@ export interface DoctorEngine {
 
 export type Program = "node" | "python";
 
+const liveGroups = new Map<number, NodeJS.Signals>();
+
+function killGroup(pid: number, signal: NodeJS.Signals): void {
+    try {
+        process.kill(-pid, signal);
+    } catch (error: unknown) {
+        if (!(error instanceof Error && "code" in error)) {
+            throw error;
+        }
+        if (error.code !== "ESRCH") {
+            throw error;
+        }
+    }
+}
+
+export function stopLiveRuns(): void {
+    for (const [pid, stopSignal] of liveGroups) {
+        killGroup(pid, stopSignal);
+    }
+}
+
+process.on("exit", stopLiveRuns);
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.once(signal, () => {
+        stopLiveRuns();
+        process.kill(process.pid, signal);
+    });
+}
+
+let interpreter: string | undefined;
+
+function pythonPath(): string {
+    interpreter ??= execFileSync(
+        "python3",
+        ["-I", "-c", "import sys; print(sys.executable)"],
+        { encoding: "utf8" },
+    ).trim();
+    return interpreter;
+}
+
 export function runProgram(
     program: Program,
     args: readonly string[],
@@ -43,7 +83,7 @@ export function runProgram(
     timeoutMs: number = RUN_TIMEOUT_MS,
 ): Promise<EngineResult> {
     const { terminal } = input;
-    const executable = program === "node" ? process.execPath : "python3";
+    const executable = program === "node" ? process.execPath : pythonPath();
     const options = {
         cwd: input.cwd,
         env: { ...input.baseEnvironment, ...input.environment },
@@ -53,7 +93,7 @@ export function runProgram(
         terminal === undefined
             ? spawn(executable, args, options)
             : spawn(
-                  "python3",
+                  pythonPath(),
                   [
                       "-I",
                       terminalRunner,
@@ -64,6 +104,11 @@ export function runProgram(
                   ],
                   options,
               );
+    const { pid } = child;
+    const stopSignal = terminal ? "SIGTERM" : "SIGKILL";
+    if (pid !== undefined) {
+        liveGroups.set(pid, stopSignal);
+    }
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8");
@@ -78,14 +123,17 @@ export function runProgram(
     let timedOut = false;
     const deadline = setTimeout(() => {
         timedOut = true;
-        if (child.pid !== undefined) {
-            process.kill(-child.pid, terminal ? "SIGTERM" : "SIGKILL");
+        if (pid !== undefined) {
+            killGroup(pid, stopSignal);
         }
     }, timeoutMs);
     return new Promise((resolveResult, reject) => {
         child.on("error", reject);
         child.on("close", (exitCode, signal) => {
             clearTimeout(deadline);
+            if (pid !== undefined) {
+                liveGroups.delete(pid);
+            }
             if (timedOut || exitCode === null) {
                 reject(
                     new Error(
