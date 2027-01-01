@@ -416,8 +416,8 @@ const gapTrees: ParityTree[] = [
             ".gitignore":
                 "AGENTS.md\n!kept/AGENTS.md\nbuilt/\nvendor/*\n!vendor/kept/\n",
             "CLAUDE.md": CLAUDE,
-            "sub/.gitignore": "AGENTS.md\n",
-            "sub/AGENTS.md": MISSING_IMPORT,
+            "sub/.gitignore": "CLAUDE.md\n",
+            "sub/CLAUDE.md": MISSING_IMPORT,
             "built/CLAUDE.md": MISSING_IMPORT,
             "vendor/dropped/CLAUDE.md": MISSING_IMPORT,
             "vendor/kept/CLAUDE.md": MISSING_IMPORT,
