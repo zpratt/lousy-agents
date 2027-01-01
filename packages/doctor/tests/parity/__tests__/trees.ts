@@ -355,7 +355,8 @@ const gapTrees: ParityTree[] = [
     }),
     gap("M5", "quoted-imports", {
         files: {
-            "CLAUDE.md": "@\"docs/double.md\"\n@'docs/single.md'\n",
+            "CLAUDE.md":
+                "@\"docs/double.md quoted\"\n@'docs/single.md quoted'\n",
         },
     }),
     gap("M11", "build-output-directory", {
