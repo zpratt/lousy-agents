@@ -15,7 +15,7 @@
             "ℹ",
             "Findings (2):",
             "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
-            "ℹ   [MEDIUM][advisory] discovery-symlink-skipped: The repository scan skipped 1 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules. Replace a link with a file inside the repository to have it scanned.",
+            "ℹ   [MEDIUM][advisory] discovery-symlink-skipped: The repository scan skipped 2 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules, AGENTS.md. Replace a link with a file inside the repository to have it scanned.",
             ""
         ],
         "stderr": [""]
@@ -36,7 +36,7 @@
             "ℹ",
             "Findings (2):",
             "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
-            "ℹ   [MEDIUM][advisory] discovery-symlink-skipped: The repository scan skipped 1 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules. Replace a link with a file inside the repository to have it scanned.",
+            "ℹ   [MEDIUM][advisory] discovery-symlink-skipped: The repository scan skipped 2 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules, AGENTS.md. Replace a link with a file inside the repository to have it scanned.",
             ""
         ],
         "stderr": [""]
@@ -93,7 +93,7 @@
             "      \"classification\": \"advisory\",",
             "      \"intentGated\": false,",
             "      \"assumedIntent\": false,",
-            "      \"description\": \"The repository scan skipped 1 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules. Replace a link with a file inside the repository to have it scanned.\"",
+            "      \"description\": \"The repository scan skipped 2 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules, AGENTS.md. Replace a link with a file inside the repository to have it scanned.\"",
             "    }",
             "  ]",
             "}",
@@ -116,7 +116,7 @@
         ],
         "stderr": [
             "",
-            " WARN  The repository scan skipped 1 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules. Replace a link with a file inside the repository to have it scanned.",
+            " WARN  The repository scan skipped 2 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules, AGENTS.md. Replace a link with a file inside the repository to have it scanned.",
             "",
             ""
         ]
@@ -151,7 +151,7 @@
         ],
         "stderr": [
             "",
-            " WARN  The repository scan skipped 1 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules. Replace a link with a file inside the repository to have it scanned.",
+            " WARN  The repository scan skipped 2 symbolic link(s) that point outside the repository, so their targets are not in this report: .claude/rules, AGENTS.md. Replace a link with a file inside the repository to have it scanned.",
             "",
             ""
         ]

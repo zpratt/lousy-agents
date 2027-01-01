@@ -4,13 +4,15 @@ import {
     link,
     mkdir,
     mkdtemp,
+    readdir,
     realpath,
     rm,
+    stat,
     symlink,
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -25,6 +27,8 @@ export interface Tree {
     readonly name: string;
     readonly criterion: string;
     readonly fixture?: string;
+    readonly siblings?: readonly string[];
+    readonly dangling?: readonly string[];
     readonly directories?: readonly string[];
     readonly files?: Readonly<Record<string, string>>;
     readonly links?: Readonly<Record<string, string>>;
@@ -59,6 +63,38 @@ function environmentFor(base: string): NodeJS.ProcessEnv {
 async function place(path: string, content: string): Promise<void> {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, content);
+}
+
+async function linksBelow(directory: string): Promise<string[]> {
+    const entries = await readdir(directory, { withFileTypes: true });
+    const found = await Promise.all(
+        entries.map(async (entry) => {
+            const path = join(directory, entry.name);
+            if (entry.isSymbolicLink()) {
+                return [path];
+            }
+            return entry.isDirectory() ? linksBelow(path) : [];
+        }),
+    );
+    return found.flat();
+}
+
+async function requireResolvingLinks(
+    root: string,
+    dangling: readonly string[],
+): Promise<void> {
+    for (const path of await linksBelow(root)) {
+        const name = relative(root, path);
+        const resolves = await stat(path).then(
+            () => true,
+            () => false,
+        );
+        if (resolves === dangling.includes(name)) {
+            throw new Error(
+                `${name} ${resolves ? "resolves" : "dangles"}, which its tree does not declare`,
+            );
+        }
+    }
 }
 
 async function initGit(
@@ -108,11 +144,16 @@ async function populate(
 ): Promise<void> {
     await mkdir(join(base, "home"), { recursive: true });
     await mkdir(root, { recursive: true });
-    if (tree.fixture !== undefined) {
-        await cp(join(fixturesDirectory, tree.fixture), root, {
+    const copyFixture = (fixture: string, to: string) =>
+        cp(join(fixturesDirectory, fixture), to, {
             recursive: true,
             verbatimSymlinks: true,
         });
+    if (tree.fixture !== undefined) {
+        await copyFixture(tree.fixture, root);
+    }
+    for (const sibling of tree.siblings ?? []) {
+        await copyFixture(sibling, join(base, sibling));
     }
     for (const path of tree.directories ?? []) {
         await mkdir(join(root, path), { recursive: true });
@@ -128,6 +169,7 @@ async function populate(
         await mkdir(dirname(join(root, path)), { recursive: true });
         await link(join(root, existing), join(root, path));
     }
+    await requireResolvingLinks(root, tree.dangling ?? []);
     if (tree.git !== undefined) {
         await initGit(root, environment, tree.git);
     }

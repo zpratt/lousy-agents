@@ -119,12 +119,34 @@ describe("D1 parity exceptions", () => {
         });
     });
 
+    describe.each([
+        { side: "recorded", expected: 2, actual: 1 },
+        { side: "produced", expected: 1, actual: 2 },
+        { side: "both", expected: 2, actual: 2 },
+    ])("when an invocation repeats in the $side transcript", (counts) => {
+        it("should report it", () => {
+            const repeated = (count: number) =>
+                Array.from({ length: count }, () => entry());
+
+            const result = compareTranscripts(
+                TREE,
+                repeated(counts.expected),
+                repeated(counts.actual),
+                [],
+            );
+
+            expect(result.differences).toEqual([
+                `${INVOCATION}: not exactly once in both transcripts`,
+            ]);
+        });
+    });
+
     describe("when an invocation is missing from one side", () => {
         it("should report it", () => {
             const result = compareTranscripts(TREE, [entry()], [], []);
 
             expect(result.differences).toEqual([
-                `${INVOCATION}: not in both transcripts`,
+                `${INVOCATION}: not exactly once in both transcripts`,
             ]);
         });
     });

@@ -35,10 +35,18 @@ export function compareTranscripts(
         [...expected, ...actual].map((entry) => entry.invocation),
     );
     for (const name of names) {
-        const before = expected.find((entry) => entry.invocation === name);
-        const after = actual.find((entry) => entry.invocation === name);
-        if (before === undefined || after === undefined) {
-            differences.push(`${name}: not in both transcripts`);
+        const [before, ...moreBefore] = expected.filter(
+            (entry) => entry.invocation === name,
+        );
+        const [after, ...moreAfter] = actual.filter(
+            (entry) => entry.invocation === name,
+        );
+        if (
+            before === undefined ||
+            after === undefined ||
+            moreBefore.length + moreAfter.length > 0
+        ) {
+            differences.push(`${name}: not exactly once in both transcripts`);
             continue;
         }
         for (const stream of STREAMS) {

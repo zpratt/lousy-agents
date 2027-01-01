@@ -61,6 +61,9 @@ const fixtureTrees: ParityTree[] = FIXTURES.map((fixture) => ({
     name: fixture,
     criterion: "D1",
     fixture,
+    ...(fixture === "symlinked-outside-root"
+        ? { siblings: ["pure-claude"] }
+        : {}),
     invocations: EVERY_MODE,
 }));
 
@@ -166,6 +169,7 @@ const gapTrees: ParityTree[] = [
     gap("N5", "dangling-claude-md", {
         files: { "AGENTS.md": AGENTS },
         links: { "CLAUDE.md": "gone.md" },
+        dangling: ["CLAUDE.md"],
     }),
     gap("N6", "git-info-exclude", {
         files: { "CLAUDE.md": CLAUDE, "AGENTS.md": "@docs/missing.md\n" },
@@ -295,7 +299,7 @@ const gapTrees: ParityTree[] = [
         "M11",
         "link-outside-root",
         {
-            files: { "CLAUDE.md": CLAUDE },
+            files: { "CLAUDE.md": CLAUDE, "../outside.md": AGENTS },
             links: { "AGENTS.md": "../outside.md", ".claude/rules": "../.." },
         },
         EVERY_MODE,
@@ -335,6 +339,51 @@ const gapTrees: ParityTree[] = [
         files: {
             "CLAUDE.md": "@docs/big.txt\n",
             "docs/big.txt": "a".repeat(1_048_577),
+        },
+    }),
+    gap("M5", "imports-in-code", {
+        files: {
+            "CLAUDE.md":
+                "```\n@docs/in-fence.md\n```\n\n`@docs/in-span.md`\n\n    @docs/indented.md\n",
+        },
+    }),
+    gap("M5", "links-in-code", {
+        files: {
+            "CLAUDE.md":
+                "```\n[a](docs/in-fence.md)\n```\n\n`[b](docs/in-span.md)`\n\n    [c](docs/indented.md)\n",
+        },
+    }),
+    gap("M5", "quoted-imports", {
+        files: {
+            "CLAUDE.md": "@\"docs/double.md\"\n@'docs/single.md'\n",
+        },
+    }),
+    gap("M11", "build-output-directory", {
+        files: {
+            "CLAUDE.md": CLAUDE,
+            "dist/CLAUDE.md": "@missing.md\n",
+            "dist/AGENTS.md": AGENTS,
+        },
+    }),
+    gap("M11", "fixture-directories", {
+        files: {
+            "CLAUDE.md": CLAUDE,
+            "__fixtures__/CLAUDE.md": "@missing.md\n",
+            "testdata/CLAUDE.md": "@missing.md\n",
+            "tests/fixtures/CLAUDE.md": "@missing.md\n",
+            "src/fixtures/CLAUDE.md": CLAUDE,
+        },
+    }),
+    gap("M11", "deep-agent-link-outside-root", {
+        files: { "CLAUDE.md": CLAUDE, "../outside.md": AGENTS },
+        links: {
+            [`.github/agents/${nested(12)}/agent.md`]: `${"../".repeat(15)}outside.md`,
+        },
+    }),
+    gap("M11", "deep-subagent-link-outside-root", {
+        files: { "CLAUDE.md": CLAUDE, "../outside.md": AGENTS },
+        links: {
+            [`.claude/agents/${nested(12)}/agent.md`]: `${"../".repeat(15)}outside.md`,
         },
     }),
     gap("hard links", "hard-linked-import", {

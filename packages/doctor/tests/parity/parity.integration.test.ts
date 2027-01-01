@@ -53,7 +53,7 @@ async function transcribe(
 function describeParity(engine: DoctorEngine): void {
     describe(`D1 doctor parity, ${engine.name} engine`, () => {
         it.concurrent.each(PARITY_TREES)(
-            "D1 $criterion: $name matches the recorded output",
+            "D1 $criterion: should match the recorded output when doctor runs on $name",
             async (tree) => {
                 const path = resolve(expectedDirectory, `${tree.name}.json`);
                 const exceptions = ExceptionsSchema.parse(
@@ -86,7 +86,11 @@ function describeParity(engine: DoctorEngine): void {
             },
         );
 
-        it("D1: every recorded output belongs to a tree", async () => {
+        it("D1: should fail when the run is recording new output", () => {
+            expect(updating, "unset UPDATE_PARITY to compare").toBe(false);
+        });
+
+        it("D1: should fail when a recorded output belongs to no tree", async () => {
             const names = PARITY_TREES.map((tree) => `${tree.name}.json`);
 
             const recorded = await readdir(expectedDirectory);
@@ -101,20 +105,23 @@ function describeParity(engine: DoctorEngine): void {
             "discovery-symlink-skipped",
             "import-limit-reached",
             "instruction-file-unread",
-        ])("D1: a recorded output holds the finding %s", async (finding) => {
-            const recorded = await Promise.all(
-                PARITY_TREES.map((tree) =>
-                    readFile(
-                        resolve(expectedDirectory, `${tree.name}.json`),
-                        "utf8",
+        ])(
+            "D1: should hold %s when the recorded outputs are read",
+            async (finding) => {
+                const recorded = await Promise.all(
+                    PARITY_TREES.map((tree) =>
+                        readFile(
+                            resolve(expectedDirectory, `${tree.name}.json`),
+                            "utf8",
+                        ),
                     ),
-                ),
-            );
+                );
 
-            expect(recorded.join("")).toContain(finding);
-        });
+                expect(recorded.join("")).toContain(finding);
+            },
+        );
 
-        it("D1: every listed exception names a tree", async () => {
+        it("D1: should fail when a listed exception names no tree", async () => {
             const names = PARITY_TREES.map((tree) => tree.name);
 
             const exceptions = ExceptionsSchema.parse(
