@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -239,5 +239,74 @@ describe.skipIf(!engineDirectory)("noshow file discovery", () => {
         expect([...NOTICE_CODES].sort()).toEqual(
             schema.$defs.NoticeCode.enum.sort(),
         );
+    });
+});
+
+/** Where noshow's list and doctor's walk are known to differ. */
+describe.skipIf(!engineDirectory)("noshow file discovery differences", () => {
+    const claude = { "CLAUDE.md": "# Claude\n" };
+
+    async function missingFromEngine(
+        tree: Tree,
+        prepare: (root: string) => Promise<void> = async () => {},
+    ) {
+        const staged = await stageTree(tree, fixturesDirectory);
+        try {
+            await prepare(staged.root);
+            const loadGitIgnoredPaths = createGitIgnoredPathsReader();
+            const engine = await discoverWithNoshow(staged.root, {
+                binaryPath,
+                loadGitIgnoredPaths,
+            });
+            const walk = await walkDoctorFiles(staged.root, {
+                loadGitIgnoredPaths,
+            });
+            const listed = new Set(engine.status === "ok" ? engine.files : []);
+            return walk.files
+                .map((file) => file.relativePath)
+                .filter((path) => !listed.has(path));
+        } finally {
+            await staged.remove();
+        }
+    }
+
+    it("#1788.6 leaves out a link written with a full path, until coach#1616", async () => {
+        const missing = await missingFromEngine(
+            {
+                name: "full-path-link",
+                criterion: "#1788.6",
+                files: { "AGENTS.md": "# Agents\n" },
+            },
+            (root) => symlink(join(root, "AGENTS.md"), join(root, "CLAUDE.md")),
+        );
+
+        expect(missing).toEqual(["CLAUDE.md"]);
+    });
+
+    it("#1788.6 leaves out link paths when the entry limit cuts the walk, until #1789", async () => {
+        const missing = await missingFromEngine({
+            name: "linked-skills-past-entry-limit",
+            criterion: "#1788.6",
+            files: { ...claude, ".agents/skills/one/SKILL.md": "# One\n" },
+            links: { ".claude/skills": "../.agents/skills" },
+            emptyFiles: { a: 200_100 },
+        });
+
+        expect(missing).toEqual([".claude/skills/one/SKILL.md"]);
+    });
+
+    it("#1788.6 leaves out a non-agent file behind a nested link, which needs approval as C14", async () => {
+        const missing = await missingFromEngine({
+            name: "link-inside-linked-folder",
+            criterion: "#1788.6",
+            files: {
+                ...claude,
+                "docs/a.md": "# A\n",
+                "other/README.md": "# Other\n",
+            },
+            links: { "docs/more": "../other", alias: "docs" },
+        });
+
+        expect(missing).toEqual(["alias/more/README.md"]);
     });
 });
