@@ -5,6 +5,10 @@ set -euo pipefail
 
 out="$(mkdir -p "$1" && cd "$1" && pwd)"
 revision="$(cat "$(dirname "$0")/coach-revision")"
+if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "coach-revision must hold a full commit SHA" >&2
+    exit 1
+fi
 source_directory="$(mktemp -d)"
 trap 'rm -rf "$source_directory"' EXIT
 

@@ -111,7 +111,11 @@ jobs:
         run: mise run build
 
       - name: Build the noshow engine
-        # Only read access and no secret reaches this job.
+        # This job can only read. The token mise-action exports is cleared.
+        env:
+          # coach's Go version; Go checks the toolchain it downloads.
+          GOTOOLCHAIN: go1.27.5
+          MISE_GITHUB_TOKEN: ""
         run: |
           ./scripts/noshow-engine/build.sh "$RUNNER_TEMP/noshow"
           echo "NOSHOW_ENGINE_DIR=$RUNNER_TEMP/noshow" >> "$GITHUB_ENV"
