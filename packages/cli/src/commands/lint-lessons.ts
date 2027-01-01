@@ -1,3 +1,4 @@
+import { escapeControlCharacters } from "@lousy-agents/core/entities/terminal-escape.js";
 import type { LintLessonsUseCase } from "@lousy-agents/core/use-cases/lint-lessons-use-case.js";
 import type { CommandContext } from "citty";
 import { defineCommand } from "citty";
@@ -22,15 +23,19 @@ export function createLintLessonsCommand(useCase: LintLessonsUseCase) {
             } catch (error: unknown) {
                 const message =
                     error instanceof Error ? error.message : String(error);
-                consola.error(`lint-lessons failed: ${message}`);
+                consola.error(
+                    `lint-lessons failed: ${escapeControlCharacters(message)}`,
+                );
                 process.exitCode = 1;
                 return;
             }
 
             if (result.totalFiles === 0 && result.errors.length === 0) {
                 consola.info(
-                    result.message ??
-                        "No lessons configured in .lousy-agents/lessons/",
+                    escapeControlCharacters(
+                        result.message ??
+                            "No lessons configured in .lousy-agents/lessons/",
+                    ),
                 );
                 return;
             }
@@ -40,7 +45,11 @@ export function createLintLessonsCommand(useCase: LintLessonsUseCase) {
             }
 
             for (const error of result.errors) {
-                consola.error(`${error.filePath}: ${error.reason}`);
+                consola.error(
+                    escapeControlCharacters(
+                        `${error.filePath}: ${error.reason}`,
+                    ),
+                );
             }
 
             if (!result.valid) {

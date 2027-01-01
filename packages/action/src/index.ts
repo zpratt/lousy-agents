@@ -3,6 +3,7 @@
  * Reads inputs from environment variables, runs lint, and outputs rdjsonl to stdout.
  */
 
+import { toTerminalSafeError } from "@lousy-agents/core/entities/terminal-escape.js";
 import { publishRunLevelDiagnostics } from "./annotations.js";
 import { runLint } from "./run-lint.js";
 import { readActionInputs } from "./validate-inputs.js";
@@ -31,7 +32,8 @@ async function main(): Promise<void> {
     }
 }
 
-main().catch((error: unknown) => {
+main().catch((failure: unknown) => {
+    const error = toTerminalSafeError(failure);
     if (error instanceof Error) {
         process.stderr.write(`Error: ${error.message}\n`);
         if (error.stack) {

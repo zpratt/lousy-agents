@@ -17,7 +17,10 @@ function parseFrontmatter(content: string): ParsedFrontmatter | null {
     const match = FRONTMATTER_RE.exec(content);
     if (!match) return null;
     try {
-        const parsed = parseYaml(match[1], { maxAliasCount: 0 });
+        const parsed = parseYaml(match[1], {
+            maxAliasCount: 0,
+            logLevel: "error",
+        });
         return typeof parsed === "object" && parsed !== null
             ? (parsed as ParsedFrontmatter)
             : null;

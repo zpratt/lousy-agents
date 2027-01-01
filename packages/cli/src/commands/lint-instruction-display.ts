@@ -2,6 +2,7 @@
  * Instruction-quality display for the lint CLI command.
  */
 
+import { escapeControlCharacters } from "@lousy-agents/core/entities/terminal-escape.js";
 import type { LintOutput, LintSeverity } from "@lousy-agents/lint";
 import { type ConsolaInstance, consola } from "consola";
 
@@ -16,7 +17,7 @@ function warnSuggestions(
     logger: ConsolaInstance,
 ): void {
     for (const suggestion of suggestions) {
-        logger.warn(suggestion.message);
+        logger.warn(escapeControlCharacters(suggestion.message));
     }
 }
 
@@ -25,7 +26,9 @@ function logDiagnostic(
     logger: ConsolaInstance,
 ): void {
     const fieldInfo = d.field ? ` [${d.field}]` : "";
-    const message = `${d.filePath}:${d.line}${fieldInfo}: ${d.message}`;
+    const message = escapeControlCharacters(
+        `${d.filePath}:${d.line}${fieldInfo}: ${d.message}`,
+    );
     logger[SEVERITY_METHODS[d.severity]](message);
 }
 
@@ -57,12 +60,16 @@ export function displayInstructionQuality(
         `Discovered ${result.discoveredFiles.length} instruction file(s)`,
     );
     for (const file of result.discoveredFiles) {
-        logger.info(`  ${file.filePath} (${file.format})`);
+        logger.info(
+            escapeControlCharacters(`  ${file.filePath} (${file.format})`),
+        );
     }
     if (result.effectiveDocuments !== undefined) {
         for (const doc of result.effectiveDocuments) {
             logger.info(
-                `  ${doc.effectiveRoot}: ${doc.resolvedImports.length} resolved import(s)`,
+                escapeControlCharacters(
+                    `  ${doc.effectiveRoot}: ${doc.resolvedImports.length} resolved import(s)`,
+                ),
             );
         }
     }

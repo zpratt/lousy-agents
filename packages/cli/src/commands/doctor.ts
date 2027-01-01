@@ -3,6 +3,7 @@ import {
     processDoctorEnvironment,
     runDoctorCommand,
 } from "@lousy-agents/agentic-doctor";
+import { toTerminalSafeError } from "@lousy-agents/core/entities/terminal-escape.js";
 import { defineCommand } from "citty";
 
 export const doctorCommand = defineCommand({
@@ -13,9 +14,13 @@ export const doctorCommand = defineCommand({
     },
     args: DOCTOR_ARGS,
     async run({ args }) {
-        process.exitCode = await runDoctorCommand(
-            args,
-            processDoctorEnvironment(),
-        );
+        try {
+            process.exitCode = await runDoctorCommand(
+                args,
+                processDoctorEnvironment(),
+            );
+        } catch (error: unknown) {
+            throw toTerminalSafeError(error);
+        }
     },
 });

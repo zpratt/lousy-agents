@@ -3,6 +3,7 @@
  * even when reviewdog's diff filter drops them.
  */
 
+import { escapeControlCharacters } from "@lousy-agents/core/entities/terminal-escape.js";
 import type { LintDiagnostic } from "@lousy-agents/lint";
 
 const COMMAND_BY_SEVERITY = {
@@ -14,6 +15,13 @@ const COMMAND_BY_SEVERITY = {
 /** Escapes command data the way the Actions runner reads it. */
 function escapeData(value: string): string {
     return value
+        .split(/([\r\n])/)
+        .map((part) =>
+            part === "\r" || part === "\n"
+                ? part
+                : escapeControlCharacters(part),
+        )
+        .join("")
         .replaceAll("%", "%25")
         .replaceAll("\r", "%0D")
         .replaceAll("\n", "%0A");

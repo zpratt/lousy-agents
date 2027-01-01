@@ -10,6 +10,7 @@ import {
     determineScriptPhase,
     isScriptMandatory,
 } from "../entities/feedback-loop.js";
+import { escapeControlCharacters } from "../entities/terminal-escape.js";
 import type { FeedbackLoopCommandsGateway } from "../use-cases/analyze-instruction-quality.js";
 import type { ScriptDiscoveryGateway } from "../use-cases/discover-feedback-loops.js";
 import { readFileNoFollow } from "./file-system-utils.js";
@@ -61,7 +62,9 @@ export class FileSystemScriptDiscoveryGateway
                     : undefined;
             if (code !== "ENOENT") {
                 this.logger.warn(
-                    `script-discovery: could not read ${JSON.stringify(packageJsonPath)}: ${JSON.stringify(error instanceof Error ? error.message : String(error))}`,
+                    escapeControlCharacters(
+                        `script-discovery: could not read ${JSON.stringify(packageJsonPath)}: ${JSON.stringify(error instanceof Error ? error.message : String(error))}`,
+                    ),
                 );
             }
             return [];
@@ -73,7 +76,9 @@ export class FileSystemScriptDiscoveryGateway
         } catch (e) {
             if (e instanceof SyntaxError) {
                 this.logger.warn(
-                    `script-discovery: ${JSON.stringify(packageJsonPath)} contains invalid JSON — ${JSON.stringify(e.message)}`,
+                    escapeControlCharacters(
+                        `script-discovery: ${JSON.stringify(packageJsonPath)} contains invalid JSON — ${JSON.stringify(e.message)}`,
+                    ),
                 );
                 return [];
             }
@@ -84,7 +89,9 @@ export class FileSystemScriptDiscoveryGateway
 
         if (!parseResult.success) {
             this.logger.warn(
-                `script-discovery: ${JSON.stringify(packageJsonPath)} has an unexpected structure — scripts field must be a record of strings`,
+                escapeControlCharacters(
+                    `script-discovery: ${JSON.stringify(packageJsonPath)} has an unexpected structure — scripts field must be a record of strings`,
+                ),
             );
             return [];
         }

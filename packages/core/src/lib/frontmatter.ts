@@ -42,7 +42,10 @@ export function parseFrontmatterWithError(
 
     let data: Record<string, unknown>;
     try {
-        const parsed: unknown = parseYaml(yamlContent, { maxAliasCount: 0 });
+        const parsed: unknown = parseYaml(yamlContent, {
+            maxAliasCount: 0,
+            logLevel: "error",
+        });
         data =
             parsed !== null &&
             typeof parsed === "object" &&

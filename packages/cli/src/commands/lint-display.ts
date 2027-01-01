@@ -2,6 +2,7 @@
  * Human-readable display helpers for the lint CLI command.
  */
 
+import { escapeControlCharacters } from "@lousy-agents/core/entities/terminal-escape.js";
 import type { LintFormatType, LintOutput } from "@lousy-agents/lint";
 import { createFormatter } from "@lousy-agents/lint";
 import { consola } from "consola";
@@ -16,7 +17,9 @@ const SEVERITY_LOGGERS = {
 
 function logDiagnostic(d: LintOutput["diagnostics"][number]): void {
     const fieldInfo = d.field ? ` [${d.field}]` : "";
-    const message = `${d.filePath}:${d.line}${fieldInfo}: ${d.message}`;
+    const message = escapeControlCharacters(
+        `${d.filePath}:${d.line}${fieldInfo}: ${d.message}`,
+    );
     const log =
         SEVERITY_LOGGERS[d.severity as keyof typeof SEVERITY_LOGGERS] ??
         SEVERITY_LOGGERS.info;
@@ -31,7 +34,7 @@ function displayOkFiles(output: LintOutput): void {
         if (filesWithDiagnostics.has(file)) {
             continue;
         }
-        consola.success(`${file}: OK`);
+        consola.success(`${escapeControlCharacters(file)}: OK`);
     }
 }
 
