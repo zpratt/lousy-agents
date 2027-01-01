@@ -17,7 +17,11 @@ import {
     type IntentLoadStatus,
     isIntentRejected,
 } from "../entities/intent-load.js";
-import { OWN_RULE_NOTE, type PresenceVerdicts } from "./presence.js";
+import {
+    NOSHOW_DESCRIPTIONS,
+    OWN_RULE_NOTE,
+    type PresenceVerdicts,
+} from "./presence.js";
 
 interface EvaluationContext {
     records: InventoryRecord[];
@@ -76,6 +80,25 @@ function pathCoversRecord(
     );
 }
 
+/** The finding that one of doctor's harness files is not there. */
+function makeMissingFinding(
+    criterion: Criterion,
+    harness: string,
+    description: string,
+): Finding {
+    return {
+        id: makeId(criterion.id, `${harness}:all`),
+        criterionId: criterion.id,
+        targetId: `${harness}:all`,
+        severity: criterion.severity,
+        category: criterion.category,
+        classification: criterion.classification,
+        intentGated: false,
+        assumedIntent: false,
+        description,
+    };
+}
+
 function checkFileExists(
     criterion: Criterion,
     args: FileExistsArgs,
@@ -89,19 +112,7 @@ function checkFileExists(
     );
 
     if (!anyMatch) {
-        return [
-            {
-                id: makeId(criterion.id, `${harness}:all`),
-                criterionId: criterion.id,
-                targetId: `${harness}:all`,
-                severity: criterion.severity,
-                category: criterion.category,
-                classification: criterion.classification,
-                intentGated: false,
-                assumedIntent: false,
-                description: criterion.description,
-            },
-        ];
+        return [makeMissingFinding(criterion, harness, criterion.description)];
     }
 
     return [];
@@ -382,6 +393,18 @@ export function evaluate(
             criterion.appliesToArchetype !== "all" &&
             ctx.classification.archetype !== criterion.appliesToArchetype
         ) {
+            continue;
+        }
+
+        if (ctx.presence?.get(criterion.id) === "missing") {
+            findings.push(
+                makeMissingFinding(
+                    criterion,
+                    criterion.appliesToHarness,
+                    NOSHOW_DESCRIPTIONS.get(criterion.id) ??
+                        criterion.description,
+                ),
+            );
             continue;
         }
 

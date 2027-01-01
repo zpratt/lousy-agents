@@ -134,7 +134,12 @@ async function completeRun(
     if (input.summaryOnly) {
         return { kind: "summary", ...base };
     }
-    if (classification.archetype === "none" && configFindings.length === 0) {
+    const missing = [...(scan.presence?.values() ?? [])].includes("missing");
+    if (
+        classification.archetype === "none" &&
+        configFindings.length === 0 &&
+        !missing
+    ) {
         return { kind: "no-constructs", ...base };
     }
 
