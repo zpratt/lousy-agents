@@ -28,6 +28,7 @@ describe("doctor's file list from noshow's", () => {
 
     describe.each([
         "script.ts",
+        "a\\b.md",
         "dist/CLAUDE.md",
         "node_modules/a/CLAUDE.md",
         "a/testdata/CLAUDE.md",

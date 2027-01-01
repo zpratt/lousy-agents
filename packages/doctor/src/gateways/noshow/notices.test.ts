@@ -111,6 +111,7 @@ describe("noshow notice table", () => {
             expect(decideNotice(given)).toEqual({
                 action: "advisory",
                 advisory,
+                path: given.path,
                 presenceFallback: false,
             });
         });
@@ -127,4 +128,25 @@ describe("noshow notice table", () => {
             });
         },
     );
+
+    describe("#1788.5 when a notice stops the run", () => {
+        it("should keep the path it was given for", () => {
+            const given = notice("limit-reached", { limit: "max_depth" });
+
+            expect(decideNotice(given)).toMatchObject({ path: given.path });
+        });
+    });
+
+    describe("#1788.5 when the settings file leaves exclusions in doubt", () => {
+        it("should say to fix that file", () => {
+            const given = notice("harness-behavior-unverified", {
+                assumption: "claude_settings_file_accepted",
+            });
+
+            expect(decideNotice(given)).toMatchObject({
+                action: "exit",
+                nextStep: expect.stringContaining(".claude/settings.json"),
+            });
+        });
+    });
 });

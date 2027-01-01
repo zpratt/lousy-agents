@@ -210,6 +210,22 @@ describe.skipIf(!engineDirectory)("noshow file discovery", () => {
         },
     );
 
+    it("#1788.5 should say once that folders lie past doctor's depth", async () => {
+        const folder = "d0/d1/d2/d3/d4/d5/d6/d7/d8/d9";
+
+        const { engine } = await bothLists({
+            name: "two-deep-folders",
+            criterion: "#1788.5",
+            files: claude,
+            directories: [`${folder}/a/b`, `${folder}/c/d`],
+        });
+
+        expect(engine).toMatchObject({
+            notices: [{ advisory: "discovery-limit-reached" }],
+        });
+        expect(engine).toHaveProperty("notices.length", 1);
+    });
+
     it("#1788.5 should have a row for every code in the report schema", async () => {
         const schema = SchemaFile.parse(
             JSON.parse(
