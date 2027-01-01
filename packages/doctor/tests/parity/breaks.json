@@ -360,6 +360,24 @@
         "replace": "? { reason: \"unreadable\" as const }"
     },
     {
+        "name": "edge malformed inverted",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "malformed: edge.malformed,\n",
+        "replace": "malformed: !edge.malformed,\n"
+    },
+    {
+        "name": "edge to changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "to: target,\n",
+        "replace": "to: `${target}x`,\n"
+    },
+    {
+        "name": "edge from changed",
+        "file": "packages/doctor/src/formatters/json-formatter.ts",
+        "find": "from: edge.direction.from,\n",
+        "replace": "from: `${edge.direction.from}x`,\n"
+    },
+    {
         "name": "blocking exit code changed",
         "file": "packages/doctor/src/formatters/present-run.ts",
         "find": "BLOCKING_FINDINGS_EXIT_CODE = 1",

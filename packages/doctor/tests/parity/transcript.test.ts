@@ -186,6 +186,33 @@ describe("D1 parity terminal output", () => {
         });
     });
 
+    describe.each([
+        { edge: "989 characters", line: logLine(report, "9:59:59 AM", 989) },
+        {
+            edge: "989 characters and a carriage return",
+            line: `${logLine(report, "9:59:59 AM", 989)}\r`,
+        },
+        {
+            edge: "one space before its time",
+            line: `${report.padEnd(LINE_LENGTH - 11, "x")} 9:59:59 AM`,
+        },
+    ])("when a line has $edge", ({ line }) => {
+        it("should keep the time", () => {
+            expect(transcribed(line)).toEqual([line]);
+        });
+    });
+
+    describe.each([
+        { edge: "is 990 characters", time: "9:59:59 AM", length: 990 },
+        { edge: "has a 24-hour time", time: "21:59:59", length: LINE_LENGTH },
+    ])("when a padded line $edge", ({ time, length }) => {
+        it("should mask the time", () => {
+            expect(transcribed(logLine(report, time, length))).toEqual([
+                `${report}<clock ${length}>`,
+            ]);
+        });
+    });
+
     describe("when a line was too long to pad", () => {
         it("should mask the leading time", () => {
             const message = chance.string({ length: 1000, alpha: true });
