@@ -1,5 +1,12 @@
 import { execFile } from "node:child_process";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+    cp,
+    mkdtemp,
+    readFile,
+    realpath,
+    rm,
+    writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,7 +71,10 @@ async function runSuite(
 }
 
 async function check(scratch: string, change: Break): Promise<string> {
-    const target = targetPath(scratch, change.file);
+    const target = targetPath(
+        scratch,
+        await realpath(targetPath(scratch, change.file)),
+    );
     const original = await readFile(target, "utf8");
     await writeFile(target, applyBreak(original, change));
     try {
@@ -92,7 +102,9 @@ async function main(wanted: readonly string[]): Promise<void> {
     if (selected.length === 0) {
         throw new Error(`no break is named like ${wanted.join(", ")}`);
     }
-    const scratch = await mkdtemp(join(tmpdir(), "parity-mutation-"));
+    const scratch = await realpath(
+        await mkdtemp(join(tmpdir(), "parity-mutation-")),
+    );
     try {
         await cp(repository, scratch, {
             recursive: true,
