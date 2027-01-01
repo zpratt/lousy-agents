@@ -101,7 +101,7 @@ console.log(formatter.format(result.outputs));
 
 ### `DEFAULT_LINT_RULES`
 
-The default rule configuration used when no `lousy-agents.config.ts` is present. Use this to inspect or extend the default rule set.
+The default rule configuration used when no `lousy-agents.config.json` is present. Use this to inspect or extend the default rule set.
 
 ```typescript
 import { DEFAULT_LINT_RULES } from '@lousy-agents/lint';
