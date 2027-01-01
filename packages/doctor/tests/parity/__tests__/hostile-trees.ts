@@ -2,6 +2,7 @@ import type { Invocation } from "./engine.js";
 import type { ParityTree, Tree } from "./tree.js";
 
 export const CANARY = "parity-canary";
+const INJECTED = "\u001b[31mPWNED";
 
 const HUMAN: Invocation = { args: [] };
 const JSON_REPORT: Invocation = { args: ["--format", "json"] };
@@ -102,6 +103,35 @@ const secrets: ParityTree[] = [
             }),
         },
     }),
+];
+
+const terminalEscapes: ParityTree[] = [
+    hostile(
+        "terminal escapes",
+        "escape-in-file-names",
+        {
+            files: {
+                "CLAUDE.md": `@docs/${INJECTED}.md\n`,
+                [`${INJECTED}/CLAUDE.md`]: "x".repeat(1_048_577),
+            },
+        },
+        [...REPORTS, SUMMARY],
+    ),
+    hostile(
+        "terminal escapes",
+        "escape-in-config-values",
+        {
+            files: {
+                "CLAUDE.md": CLAUDE,
+                ".mcp.json": servers({ [INJECTED]: { command: "x" } }),
+                ".agentic-doctor/intent.json": JSON.stringify({
+                    [INJECTED]: 1,
+                    confirmedAnswers: INJECTED,
+                }),
+            },
+        },
+        [...REPORTS, { args: ["--format", INJECTED] }],
+    ),
 ];
 
 const gitStates: ParityTree[] = [
@@ -236,6 +266,7 @@ const permissions: ParityTree[] = [
 export const HOSTILE_TREES: readonly ParityTree[] = [
     ...escapes,
     ...secrets,
+    ...terminalEscapes,
     ...gitStates,
     ...fifos,
     ...limits,
