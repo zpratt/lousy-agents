@@ -1,52 +1,18 @@
 // biome-ignore-all lint/style/useNamingConvention: noshow's wire names
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createConsola } from "consola";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { processDoctorEnvironment } from "../../src/cli/process-environment.js";
-import { runDoctorCommand } from "../../src/cli/run-doctor-command.js";
-import { stageTree, type Tree } from "../parity/__tests__/tree.js";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { runDoctorOn } from "./__tests__/run-doctor-on.js";
+import {
+    answerWith,
+    stubDirectory,
+    stubEngine,
+} from "./__tests__/stub-engine.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const fixturesDirectory = resolve(here, "..", "fixtures");
 const engineDirectory = process.env.NOSHOW_ENGINE_DIR;
 const realEngine = join(engineDirectory ?? "", "noshow-scan");
 
 const CLAUDE = "# Claude\n";
 const MISSING_IMPORT = "@missing.md\n";
-
-let stubs = "";
-
-beforeAll(async () => {
-    stubs = await mkdtemp(join(tmpdir(), "noshow-stub-"));
-});
-
-afterAll(async () => {
-    await rm(stubs, { recursive: true, force: true });
-});
-
-/** A program that stands where the engine does and runs `body` in Node. */
-async function stubEngine(name: string, body: string): Promise<string> {
-    const path = join(stubs, name);
-    await writeFile(path, `#!${process.execPath}\n${body}\n`);
-    await chmod(path, 0o755);
-    return path;
-}
-
-function answerWith(files: readonly string[], notices: unknown[] = []) {
-    const answer = {
-        schema_version: "1",
-        report: {
-            spec_version: "0.19.0",
-            notices,
-            findings: [],
-            facts: { files },
-        },
-    };
-    return `process.stdout.write(${JSON.stringify(JSON.stringify(answer))});`;
-}
 
 /** The real engine with its report changed by `change`. */
 function lyingEngine(name: string, change: string): Promise<string> {
@@ -59,72 +25,6 @@ const report = answer.report;
 ${change}
 process.stdout.write(JSON.stringify(answer));`,
     );
-}
-
-interface Run {
-    readonly exitCode: number;
-    readonly stdout: string;
-    readonly stderr: string;
-}
-
-/** Runs doctor on a staged tree, with the switch set to `engine` or left unset. */
-async function runDoctorOn(
-    tree: Omit<Tree, "criterion" | "name">,
-    engine: string | undefined,
-    args: Record<string, unknown> = {
-        format: "json",
-        summary: false,
-        ci: false,
-    },
-): Promise<Run> {
-    const staged = await stageTree(
-        { name: "adapter", criterion: "#1789", ...tree },
-        fixturesDirectory,
-    );
-    let stdout = "";
-    let stderr = "";
-    try {
-        for (const [name, value] of Object.entries(staged.environment)) {
-            vi.stubEnv(name, value);
-        }
-        const exitCode = await runDoctorCommand(args, {
-            ...processDoctorEnvironment({
-                cwd: () => staged.root,
-                stdin: {},
-                stdout: process.stdout,
-                stderr: process.stderr,
-                env:
-                    engine === undefined
-                        ? {}
-                        : Object.fromEntries([
-                              ["LOUSY_AGENTS_DOCTOR_NOSHOW_ENGINE", engine],
-                          ]),
-            }),
-            createLogger: () =>
-                createConsola({
-                    reporters: [
-                        {
-                            log: (entry) => {
-                                stderr += `${entry.args.join(" ")}\n`;
-                            },
-                        },
-                    ],
-                }),
-            writeStdout: (text) => {
-                stdout += text;
-            },
-        });
-        const withoutBase = (text: string) =>
-            text.replaceAll(staged.base, "<tmp>");
-        return {
-            exitCode,
-            stdout: withoutBase(stdout),
-            stderr: withoutBase(stderr),
-        };
-    } finally {
-        vi.unstubAllEnvs();
-        await staged.remove();
-    }
 }
 
 describe("#1789 doctor with the engine switched on", () => {
@@ -171,7 +71,7 @@ describe("#1789 doctor with the engine switched on", () => {
         async ({ fault, body, cause }) => {
             const engine =
                 body === undefined
-                    ? join(stubs, "not-there")
+                    ? join(await stubDirectory(), "not-there")
                     : await stubEngine(fault.replaceAll(" ", "-"), body);
 
             const run = await runDoctorOn(
@@ -201,7 +101,7 @@ describe("#1789 doctor with the engine switched on", () => {
                         code: "check-failed",
                         path: ".",
                         incomplete: true,
-                        detail: { rule_id: "noshow/missing-claude-md" },
+                        detail: { rule_id: "noshow/too-deep-claude-import" },
                     },
                 ],
             ),

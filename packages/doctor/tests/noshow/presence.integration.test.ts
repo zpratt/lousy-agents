@@ -1,0 +1,200 @@
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { type Run, runDoctorOn } from "./__tests__/run-doctor-on.js";
+import { answerWith, stubEngine } from "./__tests__/stub-engine.js";
+
+const engineDirectory = process.env.NOSHOW_ENGINE_DIR;
+const engine = join(engineDirectory ?? "", "noshow-scan");
+
+const Report = z.object({
+    findings: z.array(
+        z.looseObject({
+            criterionId: z.string(),
+            targetId: z.string(),
+            severity: z.string(),
+            classification: z.string(),
+            description: z.string(),
+        }),
+    ),
+});
+
+function findings(run: Run, criterionId: string) {
+    return Report.parse(JSON.parse(run.stdout)).findings.filter(
+        (finding) => finding.criterionId === criterionId,
+    );
+}
+
+const CLAUDE = "# Claude\n";
+const FELL_BACK = "doctor's own rule";
+const SKILL = "---\nname: one\ndescription: One.\n---\n# One\n";
+
+describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
+    it("#1795.1 C6 (needs approval) should report a Claude setup with no instructions", async () => {
+        const tree = { files: { ".claude/settings.json": "{}\n" } };
+
+        const before = await runDoctorOn(tree, undefined);
+        const after = await runDoctorOn(tree, engine);
+
+        expect(findings(before, "missing-claude-md")).toEqual([]);
+        expect(findings(after, "missing-claude-md")).toMatchObject([
+            {
+                targetId: "claude:all",
+                severity: "high",
+                classification: "defect",
+                description: expect.stringContaining(".claude/rules/"),
+            },
+        ]);
+        expect(after.exitCode).toBe(1);
+    });
+
+    it.each([
+        {
+            only: "CLAUDE.local.md",
+            criterion: "missing-claude-md",
+            files: { "CLAUDE.local.md": CLAUDE },
+        },
+        {
+            only: ".agents/skills/",
+            criterion: "missing-agents-md",
+            files: { ".agents/skills/one/SKILL.md": SKILL },
+        },
+    ])(
+        "#1795.1 C10 (needs approval) should not report $criterion when only $only is there",
+        async ({ criterion, files }) => {
+            const before = await runDoctorOn({ files }, undefined);
+            const after = await runDoctorOn({ files }, engine);
+
+            expect(findings(before, criterion)).toHaveLength(1);
+            expect(findings(after, criterion)).toEqual([]);
+        },
+    );
+
+    const excluded = {
+        files: {
+            ".claude/settings.json":
+                '{ "claudeMdExcludes": ["**/CLAUDE.md"] }\n',
+            "CLAUDE.md": CLAUDE,
+        },
+    };
+
+    it("#1795.3 should name each excluded file in an advisory that does not fail", async () => {
+        const run = await runDoctorOn(excluded, engine);
+
+        expect(findings(run, "excluded-agent-file")).toMatchObject([
+            {
+                classification: "advisory",
+                description: expect.stringContaining("CLAUDE.md"),
+            },
+        ]);
+        expect(run.exitCode).toBe(0);
+    });
+
+    it("#1795.3 should give an advisory for an import of an excluded file", async () => {
+        const run = await runDoctorOn(
+            {
+                files: {
+                    ".claude/settings.json":
+                        '{ "claudeMdExcludes": ["**/docs/**"] }\n',
+                    "CLAUDE.md": "@docs/x.md\n",
+                    "docs/x.md": CLAUDE,
+                },
+            },
+            engine,
+        );
+
+        expect(findings(run, "excluded-agent-file")).toMatchObject([
+            { description: expect.stringContaining("docs/x.md") },
+        ]);
+    });
+
+    it.each([
+        {
+            link: "AGENTS.md",
+            criterion: "missing-agents-md",
+            files: { ".codex/config.toml": "\n" },
+        },
+        {
+            link: ".github/copilot-instructions.md",
+            criterion: "missing-copilot-instructions",
+            files: { ".github/agents/a.md": "# A\n" },
+        },
+    ])(
+        "#1795.2 should decide $criterion itself, and say so, when $link dangles",
+        async ({ link, criterion, files }) => {
+            const run = await runDoctorOn(
+                { files, links: { [link]: "gone.md" }, dangling: [link] },
+                engine,
+            );
+
+            expect(findings(run, criterion)).toMatchObject([
+                { description: expect.stringContaining(FELL_BACK) },
+            ]);
+        },
+    );
+
+    it("#1795.2 should decide itself, and say so, when a folder that may hold the file cannot be read", async () => {
+        const stub = await stubEngine(
+            "unreadable",
+            answerWith(
+                [".codex/config.toml"],
+                [
+                    {
+                        code: "unreadable-directory",
+                        path: ".",
+                        incomplete: true,
+                    },
+                ],
+            ),
+        );
+
+        const run = await runDoctorOn(
+            { files: { ".codex/config.toml": "\n" } },
+            stub,
+        );
+
+        expect(findings(run, "missing-agents-md")).toMatchObject([
+            { description: expect.stringContaining(FELL_BACK) },
+        ]);
+    });
+
+    it("#1795.2 should stop with exit 3 when a presence check could not finish", async () => {
+        const stub = await stubEngine(
+            "check-failed",
+            answerWith(
+                ["CLAUDE.md"],
+                [
+                    {
+                        code: "check-failed",
+                        path: ".",
+                        incomplete: true,
+                        detail: { rule_id: "noshow/missing-claude-md" },
+                    },
+                ],
+            ),
+        );
+
+        const run = await runDoctorOn({ files: { "CLAUDE.md": CLAUDE } }, stub);
+
+        expect(run).toMatchObject({ exitCode: 3, stdout: "" });
+    });
+
+    it.each([
+        { criterion: "missing-hermes-config", files: { "SOUL.md": "# S\n" } },
+        {
+            criterion: "missing-crush-config",
+            files: { ".crush/a.md": "# A\n" },
+        },
+    ])(
+        "#1795.4 should leave $criterion as doctor decides it",
+        async ({ criterion, files }) => {
+            const before = await runDoctorOn({ files }, undefined);
+            const after = await runDoctorOn({ files }, engine);
+
+            expect(findings(after, criterion)).toEqual(
+                findings(before, criterion),
+            );
+            expect(findings(after, criterion)).toHaveLength(1);
+        },
+    );
+});
