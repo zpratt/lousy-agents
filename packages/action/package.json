@@ -23,6 +23,7 @@
         "typecheck": "tsc --noEmit"
     },
     "devDependencies": {
+        "@lousy-agents/core": "*",
         "@lousy-agents/lint": "*",
         "zod": "4.6.7"
     }

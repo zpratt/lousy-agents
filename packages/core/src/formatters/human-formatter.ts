@@ -4,6 +4,7 @@
  */
 
 import type { LintOutput, LintSeverity } from "../entities/lint.js";
+import { escapeControlCharacters } from "../entities/terminal-escape.js";
 import type { LintFormatter } from "./types.js";
 
 const SEVERITY_ICONS: Record<LintSeverity, string> = {
@@ -27,13 +28,15 @@ function okLines(output: LintOutput): string[] {
     );
     return output.filesAnalyzed
         .filter((file) => !filesWithDiagnostics.has(file))
-        .map((file) => `✔ ${file}: OK`);
+        .map((file) => escapeControlCharacters(`✔ ${file}: OK`));
 }
 
 function diagnosticLines(output: LintOutput): string[] {
     return output.diagnostics.map((d) => {
         const fieldInfo = d.field ? ` [${d.field}]` : "";
-        return `${SEVERITY_ICONS[d.severity]} ${d.filePath}:${d.line}${fieldInfo}: ${d.message}`;
+        return escapeControlCharacters(
+            `${SEVERITY_ICONS[d.severity]} ${d.filePath}:${d.line}${fieldInfo}: ${d.message}`,
+        );
     });
 }
 

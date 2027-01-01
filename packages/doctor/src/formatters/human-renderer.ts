@@ -1,9 +1,12 @@
+import {
+    escapeControlCharacters,
+    escapeForTerminal,
+} from "@lousy-agents/core/entities/terminal-escape.js";
 import type { ConsolaInstance } from "consola";
 import type { Severity } from "../entities/criteria-schema.js";
 import type { FindingCategory } from "../entities/edge-types.js";
 import type { Finding } from "../entities/finding.js";
 import type { IntentLoadReport } from "../entities/intent-load.js";
-import { escapeForTerminal } from "../lib/terminal-escape.js";
 import type { SummaryOutput } from "./summary-formatter.js";
 
 const SEVERITY_ORDER: Severity[] = [
@@ -112,7 +115,7 @@ export function renderHuman(
         const classTag = `[${finding.classification}]`;
         const assumedTag = finding.assumedIntent ? " [assumed intent]" : "";
         logger.info(
-            `  ${severityTag}${classTag} ${finding.criterionId}: ${finding.description}${assumedTag}`,
+            `  ${severityTag}${classTag} ${finding.criterionId}: ${escapeControlCharacters(finding.description)}${assumedTag}`,
         );
     }
 }
@@ -127,7 +130,7 @@ export function warnAboutFindings(
     findings: readonly Finding[],
 ): void {
     findings.forEach((finding) => {
-        logger.warn(finding.description);
+        logger.warn(escapeControlCharacters(finding.description));
     });
 }
 

@@ -4,6 +4,7 @@
  */
 
 import type { LintOutput } from "../entities/lint.js";
+import { escapeJsonForTerminal } from "../entities/terminal-escape.js";
 import type { LintFormatter } from "./types.js";
 
 /**
@@ -75,7 +76,7 @@ export class RdjsonlFormatter implements LintFormatter {
                     code: d.ruleId ? { value: d.ruleId } : undefined,
                 };
 
-                lines.push(JSON.stringify(entry));
+                lines.push(escapeJsonForTerminal(JSON.stringify(entry)));
             }
         }
 

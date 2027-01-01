@@ -34,6 +34,7 @@ import { lstat, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { consola } from "consola";
+import { escapeControlCharacters } from "../entities/terminal-escape.js";
 
 export interface GitIgnoredPaths {
     /** Repository-relative POSIX paths of directories Git ignores whole */
@@ -288,7 +289,7 @@ export function createGitIgnoredPathsReader(
 }
 
 function describeGitIgnoreUnavailable(reason: string): string {
-    return `Could not read Git's ignore rules (${reason}), so git-ignored files and directories were not left out.`;
+    return `Could not read Git's ignore rules (${escapeControlCharacters(reason)}), so git-ignored files and directories were not left out.`;
 }
 
 /** The ignore rules in force when filtering is off: nothing is ignored. */

@@ -1,3 +1,4 @@
+import { escapeJsonForTerminal } from "@lousy-agents/core/entities/terminal-escape.js";
 import type { ConsolaInstance } from "consola";
 import type { Finding } from "../entities/finding.js";
 import type { DoctorFormat } from "../lib/doctor-options.js";
@@ -20,7 +21,9 @@ export interface DoctorOutput {
 }
 
 function writeJson(output: DoctorOutput, value: unknown): void {
-    output.writeStdout(`${JSON.stringify(value, null, 2)}\n`);
+    output.writeStdout(
+        `${escapeJsonForTerminal(JSON.stringify(value, null, 2))}\n`,
+    );
 }
 
 function reportedFindings(

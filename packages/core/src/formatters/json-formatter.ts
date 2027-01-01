@@ -4,6 +4,7 @@
  */
 
 import type { LintOutput } from "../entities/lint.js";
+import { escapeJsonForTerminal } from "../entities/terminal-escape.js";
 import type { LintFormatter } from "./types.js";
 
 /**
@@ -12,6 +13,6 @@ import type { LintFormatter } from "./types.js";
 export class JsonFormatter implements LintFormatter {
     format(outputs: readonly LintOutput[]): string {
         const allDiagnostics = outputs.flatMap((o) => o.diagnostics);
-        return JSON.stringify(allDiagnostics, null, 2);
+        return escapeJsonForTerminal(JSON.stringify(allDiagnostics, null, 2));
     }
 }

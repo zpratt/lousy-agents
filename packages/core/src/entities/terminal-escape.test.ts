@@ -1,6 +1,6 @@
 import Chance from "chance";
 import { describe, expect, it } from "vitest";
-import { escapeForTerminal } from "./terminal-escape.js";
+import { escapeForTerminal, toTerminalSafeError } from "./terminal-escape.js";
 
 const chance = new Chance();
 
@@ -102,5 +102,54 @@ describe("escapeForTerminal", () => {
                 expect(escapeForTerminal(text)).toBe(text);
             },
         );
+    });
+});
+
+describe("toTerminalSafeError", () => {
+    describe("when the error text is safe", () => {
+        it("should return the original error", () => {
+            const error = new Error(chance.word());
+
+            expect(toTerminalSafeError(error)).toBe(error);
+        });
+    });
+
+    describe.each([
+        ["message", new Error("a\u001bb")],
+        ["cause", new Error("plain", { cause: new Error("a\u001bb") })],
+        ["thrown string", "a\u001bb"],
+    ])("when the %s holds a control character", (_where, error) => {
+        it("should return an error with no raw control character or cause", () => {
+            const safe = toTerminalSafeError(error) as Error;
+
+            expect(`${safe.message}${safe.stack}`).not.toContain("\u001b");
+            expect(safe.cause).toBeUndefined();
+        });
+    });
+
+    describe("when the message is escaped", () => {
+        it("should keep the stack frames", () => {
+            const error = new Error("a\u001bb");
+
+            const safe = toTerminalSafeError(error) as Error;
+
+            expect(safe.stack?.split("\n").slice(1)).toEqual(
+                error.stack?.split("\n").slice(1),
+            );
+        });
+    });
+});
+
+describe("toTerminalSafeError with a message over several lines", () => {
+    describe("when the error is printed", () => {
+        it("should keep the lines and mark each one after the first as a continuation", () => {
+            const error = new Error("first\n::error::second\r\nthird\u001b");
+
+            const safe = toTerminalSafeError(error) as Error;
+
+            expect(safe.message).toBe(
+                "first\n  | ::error::second\n  | third\\u001b",
+            );
+        });
     });
 });

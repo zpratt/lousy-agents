@@ -6,6 +6,7 @@
  * only builds the text; it does no input or output.
  */
 
+import { escapeControlCharacters } from "@lousy-agents/core/entities/terminal-escape.js";
 import type { LintDiagnostic } from "@lousy-agents/lint";
 
 /** Any line break a Markdown renderer would honor, so a bullet stays one line. */
@@ -37,7 +38,7 @@ export function escapeMarkdown(text: string): string {
 export function summarySection(diagnostics: readonly LintDiagnostic[]): string {
     const items = diagnostics.map(
         (d) =>
-            `- \u26A0\uFE0F \`${d.ruleId ?? "lousy-agents"}\`: ${escapeMarkdown(d.message.replace(LINE_BREAK, " "))}`,
+            `- \u26A0\uFE0F \`${d.ruleId ?? "lousy-agents"}\`: ${escapeMarkdown(escapeControlCharacters(d.message.replace(LINE_BREAK, " ")))}`,
     );
     return `\n### lousy-agents lint: run-level warnings\n\n${items.join("\n")}\n`;
 }

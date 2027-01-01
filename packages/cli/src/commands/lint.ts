@@ -3,6 +3,10 @@
  * Delegates to the lint package facade and handles CLI display concerns.
  */
 
+import {
+    escapeControlCharacters,
+    toTerminalSafeError,
+} from "@lousy-agents/core/entities/terminal-escape.js";
 import type { LintFormatType } from "@lousy-agents/lint";
 import { LintValidationError, runLint } from "@lousy-agents/lint";
 import type { CommandContext, CommandDef } from "citty";
@@ -74,11 +78,13 @@ async function executeLint(context: CommandContext<LintArgs>) {
         });
     } catch (error) {
         if (error instanceof LintValidationError) {
-            consola.error(`Lint failed: ${error.message}`);
+            consola.error(
+                `Lint failed: ${escapeControlCharacters(error.message)}`,
+            );
             process.exitCode = 1;
             return null;
         }
-        throw error;
+        throw toTerminalSafeError(error);
     }
 }
 

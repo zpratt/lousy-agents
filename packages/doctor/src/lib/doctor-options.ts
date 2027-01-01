@@ -1,5 +1,5 @@
+import { escapeForTerminal } from "@lousy-agents/core/entities/terminal-escape.js";
 import { z } from "zod";
-import { escapeForTerminal } from "./terminal-escape.js";
 
 const DOCTOR_FORMATS = ["human", "json"] as const;
 

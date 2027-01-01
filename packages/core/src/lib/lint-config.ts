@@ -11,6 +11,7 @@ import {
     type RuleConfigMap,
     type RuleSeverityConfig,
 } from "../entities/lint-rules.js";
+import { withSafeConsoleWarnings } from "./safe-console-warnings.js";
 
 /** Zod schema for a rule config map: rule IDs validated with regex to prevent prototype pollution */
 const RuleConfigMapSchema = z.record(
@@ -70,10 +71,12 @@ function mergeTargetRules(
 export async function loadLintConfig(
     targetDir: string,
 ): Promise<LintRulesConfig> {
-    const { config } = await loadConfig({
-        name: "lousy-agents",
-        cwd: targetDir,
-    });
+    const { config } = await withSafeConsoleWarnings(() =>
+        loadConfig({
+            name: "lousy-agents",
+            cwd: targetDir,
+        }),
+    );
 
     if (!config) {
         return DEFAULT_LINT_RULES;
