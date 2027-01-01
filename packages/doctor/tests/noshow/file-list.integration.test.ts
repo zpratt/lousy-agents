@@ -270,7 +270,7 @@ describe.skipIf(!engineDirectory)("noshow file discovery differences", () => {
         }
     }
 
-    it("#1788.6 leaves out a link written with a full path, until coach#1616", async () => {
+    it("#1789.2 should list a link written with a full path", async () => {
         const missing = await missingFromEngine(
             {
                 name: "full-path-link",
@@ -280,10 +280,10 @@ describe.skipIf(!engineDirectory)("noshow file discovery differences", () => {
             (root) => symlink(join(root, "AGENTS.md"), join(root, "CLAUDE.md")),
         );
 
-        expect(missing).toEqual(["CLAUDE.md"]);
+        expect(missing).toEqual([]);
     });
 
-    it("#1788.6 leaves out link paths when the entry limit cuts the walk, until #1789", async () => {
+    it("#1789.1 should list link paths past the entry limit", async () => {
         const missing = await missingFromEngine({
             name: "linked-skills-past-entry-limit",
             criterion: "#1788.6",
@@ -292,7 +292,7 @@ describe.skipIf(!engineDirectory)("noshow file discovery differences", () => {
             emptyFiles: { a: 200_100 },
         });
 
-        expect(missing).toEqual([".claude/skills/one/SKILL.md"]);
+        expect(missing).toEqual([]);
     });
 
     it("#1788.6 leaves out a non-agent file behind a nested link, which needs approval as C14", async () => {

@@ -190,3 +190,36 @@ describe("noshow notice table", () => {
         });
     });
 });
+
+describe("notes carried over from the review of slice 5", () => {
+    describe("#1789.10 when the run cannot tell the order rules load in", () => {
+        it("should say to shorten the import chains of the rules", () => {
+            const given = notice("harness-behavior-unverified", {
+                assumption: "claude_rule_order",
+            });
+
+            expect(decideNotice(given)).toMatchObject({
+                nextStep: expect.stringContaining("@ import chains"),
+            });
+        });
+    });
+
+    describe("#1789.10 when a notice says what to do", () => {
+        it("should give that as the next step", () => {
+            const fix = chance.sentence();
+            const given = notice("harness-behavior-unverified", { fix });
+
+            expect(decideNotice(given)).toMatchObject({ nextStep: fix });
+        });
+    });
+
+    describe("#1789.3 when a stop concerns a check and not the file list", () => {
+        it.each([
+            notice("limit-reached", { limit: "max_edges" }),
+            notice("check-failed", { rule_id: USED }),
+            notice("harness-behavior-unverified"),
+        ])("should mark $code as one of the checks", (given) => {
+            expect(decideNotice(given)).toMatchObject({ affects: "checks" });
+        });
+    });
+});

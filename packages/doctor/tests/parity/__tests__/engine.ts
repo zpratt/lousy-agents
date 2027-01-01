@@ -152,3 +152,19 @@ export const currentEngine: DoctorEngine = {
     run: (input) =>
         runProgram("node", [cliBin, "doctor", ...input.args], input),
 };
+
+/** The same command with the hidden switch set, so noshow finds the files. */
+export function switchedEngine(binaryPath: string): DoctorEngine {
+    return {
+        name: "noshow",
+        run: (input) =>
+            currentEngine.run({
+                ...input,
+                environment: {
+                    ...input.environment,
+                    // biome-ignore lint/style/useNamingConvention: env var
+                    LOUSY_AGENTS_DOCTOR_NOSHOW_ENGINE: binaryPath,
+                },
+            }),
+    };
+}

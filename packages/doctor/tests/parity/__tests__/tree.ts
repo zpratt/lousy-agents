@@ -39,6 +39,8 @@ export interface Tree {
     readonly files?: Readonly<Record<string, string>>;
     readonly links?: Readonly<Record<string, string>>;
     readonly hardLinks?: Readonly<Record<string, string>>;
+    /** Links written with the full path of a target in the tree */
+    readonly absoluteLinks?: Readonly<Record<string, string>>;
     /** Directories that each get this many empty files */
     readonly emptyFiles?: Readonly<Record<string, number>>;
     readonly git?: GitState;
@@ -228,6 +230,10 @@ async function populate(
     for (const [path, target] of Object.entries(tree.links ?? {})) {
         await mkdir(dirname(join(root, path)), { recursive: true });
         await symlink(target, join(root, path));
+    }
+    for (const [path, target] of Object.entries(tree.absoluteLinks ?? {})) {
+        await mkdir(dirname(join(root, path)), { recursive: true });
+        await symlink(join(root, target), join(root, path));
     }
     for (const [path, existing] of Object.entries(tree.hardLinks ?? {})) {
         await mkdir(dirname(join(root, path)), { recursive: true });

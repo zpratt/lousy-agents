@@ -1,9 +1,13 @@
 import { readdir, readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CRITERIA } from "../../src/use-cases/criteria.js";
-import { currentEngine, type DoctorEngine } from "./__tests__/engine.js";
+import {
+    currentEngine,
+    type DoctorEngine,
+    switchedEngine,
+} from "./__tests__/engine.js";
 import {
     compareTranscripts,
     ExceptionsSchema,
@@ -165,3 +169,9 @@ function describeParity(engine: DoctorEngine): void {
 }
 
 describeParity(currentEngine);
+
+// #1789.3: with the hidden switch set, doctor's output stays today's.
+const engineDirectory = process.env.NOSHOW_ENGINE_DIR;
+if (engineDirectory) {
+    describeParity(switchedEngine(join(engineDirectory, "noshow-scan")));
+}
