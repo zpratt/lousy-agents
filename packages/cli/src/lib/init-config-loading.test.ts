@@ -11,7 +11,7 @@ import {
     startTemplateServer,
     type TemplateServer,
     writeFileIn,
-} from "../../../core/tests/hostile-config-fixtures.js";
+} from "../../../core/tests/__tests__/hostile-config-fixtures.js";
 import { loadInitConfig } from "./config.js";
 
 describe("init config loading", () => {

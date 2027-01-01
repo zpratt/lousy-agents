@@ -22,7 +22,7 @@ import {
     startTemplateServer,
     type TemplateServer,
     writeFileIn,
-} from "../../../core/tests/hostile-config-fixtures.js";
+} from "../../../core/tests/__tests__/hostile-config-fixtures.js";
 
 const execFileAsync = promisify(execFile);
 

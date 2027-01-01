@@ -12,7 +12,7 @@ import {
     startTemplateServer,
     type TemplateServer,
     writeFileIn,
-} from "../../tests/hostile-config-fixtures.js";
+} from "../../tests/__tests__/hostile-config-fixtures.js";
 import { DEFAULT_LINT_RULES } from "../entities/lint-rules.js";
 import { loadCopilotSetupConfig } from "./copilot-setup-config.js";
 import { loadLintConfig } from "./lint-config.js";
