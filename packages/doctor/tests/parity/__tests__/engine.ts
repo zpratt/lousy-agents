@@ -36,7 +36,7 @@ export interface DoctorEngine {
 
 export type Program = "node" | "python";
 
-const liveGroups = new Set<number>();
+const liveGroups = new Map<number, NodeJS.Signals>();
 
 function killGroup(pid: number, signal: NodeJS.Signals): void {
     try {
@@ -52,8 +52,8 @@ function killGroup(pid: number, signal: NodeJS.Signals): void {
 }
 
 export function stopLiveRuns(): void {
-    for (const pid of liveGroups) {
-        killGroup(pid, "SIGKILL");
+    for (const [pid, stopSignal] of liveGroups) {
+        killGroup(pid, stopSignal);
     }
 }
 
@@ -94,8 +94,9 @@ export function runProgram(
                   options,
               );
     const { pid } = child;
+    const stopSignal = terminal ? "SIGTERM" : "SIGKILL";
     if (pid !== undefined) {
-        liveGroups.add(pid);
+        liveGroups.set(pid, stopSignal);
     }
     let stdout = "";
     let stderr = "";
@@ -112,7 +113,7 @@ export function runProgram(
     const deadline = setTimeout(() => {
         timedOut = true;
         if (pid !== undefined) {
-            killGroup(pid, terminal ? "SIGTERM" : "SIGKILL");
+            killGroup(pid, stopSignal);
         }
     }, timeoutMs);
     return new Promise((resolveResult, reject) => {

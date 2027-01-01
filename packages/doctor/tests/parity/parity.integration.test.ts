@@ -69,6 +69,8 @@ function describeParity(engine: DoctorEngine): void {
 
             const actual = await transcribe(engine, tree);
 
+            assert(JSON.stringify(actual)).not.toContain(CANARY);
+
             if (updating && engine === currentEngine) {
                 await record(path, actual);
             }

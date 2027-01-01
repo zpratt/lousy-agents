@@ -4,6 +4,11 @@ import { runProgram, stopLiveRuns } from "./__tests__/engine.js";
 
 const chance = new Chance();
 const PROGRAM_PROMPT = `${chance.word()}?`;
+const SURVIVES_HANG_UP = [
+    "import signal, time",
+    "signal.signal(signal.SIGHUP, signal.SIG_IGN)",
+    "time.sleep(30)",
+].join("\n");
 const SLEEPS_THROUGH_SIGTERM = [
     "import signal, sys, time",
     "signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))",
@@ -92,8 +97,15 @@ describe("D1 parity runner with a program that is not Node", () => {
 
 describe("D1 parity runner when the test process is stopped", () => {
     describe("when a run is still going", () => {
-        it("should stop it", async () => {
-            const running = run(SLEEPS_THROUGH_SIGTERM);
+        it.each([
+            { name: "without a terminal", terminal: undefined },
+            {
+                name: "on a terminal",
+                terminal: { prompt: PROGRAM_PROMPT, keys: "y" },
+            },
+        ])("should stop it $name", async ({ terminal }) => {
+            const running = run(SURVIVES_HANG_UP, terminal);
+            await new Promise((resume) => setTimeout(resume, 1_000));
 
             stopLiveRuns();
 
