@@ -11,7 +11,7 @@ Validates agent skills, custom agents, hook configurations, and instruction file
 - **Instruction Quality Analysis**: Scores feedback loop documentation across three dimensions (structural context, execution clarity, loop completeness)
 - **Line-Level Diagnostics**: Reports errors and warnings with exact line numbers
 - **Multiple Output Formats**: Human-readable (default), JSON, and reviewdog-compatible JSON Lines
-- **Configurable Rules**: Customize rule severity per-project via `lousy-agents.config.ts`
+- **Configurable Rules**: Customize rule severity per-project via `lousy-agents.config.json`
 - **Exit Codes**: Returns non-zero exit code when errors are found, enabling CI integration
 
 ## Discovery locations
@@ -76,39 +76,38 @@ Intentional policy differences (not catalog drift):
 
 ## Configuration
 
-The lint command supports per-rule severity configuration through a `lousy-agents.config.ts` file (or any [c12-supported format](https://github.com/unjs/c12#readme)) placed in your project root.
+The lint command supports per-rule severity configuration through a `lousy-agents.config.json` file, or another [supported data file](#configuration-file-formats), placed in your project root.
 
 ### Configuration File
 
 Create a configuration file in your project root:
 
-```typescript
-// lousy-agents.config.ts
-export default {
-  lint: {
-    rules: {
-      agents: {
+```json
+{
+  "lint": {
+    "rules": {
+      "agents": {
         "agent/invalid-name-format": "warn",
-        "agent/name-mismatch": "off",
+        "agent/name-mismatch": "off"
       },
-      subagents: {
-        "subagent/name-mismatch": "off",
+      "subagents": {
+        "subagent/name-mismatch": "off"
       },
-      hooks: {
-        "hook/missing-timeout": "off",
+      "hooks": {
+        "hook/missing-timeout": "off"
       },
-      instructions: {
-        "instruction/command-outside-section": "off",
+      "instructions": {
+        "instruction/command-outside-section": "off"
       },
-      skills: {
-        "skill/missing-allowed-tools": "error",
+      "skills": {
+        "skill/missing-allowed-tools": "error"
       },
-      mcpServers: {
-        "mcpserver/invalid-config": "warn",
-      },
-    },
-  },
-};
+      "mcpServers": {
+        "mcpserver/invalid-config": "warn"
+      }
+    }
+  }
+}
 ```
 
 ### Severity Levels
@@ -132,15 +131,16 @@ When no configuration file is found, or when a rule is not specified in the conf
 
 ### Configuration File Formats
 
-The configuration is loaded using [c12](https://github.com/unjs/c12) with the name `lousy-agents`. Supported formats include:
+The configuration is loaded using [c12](https://github.com/unjs/c12) with the name `lousy-agents`. Only data files are read:
 
-- `lousy-agents.config.ts`
-- `lousy-agents.config.mjs`
-- `lousy-agents.config.js`
-- `.lousy-agentsrc.json`
-- `.lousy-agentsrc.yaml`
+- `lousy-agents.config.json`, `.jsonc`, `.json5`, `.yaml`, `.yml` or `.toml`, in the project root or in `.config/`
+- `.lousy-agentsrc`, with one `key=value` per line
 
-> **Security note**: Configuration files (`.ts`, `.mjs`, `.js`) execute code at load time. Treat them with the same rigor as source code. The lint command only loads configuration from the target directory being linted.
+Keep one configuration file. `.lousy-agentsrc.json` and `.lousy-agentsrc.yaml` are not read.
+
+JavaScript and TypeScript config files (`.js`, `.ts`, `.mjs`, `.cjs`, `.mts`, `.cts`, or no extension) are refused, because loading one would run code from the project being linted. The command stops with an error that names the file. Move its settings into a data file, then delete it.
+
+The `extends` key is ignored with a warning: configuration is never fetched or read from another location. Copy any shared rules into your own file.
 
 ## Usage
 

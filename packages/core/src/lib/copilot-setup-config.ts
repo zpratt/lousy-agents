@@ -3,7 +3,6 @@
  * Uses c12 for configuration loading, allowing runtime customization.
  */
 
-import { loadConfig } from "c12";
 import { z } from "zod";
 import type {
     PackageManagerType,
@@ -14,6 +13,7 @@ import {
     DEFAULT_COPILOT_SETUP_CONFIG,
     PACKAGE_MANAGER_INSTALL_COMMANDS,
 } from "../entities/copilot-setup-config.js";
+import { loadDataConfig } from "./load-data-config.js";
 
 export type {
     CopilotSetupConfig,
@@ -160,7 +160,7 @@ export function validateCopilotSetupConfig(
 export async function loadCopilotSetupConfig(
     cwd?: string,
 ): Promise<CopilotSetupConfig> {
-    const { config } = await loadConfig<CopilotSetupConfig>({
+    const { config } = await loadDataConfig<CopilotSetupConfig>({
         name: "lousy-agents",
         cwd,
         defaults: DEFAULT_COPILOT_SETUP_CONFIG,

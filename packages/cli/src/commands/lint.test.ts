@@ -583,8 +583,8 @@ describe("lint command", () => {
                 "---\nname: my-skill\ndescription: A test skill\n---\n# My Skill\n",
             );
             await writeFile(
-                join(testDir, "lousy-agents.config.ts"),
-                `export default {
+                join(testDir, "lousy-agents.config.json"),
+                JSON.stringify({
                     lint: {
                         rules: {
                             skills: {
@@ -592,7 +592,7 @@ describe("lint command", () => {
                             },
                         },
                     },
-                };`,
+                }),
             );
 
             // Act - use JSON format to capture and verify diagnostics
@@ -645,8 +645,8 @@ describe("lint command", () => {
                 "---\ndescription: Missing name field\n---\n# my-skill\n",
             );
             await writeFile(
-                join(testDir, "lousy-agents.config.ts"),
-                `export default {
+                join(testDir, "lousy-agents.config.json"),
+                JSON.stringify({
                     lint: {
                         rules: {
                             skills: {
@@ -655,7 +655,7 @@ describe("lint command", () => {
                             },
                         },
                     },
-                };`,
+                }),
             );
 
             // Act
@@ -675,8 +675,8 @@ describe("lint command", () => {
         it("should exit with code 1 and log an error", async () => {
             // Arrange
             await writeFile(
-                join(testDir, "lousy-agents.config.ts"),
-                `export default {
+                join(testDir, "lousy-agents.config.json"),
+                JSON.stringify({
                     lint: {
                         rules: {
                             skills: {
@@ -684,7 +684,7 @@ describe("lint command", () => {
                             },
                         },
                     },
-                };`,
+                }),
             );
 
             // Act
@@ -716,8 +716,8 @@ describe("lint command", () => {
                 JSON.stringify({ scripts: { test: "vitest run" } }),
             );
             await writeFile(
-                join(testDir, "lousy-agents.config.ts"),
-                `export default {
+                join(testDir, "lousy-agents.config.json"),
+                JSON.stringify({
                     lint: {
                         rules: {
                             instructions: {
@@ -726,7 +726,7 @@ describe("lint command", () => {
                             },
                         },
                     },
-                };`,
+                }),
             );
 
             // Act - capture consola.warn calls to verify suggestion suppression

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadConfig } from "c12";
+import { loadDataConfig } from "@lousy-agents/core/lib/load-data-config.js";
 import { consola } from "consola";
 import type {
     FilesystemNode,
@@ -461,7 +461,7 @@ function buildRestApiStructure(): FilesystemStructure {
  * Note: project structures are lazy-loaded only when requested
  */
 export async function loadInitConfig(): Promise<LousyAgentsConfig> {
-    const { config } = await loadConfig<LousyAgentsConfig>({
+    const { config } = await loadDataConfig<LousyAgentsConfig>({
         name: "lousy-agents",
         defaults: {
             structures: {},
