@@ -133,6 +133,7 @@ export async function walkWithNoshow(
         },
         depthLimitReached,
         presence: presenceVerdicts({
+            files: discovery.files,
             brokenRules: discovery.brokenRules,
             notices: discovery.deepNotices,
         }),

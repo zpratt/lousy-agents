@@ -1,9 +1,12 @@
 /**
  * What a scan of noshow says about a presence criterion. `missing` is noshow's
- * own finding. `undecided` means noshow could not look everywhere the file may
+ * own finding, `present` that it saw a file the rule looks for, and
+ * `not-in-use` that it saw none and still reports nothing, because it does not
+ * count the harness as used. `undecided` means noshow could not look everywhere the file may
  * be, so doctor's own rule decides.
  */
-export type PresenceVerdict = "missing" | "present" | "undecided";
+export type PresenceVerdict =
+    "missing" | "present" | "not-in-use" | "undecided";
 
 /** Verdicts by doctor's criterion id. */
 export type PresenceVerdicts = ReadonlyMap<string, PresenceVerdict>;

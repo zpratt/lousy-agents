@@ -84,7 +84,21 @@ function hides(notice: Notice, rule: PresenceRule): boolean {
     );
 }
 
+/** Whether a file is one of the rule's paths or lies below one of its folders. */
+function isOneOf(file: string, rule: PresenceRule): boolean {
+    return rule.paths.some(
+        (wanted) =>
+            file === wanted ||
+            (wanted.endsWith("/") && file.startsWith(wanted)) ||
+            (rule.anywhere &&
+                !wanted.includes("/") &&
+                file.endsWith(`/${wanted}`)),
+    );
+}
+
 export function presenceVerdicts(input: {
+    /** The files noshow walked, ignored ones left out */
+    readonly files: readonly string[];
     readonly brokenRules: ReadonlySet<string>;
     /** Notices that stop no run, of the run that read the whole tree */
     readonly notices: readonly Notice[];
@@ -96,9 +110,12 @@ export function presenceVerdicts(input: {
         if (input.brokenRules.has(`noshow/${rule.criterion}`)) {
             return "missing";
         }
-        return unseen.some((notice) => hides(notice, rule))
-            ? "undecided"
-            : "present";
+        if (unseen.some((notice) => hides(notice, rule))) {
+            return "undecided";
+        }
+        return input.files.some((file) => isOneOf(file, rule))
+            ? "present"
+            : "not-in-use";
     };
     return new Map(
         PRESENCE_RULES.map((rule) => [rule.criterion, verdict(rule)]),

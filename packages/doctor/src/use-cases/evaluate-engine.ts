@@ -408,6 +408,15 @@ export function evaluate(
             continue;
         }
 
+        const verdict = ctx.presence?.get(criterion.id);
+        // Codex is not in use to noshow where only .agents/skills/ is there.
+        if (
+            verdict === "present" ||
+            (verdict === "not-in-use" && criterion.id === "missing-agents-md")
+        ) {
+            continue;
+        }
+
         const harnesses = new Set(ctx.records.map((r) => r.harness));
         if (
             criterion.appliesToHarness !== "all" &&
