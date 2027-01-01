@@ -171,8 +171,10 @@ export async function runNoshowScan(
         return checked;
     }
     return new Promise((resolve) => {
+        // The path comes from doctor's own package or from the operator's
+        // environment, never from the scanned repository; no shell and no argument.
         const child = execFile(
-            checked.program,
+            checked.program, // nosemgrep: detect-child-process
             [],
             {
                 cwd: tmpdir(),
