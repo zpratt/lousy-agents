@@ -149,4 +149,44 @@ describe("noshow notice table", () => {
             });
         });
     });
+
+    describe("#1788.5 when an exclusion pattern depends on the repository's folder", () => {
+        it("should say to fix the settings file", () => {
+            const given = notice("harness-behavior-unverified", {
+                assumption: "claude_excludes_repository_folder",
+            });
+
+            expect(decideNotice(given)).toMatchObject({
+                nextStep: expect.stringContaining(".claude/settings.json"),
+            });
+        });
+    });
+
+    describe("#1788.5 when two imports in one file lie outside the repository", () => {
+        it("should tell the advisories apart by line and column", () => {
+            const line = chance.natural({ min: 1, max: 99 });
+            const given = notice("import-outside-root", { line, column: 1 });
+
+            expect(decideNotice(given)).toMatchObject({ line, column: 1 });
+        });
+    });
+
+    describe.each([
+        { code: "check-failed", detail: { rule_id: USED } },
+        {
+            code: "limit-reached",
+            detail: { limit: "max_findings_per_rule", rule_id: USED },
+        },
+        { code: "check-failed", detail: { reason: "unsupported_pattern" } },
+    ])("#1788.5 when $code stops the run", ({ code, detail }) => {
+        it("should name the rule or reason in its cause", () => {
+            const decision = decideNotice(notice(code, detail));
+
+            expect(decision).toMatchObject({
+                cause: expect.stringContaining(
+                    detail.rule_id ?? String(detail.reason),
+                ),
+            });
+        });
+    });
 });
