@@ -1,7 +1,9 @@
 import { execFile } from "node:child_process";
+import { realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { isAbsolute } from "node:path";
+import { dirname, isAbsolute, resolve as resolvePath } from "node:path";
 import { escapeControlCharacters } from "@lousy-agents/core/entities/terminal-escape.js";
+import { isPathWithinRoot } from "@lousy-agents/core/gateways/file-system-utils.js";
 import { type Report, ScanAnswerSchema } from "./report.js";
 import type { ScanRequest } from "./request.js";
 
@@ -79,18 +81,49 @@ function describeFailure(
     );
 }
 
+/**
+ * Why the program must not be run, if so. A relative path would be looked up
+ * from the working directory or PATH, and the scanned folder must never choose
+ * what runs, whether the program lies in it or is only linked from it.
+ */
+async function refusal(
+    binaryPath: string,
+    root: string,
+): Promise<ScanOutcome | undefined> {
+    if (!isAbsolute(binaryPath)) {
+        return failed(
+            "the path of the noshow engine is not absolute",
+            "give its full path",
+        );
+    }
+    let candidates: string[];
+    try {
+        candidates = [
+            resolvePath(binaryPath),
+            await realpath(dirname(binaryPath)),
+            await realpath(binaryPath),
+        ];
+    } catch {
+        return failed("the noshow engine is not there", REINSTALL);
+    }
+    return candidates.some((path) => isPathWithinRoot(root, path))
+        ? failed(
+              "the noshow engine is inside the scanned folder",
+              "use an engine from outside it",
+          )
+        : undefined;
+}
+
 /** Runs the engine once: no shell, no argument, the request on stdin. */
-export function runNoshowScan(
+export async function runNoshowScan(
     binaryPath: string,
     request: ScanRequest,
     limits: Partial<EngineLimits> = {},
 ): Promise<ScanOutcome> {
     const applied = { ...DEFAULT_ENGINE_LIMITS, ...limits };
-    // A relative path would be looked up from the working directory or PATH.
-    if (!isAbsolute(binaryPath)) {
-        return Promise.resolve(
-            failed("the noshow engine is not there", REINSTALL),
-        );
+    const refused = await refusal(binaryPath, request.root);
+    if (refused !== undefined) {
+        return refused;
     }
     return new Promise((resolve) => {
         const child = execFile(
