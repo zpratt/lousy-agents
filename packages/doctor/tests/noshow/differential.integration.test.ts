@@ -1,4 +1,4 @@
-// #1797: every import, mention and presence form, run with the switch off and
+// #1797: import, mention and presence forms, run with the switch off and
 // on, with Git's own ignored list. A result may differ only as an entry of the
 // approval list in #1775 says, and each row that differs names its entry.
 import { join } from "node:path";
@@ -9,16 +9,46 @@ import { type Run, runDoctorOn } from "./__tests__/run-doctor-on.js";
 const engineDirectory = process.env.NOSHOW_ENGINE_DIR;
 const engine = join(engineDirectory ?? "", "noshow-scan");
 
+/** How severe each finding is, and whether it fails the run. */
+const LEVELS: Readonly<Record<string, string>> = {
+    "broken-claude-mention": "high defect",
+    "excluded-agent-file": "medium advisory",
+    "external-claude-import": "medium advisory",
+    "malformed-claude-import": "high defect",
+    "missing-agents-md": "high defect",
+    "missing-claude-md": "high defect",
+    "missing-copilot-instructions": "critical defect",
+    "shadowed-claude-import": "high defect",
+    "suspect-claude-import": "medium advisory",
+    "too-deep-claude-import": "high defect",
+    "unread-claude-import": "medium advisory",
+};
+
 const Report = z.object({
     findings: z
         .array(
             z.looseObject({
                 criterionId: z.string(),
+                severity: z.string(),
                 classification: z.string(),
             }),
         )
         .default([]),
 });
+
+/** Findings whose severity or class is not the one their id always has. */
+function misgraded(run: Run): string[] {
+    const findings = run.stdout
+        ? Report.parse(JSON.parse(run.stdout)).findings
+        : [];
+    return findings.flatMap(({ criterionId, severity, classification }) => {
+        const level = LEVELS[criterionId];
+        const seen = `${severity} ${classification}`;
+        return level === undefined || level === seen
+            ? []
+            : [`${criterionId} ${seen}`];
+    });
+}
 
 /** The exit code and the findings, without wording. */
 function results(run: Run) {
@@ -80,6 +110,7 @@ interface Form {
     readonly files: Record<string, string>;
     readonly links?: Record<string, string>;
     readonly hardLinks?: Record<string, string>;
+    readonly dangling?: string[];
 }
 
 const same = (form: string, files: Record<string, string>): Form => ({
@@ -95,6 +126,30 @@ const listed = (
 ): Form => ({ form, entry, differs, files, ...more });
 
 const IMPORT_FORMS: readonly Form[] = [
+    listed(
+        "C2",
+        "a hard-linked imported file with a missing import",
+        "0>1 +malformed-claude-import -unread-claude-import",
+        { ...md("@docs/h.md"), "docs/h.md": "@missing.md\n" },
+        { hardLinks: { "docs/second.md": "docs/h.md" } },
+    ),
+    listed(
+        "C2",
+        "a link that loops",
+        "0>1 +malformed-claude-import -unread-claude-import",
+        md("@loop-a.md"),
+        {
+            links: { "loop-a.md": "loop-b.md", "loop-b.md": "loop-a.md" },
+            dangling: ["loop-a.md", "loop-b.md"],
+        },
+    ),
+    listed(
+        "C11",
+        "a hard-linked import that is there",
+        "-unread-claude-import",
+        { ...md("@docs/h.md"), "docs/h.md": NOTES },
+        { hardLinks: { "docs/second.md": "docs/h.md" } },
+    ),
     same("a missing import at the line start", md("@gone.md")),
     same("a missing path with an escaped space", md("@my\\ file.md")),
     same("an import that is there", { ...md("@a.md"), "a.md": NOTES }),
@@ -308,6 +363,7 @@ describe.skipIf(!engineDirectory).each([
             const on = await runDoctorOn(staged, engine);
 
             expect(difference(off, on)).toBe(differs);
+            expect([...misgraded(off), ...misgraded(on)]).toEqual([]);
         },
     );
 });
