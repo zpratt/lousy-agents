@@ -332,3 +332,25 @@ describe.skipIf(!engineDirectory)("#1796.5 the unread-file note", () => {
         expect(note?.description).toContain("links");
     });
 });
+
+describe.skipIf(!engineDirectory)("#1796.3 a file named but never read", () => {
+    it("should still be checked by doctor", async () => {
+        const run = await runDoctorOn(
+            {
+                files: {
+                    ".gitignore": "d/\n",
+                    "CLAUDE.md": "@d/1.md\n",
+                    "d/1.md": "@2.md\n",
+                    "d/2.md": "@3.md\n",
+                    "d/3.md": "@4.md\n",
+                    "d/4.md": "@../.claude/hooks/h.md\n",
+                    ".claude/hooks/h.md": "@gone.md\n",
+                },
+                git: {},
+            },
+            engine,
+        );
+
+        expect(summary(run)).toEqual(FAILS_MALFORMED);
+    });
+});
