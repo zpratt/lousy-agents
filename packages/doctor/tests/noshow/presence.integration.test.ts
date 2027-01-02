@@ -31,7 +31,7 @@ const FELL_BACK = "doctor's own rule";
 const SKILL = "---\nname: one\ndescription: One.\n---\n# One\n";
 
 describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
-    it("#1795.1 C6 (needs approval) should report a Claude setup with no instructions", async () => {
+    it("#1795.1 C6 should report a Claude setup with no instructions", async () => {
         const tree = { files: { ".claude/settings.json": "{}\n" } };
 
         const before = await runDoctorOn(tree, undefined);
@@ -61,7 +61,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
             files: { ".agents/skills/one/SKILL.md": SKILL },
         },
     ])(
-        "#1795.1 C10 (needs approval) should not report $criterion when only $only is there",
+        "#1795.1 C10 should not report $criterion when only $only is there",
         async ({ criterion, files }) => {
             const before = await runDoctorOn({ files }, undefined);
             const after = await runDoctorOn({ files }, engine);
@@ -79,7 +79,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
         },
     };
 
-    it("#1795.3 C18 (needs approval) should name each excluded file in an advisory that does not fail", async () => {
+    it("#1795.3 C18 should name each excluded file in an advisory that does not fail", async () => {
         const run = await runDoctorOn(excluded, engine);
 
         expect(findings(run, "excluded-agent-file")).toMatchObject([
@@ -91,7 +91,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
         expect(run.exitCode).toBe(0);
     });
 
-    it("#1795.3 C18 (needs approval) should give an advisory for an import of an excluded file", async () => {
+    it("#1795.3 C18 should give an advisory for an import of an excluded file", async () => {
         const run = await runDoctorOn(
             {
                 files: {
@@ -121,7 +121,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
             files: { ".github/agents/a.md": "# A\n" },
         },
     ])(
-        "#1795.2 C19 (needs approval) should decide $criterion itself, and say so, when $link dangles",
+        "#1795.2 C19 should decide $criterion itself, and say so, when $link dangles",
         async ({ link, criterion, files }) => {
             const run = await runDoctorOn(
                 { files, links: { [link]: "gone.md" }, dangling: [link] },
@@ -134,7 +134,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
         },
     );
 
-    it("#1795.2 C19 (needs approval) should decide itself, and say so, when a folder that may hold the file cannot be read", async () => {
+    it("#1795.2 C19 should decide itself, and say so, when a folder that may hold the file cannot be read", async () => {
         const stub = await stubEngine(
             "unreadable",
             answerWith(
@@ -203,7 +203,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
 describe.skipIf(!engineDirectory)(
     "#1795 a harness noshow sees no use of",
     () => {
-        it("#1795.1 C16 (needs approval) should not report Copilot instructions as missing when only .vscode/mcp.json is there", async () => {
+        it("#1795.1 C16 should not report Copilot instructions as missing when only .vscode/mcp.json is there", async () => {
             const tree = {
                 files: {
                     ".vscode/mcp.json":
@@ -225,7 +225,7 @@ describe.skipIf(!engineDirectory)(
 describe.skipIf(!engineDirectory)(
     "#1795 C17 a Claude setup with no instructions",
     () => {
-        it("#1795.1 C17 (needs approval) should report it when .claude/ holds only a subagent", async () => {
+        it("#1795.1 C17 should report it when .claude/ holds only a subagent", async () => {
             const tree = { files: { ".claude/agents/a.md": SKILL } };
 
             const before = await runDoctorOn(tree, undefined);
@@ -235,7 +235,7 @@ describe.skipIf(!engineDirectory)(
             expect(findings(after, "missing-claude-md")).toHaveLength(1);
         });
 
-        it("#1795.1 C20 (needs approval) should not report it when the only instructions are rules in a subfolder", async () => {
+        it("#1795.1 C20 should not report it when the only instructions are rules in a subfolder", async () => {
             const tree = { files: { "sub/.claude/rules/r.md": "# Rule\n" } };
 
             const before = await runDoctorOn(tree, undefined);
@@ -243,6 +243,34 @@ describe.skipIf(!engineDirectory)(
 
             expect(findings(before, "missing-claude-md")).toHaveLength(1);
             expect(findings(after, "missing-claude-md")).toEqual([]);
+        });
+
+        it("#1795.1 C20 should count rules in a folder deeper than doctor lists files", async () => {
+            const tree = {
+                files: {
+                    ".claude/settings.json": "{}\n",
+                    "a/b/c/d/e/f/g/h/i/j/.claude/rules/r.md": "# Rule\n",
+                },
+            };
+
+            const after = await runDoctorOn(tree, engine);
+
+            expect(findings(after, "missing-claude-md")).toEqual([]);
+        });
+
+        it("#1795.1 C17 should say why a CLAUDE.md in a skipped folder does not count", async () => {
+            const tree = {
+                files: {
+                    ".claude/settings.json": "{}\n",
+                    "dist/CLAUDE.md": "# Notes\n",
+                },
+            };
+
+            const after = await runDoctorOn(tree, engine);
+
+            expect(
+                JSON.stringify(findings(after, "missing-claude-md")),
+            ).toContain("node_modules/, dist/");
         });
 
         it("#1795.1 should count rules under .claude/rules/ in any folder as instructions", async () => {
