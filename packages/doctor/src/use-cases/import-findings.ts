@@ -290,8 +290,11 @@ export function importFindings(
     }
     for (const silent of verdicts.silent ?? []) {
         const { path, target } = silent;
+        // noshow leaves punctuation after a line number out of the path.
+        const named = fileOf(target).replace(/(?<=:\d+)[^\p{L}\p{N}/]+$/u, "");
         if (
             !covered.has(key(path, fileOf(target))) &&
+            !covered.has(key(path, named)) &&
             !checksItself(path, verdicts)
         ) {
             add("suspect-claude-import", [silentPlace(silent)], 0);
