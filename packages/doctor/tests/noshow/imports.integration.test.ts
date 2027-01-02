@@ -354,3 +354,61 @@ describe.skipIf(!engineDirectory)("#1796.3 a file named but never read", () => {
         expect(summary(run)).toEqual(FAILS_MALFORMED);
     });
 });
+
+describe.skipIf(!engineDirectory)(
+    "#1796.2 C12 a failure noshow says nothing about",
+    () => {
+        it.each([
+            {
+                case: "a missing import with a line number",
+                path: "CLAUDE.md",
+                written: "@./src/gone.ts:12",
+                files: { "CLAUDE.md": "# A\nsee @./src/gone.ts:12\n" },
+            },
+            {
+                case: "a command mention under node_modules/",
+                path: ".claude/commands/c.md",
+                written: "@node_modules/p/x.md",
+                files: {
+                    "CLAUDE.md": NOTES,
+                    ".claude/commands/c.md": "# C\n@node_modules/p/x.md\n",
+                },
+            },
+            {
+                case: "a skill mention under dist/",
+                path: ".claude/skills/k/SKILL.md",
+                written: "@dist/y.md",
+                files: {
+                    "CLAUDE.md": NOTES,
+                    ".claude/skills/k/SKILL.md": skill("@dist/y.md"),
+                },
+            },
+        ])(
+            "should advise on $case, naming the file, the line and a next step",
+            async ({ path, written, files }) => {
+                const run = await switched(files);
+
+                expect(summary(run)).toEqual([
+                    "suspect-claude-import medium advisory",
+                ]);
+                const line = path.endsWith("SKILL.md") ? 5 : 2;
+                const [finding] = importFindings(run);
+                expect(finding.description).toContain(
+                    `${path}:${line} ${written}: `,
+                );
+                expect(finding.description).toContain("code span");
+                expect(run.exitCode).toBe(0);
+            },
+        );
+
+        it("should say nothing when the mention is there from the root", async () => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/commands/c.md": "@node_modules/p/x.md\n",
+                "node_modules/p/x.md": NOTES,
+            });
+
+            expect(summary(run)).toEqual([]);
+        });
+    },
+);
