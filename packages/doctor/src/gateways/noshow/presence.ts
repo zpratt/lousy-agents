@@ -102,6 +102,8 @@ function isOneOf(file: string, rule: PresenceRule): boolean {
 export function presenceVerdicts(input: {
     /** The files noshow walked, ignored ones left out */
     readonly files: readonly string[];
+    /** The same at any depth, where nested rules may lie */
+    readonly everyFile: readonly string[];
     readonly brokenRules: ReadonlySet<string>;
     /** Notices that stop no run, of the run that read the whole tree */
     readonly notices: readonly Notice[];
@@ -109,7 +111,7 @@ export function presenceVerdicts(input: {
     const unseen = input.notices.filter(
         (notice) => notice.incomplete || UNCOUNTED_LINKS.has(notice.code),
     );
-    const hasNestedRule = input.files.some((file) =>
+    const hasNestedRule = input.everyFile.some((file) =>
         NESTED_CLAUDE_RULE.test(file),
     );
     const verdict = (rule: PresenceRule): PresenceVerdict => {
