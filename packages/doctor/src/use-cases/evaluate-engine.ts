@@ -406,6 +406,10 @@ export function evaluate(
             continue;
         }
 
+        if (ctx.imports && criterion.id === "unread-claude-import") {
+            continue;
+        }
+
         const verdict = ctx.presence?.get(criterion.id);
         if (verdict === "present" || verdict === "not-in-use") {
             continue;

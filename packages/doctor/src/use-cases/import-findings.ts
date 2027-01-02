@@ -7,6 +7,7 @@ import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
 const MAX_PLACES = 10;
 
 type GroupedId =
+    | "unread-claude-import"
     | "suspect-claude-import"
     | "broken-claude-mention"
     | "shadowed-claude-import"
@@ -50,6 +51,11 @@ const GROUPED: Readonly<
         classification: "advisory",
         lead: "These @ paths name no file that Claude Code can load, and they may not be meant as imports.",
     },
+    "unread-claude-import": {
+        severity: "medium",
+        classification: "advisory",
+        lead: "These Claude @imports point to files that doctor does not read, so nothing here checks their content.",
+    },
 };
 
 function key(path: string, target: string | undefined): string {
@@ -67,6 +73,13 @@ const UNJUDGED =
 function checksItself(path: string): boolean {
     return UNJUDGED.test(path);
 }
+
+const UNREAD_REASONS: readonly string[] = [
+    "hard-link",
+    "not-regular",
+    "too-large",
+    "unreadable",
+];
 
 /** The imports doctor's own parser finds to name a file that is not there. */
 function ownFailures(records: readonly InventoryRecord[]) {
@@ -88,6 +101,12 @@ function groupOf(
     judged: JudgedImport,
     failsToday: (path: string) => boolean,
 ): GroupedId | undefined {
+    if (judged.rule === "external") {
+        return undefined;
+    }
+    if (judged.rule === "unread") {
+        return "unread-claude-import";
+    }
     if (judged.places.some((place) => failsToday(place.path))) {
         return "malformed-claude-import";
     }
@@ -104,10 +123,7 @@ function groupOf(
     if (newlyFails) {
         return "malformed-claude-import";
     }
-    const judgesImport = judged.rule !== "unread" && judged.rule !== "external";
-    return judgesImport && !judged.blocking
-        ? "suspect-claude-import"
-        : undefined;
+    return judged.blocking ? undefined : "suspect-claude-import";
 }
 
 /** noshow's wording without its name, and with a way out of a failing finding. */
@@ -183,7 +199,7 @@ export function importFindings(
         if (id !== undefined) {
             add(
                 id,
-                placesOf(judged, id !== "suspect-claude-import"),
+                placesOf(judged, GROUPED[id].classification === "defect"),
                 judged.placesLeftOut,
             );
         }
@@ -201,6 +217,27 @@ export function importFindings(
                 ],
                 0,
             );
+        }
+    }
+
+    for (const record of records) {
+        if (record.harness !== "claude" || !checksItself(record.path)) {
+            continue;
+        }
+        for (const edge of record.edges) {
+            if (edge.malformed && UNREAD_REASONS.includes(edge.reason ?? "")) {
+                add(
+                    "unread-claude-import",
+                    [
+                        {
+                            path: record.path,
+                            line: 0,
+                            text: `${record.path} @${edge.target}: not read.`,
+                        },
+                    ],
+                    0,
+                );
+            }
         }
     }
 
