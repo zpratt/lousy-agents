@@ -243,3 +243,39 @@ describe.skipIf(!engineDirectory)("#1796 import findings from noshow", () => {
         );
     });
 });
+
+describe.skipIf(!engineDirectory)(
+    "#1796 the report beside the findings",
+    () => {
+        const malformed = (run: Run) =>
+            parse(run).edges.filter((edge) => edge.malformed);
+
+        it("#1796.6 should leave an edge of another harness broken where noshow does not read the file", async () => {
+            const files = { "CLAUDE.md": NOTES, "AGENTS.md": "@gone.md\n" };
+
+            const run = await switched(files);
+
+            expect(malformed(run)).toMatchObject([{ to: "gone.md" }]);
+        });
+
+        it("#1796.6 should give one edge for a missing import with a #section", async () => {
+            const run = await switched({ "CLAUDE.md": "@./gone.md#part\n" });
+
+            expect(parse(run).edges).toHaveLength(1);
+            expect(malformed(run)).toHaveLength(1);
+        });
+
+        it("#1796.5 should not say imports are left out when noshow checked them all", async () => {
+            const run = await switched({
+                "CLAUDE.md": Array.from(
+                    { length: 300 },
+                    (_, index) => `@gone-${index}.md`,
+                ).join("\n"),
+            });
+
+            expect(
+                parse(run).findings.map((finding) => finding.criterionId),
+            ).not.toContain("import-limit-reached");
+        });
+    },
+);
