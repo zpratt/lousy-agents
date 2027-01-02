@@ -401,6 +401,24 @@ describe.skipIf(!engineDirectory)(
             },
         );
 
+        it.each([".", ",", ")", "-20", "-20.", ":5"])(
+            "should advise on a line number followed by %s",
+            async (after) => {
+                const written = `@./src/gone.ts:12${after}`;
+
+                const run = await switched({
+                    "CLAUDE.md": `# A\n(see ${written}\n`,
+                });
+
+                expect(summary(run)).toEqual([
+                    "suspect-claude-import medium advisory",
+                ]);
+                expect(importFindings(run)[0]?.description).toContain(
+                    `CLAUDE.md:2 ${written}: `,
+                );
+            },
+        );
+
         it("should say nothing when the mention is there from the root", async () => {
             const run = await switched({
                 "CLAUDE.md": NOTES,
