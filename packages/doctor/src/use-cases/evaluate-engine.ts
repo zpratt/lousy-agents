@@ -17,6 +17,8 @@ import {
     type IntentLoadStatus,
     isIntentRejected,
 } from "../entities/intent-load.js";
+import { importFindings } from "./import-findings.js";
+import type { ImportVerdicts } from "./import-verdicts.js";
 import {
     NOSHOW_DESCRIPTIONS,
     OWN_RULE_NOTE,
@@ -29,6 +31,8 @@ interface EvaluationContext {
     intent: DeclaredIntentArtifact | null;
     /** How the intent file load went; omitted means absent when intent is null. */
     intentLoadStatus?: IntentLoadStatus;
+    /** Present when noshow judged the imports */
+    imports?: ImportVerdicts | undefined;
     /** Present when noshow judged the presence criteria */
     presence?: PresenceVerdicts | undefined;
 }
@@ -392,6 +396,20 @@ export function evaluate(
             criterion.appliesToArchetype &&
             criterion.appliesToArchetype !== "all" &&
             ctx.classification.archetype !== criterion.appliesToArchetype
+        ) {
+            continue;
+        }
+
+        // Not behind the harness check: noshow says which files it judged.
+        if (ctx.imports && criterion.id === "malformed-claude-import") {
+            findings.push(...importFindings(ctx.imports, ctx.records));
+            continue;
+        }
+
+        if (
+            ctx.imports &&
+            (criterion.id === "unread-claude-import" ||
+                criterion.id === "external-claude-import")
         ) {
             continue;
         }

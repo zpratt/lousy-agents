@@ -16,6 +16,9 @@ import {
     discoveryLimitFindings,
 } from "./discovery-limit-finding.js";
 import { evaluate } from "./evaluate-engine.js";
+import { applyImportVerdicts } from "./import-edges.js";
+import { checksItself } from "./import-judged.js";
+import type { ImportVerdicts } from "./import-verdicts.js";
 import {
     type McpConfigDefectNotice,
     mcpConfigFindings,
@@ -54,6 +57,8 @@ export interface RepositoryScan {
      * record is invented for that file.
      */
     mcpConfigDefects?: readonly McpConfigDefectNotice[];
+    /** Present when noshow judged the imports */
+    imports?: ImportVerdicts;
     /** Present when noshow judged the presence criteria */
     presence?: PresenceVerdicts;
     /** Files claudeMdExcludes keeps Claude Code from loading */
@@ -154,15 +159,29 @@ async function completeRun(
             intent: loaded.intent,
             intentLoadStatus: loaded.report.status,
             presence: scan.presence,
+            imports: scan.imports,
         }),
         ...configFindings,
     ];
     return {
         kind: "evaluated",
         ...base,
+        ...(scan.imports
+            ? { records: applyImportVerdicts(records, scan.imports) }
+            : {}),
         findings,
         intentLoad: loaded.report,
     };
+}
+
+/** noshow checks every import of the files it reads, whatever their number. */
+function uncheckedImports(
+    notice: ImportLimitNotice | undefined,
+    verdicts: ImportVerdicts,
+): ImportLimitNotice | undefined {
+    const files =
+        notice?.files.filter((file) => checksItself(file, verdicts)) ?? [];
+    return notice && files.length > 0 ? { ...notice, files } : undefined;
 }
 
 export async function runDoctor(
@@ -180,9 +199,16 @@ export async function runDoctor(
                 scan.entryLimit,
             ),
             ...skippedSymlinkFindings(scan.skippedOutsideRoot ?? []),
-            ...importLimitFindings(scan.importLimit),
+            ...importLimitFindings(
+                scan.imports
+                    ? uncheckedImports(scan.importLimit, scan.imports)
+                    : scan.importLimit,
+            ),
             ...excludedFileFindings(scan.excludedFiles ?? []),
-            ...unreadFileFindings(scan.unreadFiles ?? []),
+            ...unreadFileFindings(
+                scan.unreadFiles ?? [],
+                scan.imports !== undefined,
+            ),
         ],
     };
     try {
