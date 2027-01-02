@@ -6,7 +6,7 @@ import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
 
 const MAX_PLACES = 10;
 
-type GroupedId = "malformed-claude-import";
+type GroupedId = "too-deep-claude-import" | "malformed-claude-import";
 
 interface Place {
     readonly path: string;
@@ -24,6 +24,11 @@ const GROUPED: Readonly<
         severity: "high",
         classification: "defect",
         lead: "A Claude @import reference points to a file inside the repository that does not exist.",
+    },
+    "too-deep-claude-import": {
+        severity: "high",
+        classification: "defect",
+        lead: "Claude Code follows imports only four hops deep, so it never loads these.",
     },
 };
 
@@ -53,6 +58,9 @@ function groupOf(
 ): GroupedId | undefined {
     if (judged.places.some((place) => failsToday(place.path))) {
         return "malformed-claude-import";
+    }
+    if (judged.rule === "too-deep" && judged.blocking) {
+        return "too-deep-claude-import";
     }
     const newlyFails = judged.rule === "malformed" && judged.blocking;
     return newlyFails ? "malformed-claude-import" : undefined;
