@@ -235,6 +235,16 @@ describe.skipIf(!engineDirectory)(
             expect(findings(after, "missing-claude-md")).toHaveLength(1);
         });
 
+        it("#1795.1 C20 (needs approval) should not report it when the only instructions are rules in a subfolder", async () => {
+            const tree = { files: { "sub/.claude/rules/r.md": "# Rule\n" } };
+
+            const before = await runDoctorOn(tree, undefined);
+            const after = await runDoctorOn(tree, engine);
+
+            expect(findings(before, "missing-claude-md")).toHaveLength(1);
+            expect(findings(after, "missing-claude-md")).toEqual([]);
+        });
+
         it("#1795.1 should count rules under .claude/rules/ in any folder as instructions", async () => {
             const tree = {
                 files: {
