@@ -410,5 +410,18 @@ describe.skipIf(!engineDirectory)(
 
             expect(summary(run)).toEqual([]);
         });
+
+        it("should say nothing when the skill folder variable names a file that is there", async () => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/skills/k/SKILL.md": skill(
+                    // biome-ignore lint/suspicious/noTemplateCurlyInString: Claude Code's variable
+                    "@${CLAUDE_SKILL_DIR}/ref.md",
+                ),
+                ".claude/skills/k/ref.md": NOTES,
+            });
+
+            expect(summary(run)).toEqual([]);
+        });
     },
 );
