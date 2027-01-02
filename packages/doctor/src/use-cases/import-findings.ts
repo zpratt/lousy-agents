@@ -71,7 +71,7 @@ const UNJUDGED =
     /(^|\/)\.claude\/((agents|output-styles)\/|skills\/.+\/(?!SKILL\.md$)[^/]+$)/;
 
 /** Whether doctor's own check still speaks for this file. */
-function checksItself(path: string): boolean {
+export function checksItself(path: string): boolean {
     return UNJUDGED.test(path);
 }
 

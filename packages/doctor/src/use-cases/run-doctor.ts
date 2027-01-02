@@ -16,6 +16,7 @@ import {
     discoveryLimitFindings,
 } from "./discovery-limit-finding.js";
 import { evaluate } from "./evaluate-engine.js";
+import { applyImportVerdicts } from "./import-edges.js";
 import type { ImportVerdicts } from "./import-verdicts.js";
 import {
     type McpConfigDefectNotice,
@@ -164,6 +165,9 @@ async function completeRun(
     return {
         kind: "evaluated",
         ...base,
+        ...(scan.imports
+            ? { records: applyImportVerdicts(records, scan.imports) }
+            : {}),
         findings,
         intentLoad: loaded.report,
     };
