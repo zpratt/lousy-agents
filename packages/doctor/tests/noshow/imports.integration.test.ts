@@ -134,7 +134,7 @@ describe.skipIf(!engineDirectory)("#1796 import findings from noshow", () => {
             case: "a mention in a command that doctor fails today",
             files: {
                 "CLAUDE.md": NOTES,
-                ".claude/commands/c.md": "Read @gone.md\n",
+                ".claude/commands/c.md": "@gone.md\n",
             },
         },
     ])("#1796.2 should keep failing $case as malformed", async ({ files }) => {
@@ -165,7 +165,7 @@ describe.skipIf(!engineDirectory)("#1796 import findings from noshow", () => {
             case: "a command mention that is right from the root",
             files: {
                 "CLAUDE.md": NOTES,
-                ".claude/commands/c.md": "Read @docs/r.md\n",
+                ".claude/commands/c.md": "@docs/r.md\n",
                 "docs/r.md": NOTES,
             },
         },
