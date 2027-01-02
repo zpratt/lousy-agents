@@ -7,6 +7,7 @@ import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
 const MAX_PLACES = 10;
 
 type GroupedId =
+    | "broken-claude-mention"
     | "shadowed-claude-import"
     | "too-deep-claude-import"
     | "malformed-claude-import";
@@ -37,6 +38,11 @@ const GROUPED: Readonly<
         severity: "high",
         classification: "defect",
         lead: "Claude Code takes these imports for loaded already and never loads them.",
+    },
+    "broken-claude-mention": {
+        severity: "high",
+        classification: "defect",
+        lead: "Claude Code loads nothing for these @ mentions.",
     },
 };
 
@@ -72,6 +78,9 @@ function groupOf(
     }
     if (judged.rule === "shadowed" && judged.blocking) {
         return "shadowed-claude-import";
+    }
+    if (judged.rule === "mention" && judged.blocking) {
+        return "broken-claude-mention";
     }
     const newlyFails = judged.rule === "malformed" && judged.blocking;
     return newlyFails ? "malformed-claude-import" : undefined;
