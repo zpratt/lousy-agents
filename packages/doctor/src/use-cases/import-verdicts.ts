@@ -1,7 +1,13 @@
 /** What a scan of noshow says about the `@` imports and mentions of a repository. */
 
 export type ImportRule =
-    "malformed" | "too-deep" | "shadowed" | "mention" | "unread" | "external";
+    | "malformed"
+    | "too-deep"
+    | "shadowed"
+    | "mention"
+    | "unread"
+    | "external"
+    | "outside-notice";
 
 export interface ImportPlace {
     readonly path: string;

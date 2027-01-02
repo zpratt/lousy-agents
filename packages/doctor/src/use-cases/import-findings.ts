@@ -1,5 +1,6 @@
 /** Doctor's import findings, made from what noshow judged and doctor's own edges. */
 
+import { externalImportMessage } from "@lousy-agents/core/entities/external-import-message.js";
 import type { InventoryRecord } from "../entities/edge-types.js";
 import type { Finding } from "../entities/finding.js";
 import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
@@ -74,6 +75,17 @@ function checksItself(path: string): boolean {
     return UNJUDGED.test(path);
 }
 
+const OUTSIDE_REASONS: readonly string[] = [
+    "home",
+    "absolute",
+    "path-traversal",
+    "symlink-outside",
+];
+
+/** Claude Code reads a command's or a SKILL.md's mention from the root. */
+const COMMAND_OR_SKILL =
+    /(^|\/)\.claude\/(commands\/|skills\/([^/]+\/)*SKILL\.md$)/;
+
 const UNREAD_REASONS: readonly string[] = [
     "hard-link",
     "not-regular",
@@ -101,7 +113,7 @@ function groupOf(
     judged: JudgedImport,
     failsToday: (path: string) => boolean,
 ): GroupedId | undefined {
-    if (judged.rule === "external") {
+    if (judged.rule === "external" || judged.rule === "outside-notice") {
         return undefined;
     }
     if (judged.rule === "unread") {
@@ -174,6 +186,63 @@ function grouped(
     };
 }
 
+/**
+ * One finding for each outside location: noshow's, else doctor's own check of
+ * a command or skill, else the notice noshow leaves.
+ */
+function externalFindings(
+    verdicts: ImportVerdicts,
+    records: readonly InventoryRecord[],
+): Finding[] {
+    const found = new Map<string, Finding>();
+    const report = (path: string, target: string, line?: number) => {
+        const id = `external-claude-import:claude:${path}:${target}`;
+        if (found.has(id)) {
+            return;
+        }
+        found.set(id, {
+            id,
+            criterionId: "external-claude-import",
+            targetId: `claude:${path}:${target}`,
+            severity: "medium",
+            category: "malformed-reference",
+            classification: "advisory",
+            intentGated: false,
+            assumedIntent: false,
+            description: `${line === undefined ? path : `${path}:${line}`} ${externalImportMessage(
+                target,
+                target.startsWith("~") ? "home" : "outside-working-directory",
+            )}`,
+        });
+    };
+    const judged = (rule: "external" | "outside-notice") => {
+        for (const item of verdicts.filter((each) => each.rule === rule)) {
+            for (const { path, line } of item.places) {
+                report(path, item.subject, line);
+            }
+        }
+    };
+
+    judged("external");
+    for (const record of records.filter((r) => r.harness === "claude")) {
+        if (
+            !(UNJUDGED.test(record.path) || COMMAND_OR_SKILL.test(record.path))
+        ) {
+            continue;
+        }
+        for (const edge of record.edges) {
+            if (
+                edge.type === "hard-import" &&
+                OUTSIDE_REASONS.includes(edge.reason ?? "")
+            ) {
+                report(record.path, edge.target);
+            }
+        }
+    }
+    judged("outside-notice");
+    return [...found.values()];
+}
+
 export function importFindings(
     verdicts: ImportVerdicts,
     records: readonly InventoryRecord[],
@@ -241,7 +310,10 @@ export function importFindings(
         }
     }
 
-    return [...groups].map(([id, group]) =>
-        grouped(id, group.places, group.leftOut),
-    );
+    return [
+        ...[...groups].map(([id, group]) =>
+            grouped(id, group.places, group.leftOut),
+        ),
+        ...externalFindings(verdicts, records),
+    ];
 }

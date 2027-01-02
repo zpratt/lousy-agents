@@ -2,17 +2,21 @@
 
 import { realpath } from "node:fs/promises";
 import { join, relative } from "node:path";
+import { readTextWithinRoot } from "@lousy-agents/core/gateways/file-system-utils.js";
 import {
     type GitIgnoredPaths,
     isGitIgnoredPath,
 } from "@lousy-agents/core/gateways/git-ignored-paths.js";
-import { normalizeRelativeWithinRoot } from "@lousy-agents/core/lib/instruction-import-expand.js";
+import {
+    DEFAULT_MAX_FILE_BYTES,
+    normalizeRelativeWithinRoot,
+} from "@lousy-agents/core/lib/instruction-import-expand.js";
 import type {
     ImportRule,
     ImportVerdicts,
     JudgedImport,
 } from "../../use-cases/import-verdicts.js";
-import type { Report } from "./report.js";
+import type { Notice, Report } from "./report.js";
 
 const RULES: ReadonlyMap<string, ImportRule> = new Map([
     ["noshow/malformed-claude-import", "malformed"],
@@ -22,6 +26,57 @@ const RULES: ReadonlyMap<string, ImportRule> = new Map([
     ["noshow/unread-claude-import", "unread"],
     ["noshow/external-claude-import", "external"],
 ]);
+
+/** The `@` token that starts at a 1-based byte column of a line. */
+function tokenAt(line: string, column: number): string | undefined {
+    const from = Buffer.from(line)
+        .subarray(column - 1)
+        .toString();
+    const token = /^@((?:\\ |[^\s])+)/.exec(from)?.[1];
+    return token?.replace(/#.*$/, "").replace(/[.,;:!?)]+$/, "");
+}
+
+/** The import a notice places outside the repository, read from its file. */
+export async function outsideImports(
+    notices: readonly Notice[],
+    scan: { readonly rootReal: string; readonly ignored: GitIgnoredPaths },
+): Promise<ImportVerdicts> {
+    const found = notices
+        .filter(
+            (notice) =>
+                notice.code === "import-outside-root" &&
+                !isGitIgnoredPath(scan.ignored, notice.path),
+        )
+        .map(async ({ path, detail }) => {
+            const text = await readTextWithinRoot(
+                scan.rootReal,
+                path,
+                DEFAULT_MAX_FILE_BYTES,
+            ).catch(() => "");
+            const line = detail?.line ?? 0;
+            const subject = tokenAt(
+                text.split("\n")[line - 1] ?? "",
+                detail?.column ?? 1,
+            );
+            const judged: JudgedImport[] =
+                subject === undefined
+                    ? []
+                    : [
+                          {
+                              rule: "outside-notice",
+                              blocking: false,
+                              places: [{ path, line }],
+                              placesLeftOut: 0,
+                              written: `@${subject}`,
+                              subject,
+                              problem: "",
+                              remediation: "",
+                          },
+                      ];
+            return judged;
+        });
+    return (await Promise.all(found)).flat();
+}
 
 /**
  * A finding is left out only when Git ignores every place it is about, so one

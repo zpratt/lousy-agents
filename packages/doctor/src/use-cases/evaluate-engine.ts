@@ -406,7 +406,11 @@ export function evaluate(
             continue;
         }
 
-        if (ctx.imports && criterion.id === "unread-claude-import") {
+        if (
+            ctx.imports &&
+            (criterion.id === "unread-claude-import" ||
+                criterion.id === "external-claude-import")
+        ) {
             continue;
         }
 
