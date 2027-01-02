@@ -56,6 +56,15 @@ function key(path: string, target: string | undefined): string {
     return JSON.stringify([path, target]);
 }
 
+/** Claude Code reads a command's or a SKILL.md's mention from the root. */
+const COMMAND_OR_SKILL =
+    /(^|\/)\.claude\/(commands\/|skills\/([^/]+\/)*SKILL\.md$)/;
+
+/** Whether doctor's own check still speaks for a file noshow says nothing of. */
+function checksItself(path: string): boolean {
+    return !COMMAND_OR_SKILL.test(path);
+}
+
 /** The imports doctor's own parser finds to name a file that is not there. */
 function ownFailures(records: readonly InventoryRecord[]) {
     return records
@@ -177,7 +186,7 @@ export function importFindings(
         }
     }
     for (const { path, target } of own) {
-        if (!covered.has(key(path, target))) {
+        if (!covered.has(key(path, target)) && checksItself(path)) {
             add(
                 "malformed-claude-import",
                 [
