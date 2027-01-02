@@ -423,5 +423,67 @@ describe.skipIf(!engineDirectory)(
 
             expect(summary(run)).toEqual([]);
         });
+
+        it("should name the line of the broken mention, not of one that holds its name", async () => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/commands/c.md":
+                    "@docs/x.md\n`@node_modules/p/x.md`\n@node_modules/p/x.md\n",
+                "docs/x.md": NOTES,
+            });
+
+            expect(importFindings(run)[0]?.description).toContain(
+                ".claude/commands/c.md:3 @node_modules/p/x.md: ",
+            );
+        });
+
+        it("should give the line and the written form of a path with an escaped space", async () => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/commands/c.md": "# C\n@node_modules/my\\ p.md\n",
+            });
+
+            expect(importFindings(run)[0]?.description).toContain(
+                ".claude/commands/c.md:2 @node_modules/my\\ p.md: ",
+            );
+        });
+
+        it("should say nothing when the skill folder variable leads through .. to a file that is there", async () => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/skills/k/SKILL.md": skill(
+                    // biome-ignore lint/suspicious/noTemplateCurlyInString: Claude Code's variable
+                    "@${CLAUDE_SKILL_DIR}/../s/ref.md",
+                ),
+                ".claude/skills/s/ref.md": NOTES,
+            });
+
+            expect(summary(run)).toEqual([]);
+        });
+
+        it.each([
+            {
+                case: "one path with 40,000 line numbers",
+                command: `@${":1".repeat(40_000)}x.md\n`,
+            },
+            {
+                case: "256 mentions after 450,000 lines",
+                command: `${"a\n".repeat(450_000)}${Array.from(
+                    { length: 256 },
+                    (_, n) => `@node_modules/m${n}.md`,
+                ).join("\n")}\n`,
+            },
+        ])(
+            "should advise within seconds on $case",
+            async ({ command }) => {
+                const run = await switched({
+                    "CLAUDE.md": NOTES,
+                    ".claude/commands/c.md": command,
+                });
+
+                expect(run.exitCode).toBe(0);
+            },
+            5_000,
+        );
     },
 );
