@@ -43,6 +43,8 @@ export type NoticeDecision =
           readonly path: string;
           readonly cause: string;
           readonly nextStep: string;
+          /** Whether the file list or only a noshow check is cut short */
+          readonly affects: "files" | "checks";
       };
 
 type Rule = (notice: Notice) => NoticeDecision;
@@ -61,6 +63,15 @@ function advisory(name: NoticeAdvisory, presenceFallback = false): Rule {
     });
 }
 
+const CHECK_CODES: ReadonlySet<string> = new Set([
+    "check-failed",
+    "harness-behavior-unverified",
+]);
+const CHECK_LIMITS: ReadonlySet<string> = new Set([
+    "max_edges",
+    "max_findings_per_rule",
+]);
+
 function exit(nextStep: string): Rule {
     return (notice) => {
         const limit = notice.detail?.limit;
@@ -76,7 +87,11 @@ function exit(nextStep: string): Rule {
             exitCode: 3,
             path: notice.path,
             cause: `the noshow engine could not finish a check (${what})`,
-            nextStep,
+            nextStep: notice.detail?.fix ?? nextStep,
+            affects:
+                CHECK_CODES.has(notice.code) || CHECK_LIMITS.has(limit ?? "")
+                    ? "checks"
+                    : "files",
         };
     };
 }
@@ -84,6 +99,9 @@ function exit(nextStep: string): Rule {
 const SCAN_LESS = exit("run doctor on a smaller folder");
 const REPORT_IT = exit("report this to the lousy-agents maintainers");
 const FIX_SETTINGS = exit("simplify .claude/settings.json");
+const SHORTEN_RULE_IMPORTS = exit(
+    "shorten the @ import chains of the rules in .claude/rules",
+);
 
 /** Doubts that a change to `claudeMdExcludes` settles. */
 const SETTINGS_ASSUMPTIONS: ReadonlySet<string> = new Set([
@@ -131,6 +149,9 @@ const CODE_RULES: ReadonlyMap<string, Rule> = new Map([
         (notice) => {
             if (!notice.incomplete) {
                 return ignore(notice);
+            }
+            if (notice.detail?.assumption === "claude_rule_order") {
+                return SHORTEN_RULE_IMPORTS(notice);
             }
             return SETTINGS_ASSUMPTIONS.has(notice.detail?.assumption ?? "")
                 ? FIX_SETTINGS(notice)

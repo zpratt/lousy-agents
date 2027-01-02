@@ -398,6 +398,28 @@ const gapTrees: ParityTree[] = [
             [`.claude/agents/${nested(12)}/agent.md`]: `${"../".repeat(15)}outside.md`,
         },
     }),
+    gap("#1789", "full-path-claude-md", {
+        files: { "AGENTS.md": AGENTS, "docs/claude.md": MISSING_IMPORT },
+        absoluteLinks: { "CLAUDE.md": "docs/claude.md" },
+    }),
+    gap("#1789", "full-path-claude-directory", {
+        files: {
+            "CLAUDE.md": CLAUDE,
+            "kept/skills/one/SKILL.md": MISSING_IMPORT,
+        },
+        absoluteLinks: { ".claude": "kept" },
+    }),
+    gap("#1789", "full-path-skill", {
+        files: {
+            "CLAUDE.md": CLAUDE,
+            "kept/one/SKILL.md": MISSING_IMPORT,
+        },
+        absoluteLinks: { ".claude/skills/one": "kept/one" },
+    }),
+    gap("#1789", "full-path-claude-agents", {
+        files: { "CLAUDE.md": CLAUDE, "kept/agents/a.md": MISSING_IMPORT },
+        absoluteLinks: { ".claude/agents": "kept/agents" },
+    }),
     gap("hard links", "hard-linked-import", {
         files: { "CLAUDE.md": "@docs/h.md\n", "docs/h.md": "@missing.md\n" },
         hardLinks: { "docs/second.md": "docs/h.md" },

@@ -1,6 +1,9 @@
 import { realpath } from "node:fs/promises";
 import { basename, resolve } from "node:path";
-import type { GitIgnoredPathsLoader } from "@lousy-agents/core/gateways/git-ignored-paths.js";
+import type {
+    GitIgnoredPaths,
+    GitIgnoredPathsLoader,
+} from "@lousy-agents/core/gateways/git-ignored-paths.js";
 import {
     DEFAULT_ENGINE_LIMITS,
     type EngineLimits,
@@ -17,6 +20,7 @@ export type NoshowDiscovery =
           readonly status: "ok";
           /** Repository-relative paths, in the order of doctor's walk */
           readonly files: readonly string[];
+          readonly ignored: GitIgnoredPaths;
           readonly codes: readonly string[];
           readonly notices: readonly Exclude<
               NoticeDecision,
@@ -25,17 +29,20 @@ export type NoshowDiscovery =
       }
     | Extract<ScanOutcome, { status: "failed" }>;
 
-/** The first run only says how far doctor's own walk reaches. */
+/** The limits of the first run, which say how far doctor's own walk reaches. */
 const WALK_LIMITS = ["max_depth", "max_entries"];
 
+function hitsLimit(notice: Notice, limit: string): boolean {
+    return notice.code === "limit-reached" && notice.detail?.limit === limit;
+}
+
 /** One advisory for each limit, at the first path it cut. */
-function walkLimitAdvisories(notices: readonly Notice[]) {
-    return WALK_LIMITS.flatMap((limit) => {
-        const first = notices.find(
-            (notice) =>
-                notice.code === "limit-reached" &&
-                notice.detail?.limit === limit,
-        );
+function walkLimitAdvisories(
+    notices: readonly Notice[],
+    limits: readonly string[],
+) {
+    return limits.flatMap((limit) => {
+        const first = notices.find((notice) => hitsLimit(notice, limit));
         return first === undefined
             ? []
             : [
@@ -84,17 +91,33 @@ export async function discoverWithNoshow(
         return checked;
     }
 
+    // A first run cut at its entry limit has lost paths behind links, which
+    // the second run, whose limit is far higher, still holds.
+    const cut = listed.report.notices.some((notice) =>
+        hitsLimit(notice, "max_entries"),
+    );
+    const beyondWalkLimits = listed.report.notices.filter(
+        (notice) => !WALK_LIMITS.some((limit) => hitsLimit(notice, limit)),
+    );
+
     return {
         status: "ok",
+        ignored,
         files: composeFileList({
-            listed: listed.report.facts.files,
+            listed: (cut ? checked : listed).report.facts.files,
             deep: checked.report.facts.files,
             ignored,
             rootDirectoryName: basename(absRoot),
         }),
         codes: checked.report.notices.map((notice) => notice.code),
         notices: [
-            ...walkLimitAdvisories(listed.report.notices),
+            ...walkLimitAdvisories(
+                listed.report.notices,
+                cut ? ["max_depth"] : WALK_LIMITS,
+            ),
+            ...beyondWalkLimits
+                .map(decideNotice)
+                .filter((decision) => decision.action === "exit"),
             ...checked.report.notices
                 .map(decideNotice)
                 .filter((decision) => decision.action !== "ignore"),

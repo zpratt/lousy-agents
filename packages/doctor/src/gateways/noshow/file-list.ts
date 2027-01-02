@@ -45,7 +45,10 @@ function catalogs(): Catalog[] {
     return [...instructions, ...constructs];
 }
 
-function inSkippedDirectory(path: string, rootDirectoryName: string): boolean {
+export function inSkippedDirectory(
+    path: string,
+    rootDirectoryName: string,
+): boolean {
     const directories = path.split("/").slice(0, -1);
     return directories.some(
         (name, index) =>
@@ -115,4 +118,56 @@ export function composeFileList(input: {
             beyondRootDepth.filter((path) => isInCatalog(path, catalog)),
         ),
     ];
+}
+
+export interface SkippedLink {
+    readonly path: string;
+    /** What the link leads to, when that can be told */
+    readonly kind: "file" | "directory" | "unknown";
+}
+
+/**
+ * The skipped links doctor's own walks would name, in their order: a link to a
+ * file it reads, or to a folder it enters.
+ */
+export function composeSkippedLinks(
+    links: readonly SkippedLink[],
+    rootDirectoryName: string,
+): string[] {
+    const kinds = new Map(links.map((link) => [link.path, link.kind]));
+    const named = [...kinds.keys()]
+        .filter((path) => !inSkippedDirectory(path, rootDirectoryName))
+        .sort(compareWalkOrder);
+    const collects = (path: string, suffixed: boolean, depthLeft: number) => {
+        const kind = kinds.get(path);
+        if (kind === "directory") {
+            return (
+                depthLeft > 0 &&
+                !inSkippedDirectory(`${path}/`, rootDirectoryName)
+            );
+        }
+        return kind === "unknown" || (depthLeft >= 0 && suffixed);
+    };
+    const nearRoot = named.filter((path) =>
+        collects(
+            path,
+            isScannableFile(path.slice(path.lastIndexOf("/") + 1)),
+            DEFAULT_MAX_WALK_DEPTH - parentSegmentCount(path),
+        ),
+    );
+    const beyond = catalogs().flatMap((catalog) =>
+        named.filter(
+            (path) =>
+                !nearRoot.includes(path) &&
+                path.startsWith(`${catalog.root}/`) &&
+                collects(
+                    path,
+                    path.endsWith(catalog.suffix),
+                    catalog.maxDepth -
+                        (parentSegmentCount(path) -
+                            catalog.root.split("/").length),
+                ),
+        ),
+    );
+    return [...new Set([...nearRoot, ...beyond])];
 }

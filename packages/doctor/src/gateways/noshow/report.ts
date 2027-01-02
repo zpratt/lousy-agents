@@ -13,6 +13,7 @@ const NoticeSchema = z.looseObject({
             reason: z.string().optional(),
             line: z.number().optional(),
             column: z.number().optional(),
+            fix: z.string().optional(),
         })
         .optional(),
 });

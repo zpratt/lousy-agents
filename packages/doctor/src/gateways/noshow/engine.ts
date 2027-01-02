@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
+import { lstat, readlink, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { isAbsolute } from "node:path";
+import { dirname, isAbsolute, join, parse } from "node:path";
 import { escapeControlCharacters } from "@lousy-agents/core/entities/terminal-escape.js";
 import { type Report, ScanAnswerSchema } from "./report.js";
 import type { ScanRequest } from "./request.js";
@@ -79,24 +80,101 @@ function describeFailure(
     );
 }
 
+/** As many links as Linux follows in one path. */
+const MAX_LINKS = 40;
+
+function namesOf(path: string): string[] {
+    return path.split(process.platform === "win32" ? /[\\/]/ : "/");
+}
+
+/**
+ * Follows the path one name at a time, as the system would, and gives the
+ * program it ends at. `inside` means that the way there enters the scanned
+ * folder, so a file or link of that folder could choose the program. Folders
+ * are compared by identity, whatever name or letter case reaches them.
+ */
+async function followOutside(
+    path: string,
+    root: string,
+): Promise<{ readonly program: string } | "inside"> {
+    const scanned = await stat(root, { bigint: true }).catch(() => undefined);
+    let current = parse(path).root;
+    const names = namesOf(path.slice(current.length));
+    let links = 0;
+    while (names.length > 0) {
+        const name = names.shift();
+        if (name === undefined || name === "" || name === ".") {
+            continue;
+        }
+        if (name === "..") {
+            current = dirname(current);
+            continue;
+        }
+        const next = join(current, name);
+        const entry = await lstat(next, { bigint: true });
+        if (entry.dev === scanned?.dev && entry.ino === scanned.ino) {
+            return "inside";
+        }
+        if (!entry.isSymbolicLink()) {
+            current = next;
+            continue;
+        }
+        links += 1;
+        if (links > MAX_LINKS) {
+            throw new Error("too many links");
+        }
+        const target = await readlink(next);
+        const from = parse(target).root;
+        current = from === "" ? current : from;
+        names.unshift(...namesOf(target.slice(from.length)));
+    }
+    return { program: current };
+}
+
+/**
+ * The program to run, or why none must be. A relative path would be looked up
+ * from the working directory or PATH.
+ */
+async function checkedProgram(
+    binaryPath: string,
+    root: string,
+): Promise<{ readonly program: string } | ScanOutcome> {
+    if (!isAbsolute(binaryPath)) {
+        return failed(
+            "the path of the noshow engine is not absolute",
+            "give its full path",
+        );
+    }
+    const followed = await followOutside(binaryPath, root).catch(
+        () => undefined,
+    );
+    if (followed === undefined) {
+        return failed("the noshow engine is not there", REINSTALL);
+    }
+    return followed === "inside"
+        ? failed(
+              "the noshow engine is inside the scanned folder",
+              "use an engine from outside it",
+          )
+        : followed;
+}
+
 /** Runs the engine once: no shell, no argument, the request on stdin. */
-export function runNoshowScan(
+export async function runNoshowScan(
     binaryPath: string,
     request: ScanRequest,
     limits: Partial<EngineLimits> = {},
 ): Promise<ScanOutcome> {
     const applied = { ...DEFAULT_ENGINE_LIMITS, ...limits };
-    // A relative path would be looked up from the working directory or PATH.
-    if (!isAbsolute(binaryPath)) {
-        return Promise.resolve(
-            failed("the noshow engine is not there", REINSTALL),
-        );
+    const checked = await checkedProgram(binaryPath, request.root);
+    if (!("program" in checked)) {
+        return checked;
     }
     return new Promise((resolve) => {
         // The path comes from doctor's own package or from the operator's
         // environment, never from the scanned repository; no shell and no argument.
         const child = execFile(
-            binaryPath, // nosemgrep: detect-child-process
+            checked.program, // nosemgrep: detect-child-process
             [],
             {
                 cwd: tmpdir(),

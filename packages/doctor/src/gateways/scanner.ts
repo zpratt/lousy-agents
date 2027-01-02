@@ -75,6 +75,11 @@ export interface ScanOptions {
      * reader of its own, which asks Git once for the whole scan.
      */
     readonly loadGitIgnoredPaths?: GitIgnoredPathsLoader;
+    /** Finds the files in place of doctor's own walk */
+    readonly walk?: (
+        repoRoot: string,
+        loadGitIgnoredPaths: GitIgnoredPathsLoader,
+    ) => Promise<DoctorWalk>;
 }
 
 export function parentSegmentCount(relativePath: string): number {
@@ -117,6 +122,9 @@ function appendSkippedLinks(
         }
     }
 }
+
+/** What a walk found, whatever did the walking. */
+export type DoctorWalk = Awaited<ReturnType<typeof walkDoctorFiles>>;
 
 /** Which files doctor reads, in the order it reads them, and what cut the walk short. */
 export async function walkDoctorFiles(
@@ -237,10 +245,8 @@ export async function scanRepositoryWithReport(
     const loadGitIgnoredPaths =
         options.loadGitIgnoredPaths ?? createGitIgnoredPathsReader();
 
-    const walk = await walkDoctorFiles(absRoot, {
-        ...options,
-        loadGitIgnoredPaths,
-    });
+    const walk = await (options.walk?.(absRoot, loadGitIgnoredPaths) ??
+        walkDoctorFiles(absRoot, { ...options, loadGitIgnoredPaths }));
     const {
         limits,
         depthLimitReached,

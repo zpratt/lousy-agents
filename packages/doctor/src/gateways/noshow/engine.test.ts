@@ -1,5 +1,13 @@
 // biome-ignore-all lint/style/useNamingConvention: noshow's wire names
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+    chmod,
+    mkdir,
+    mkdtemp,
+    realpath,
+    rm,
+    symlink,
+    writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Chance from "chance";
@@ -20,7 +28,7 @@ const REPORT = {
 describe.skipIf(process.platform === "win32")("noshow engine gateway", () => {
     let directory = "";
     const request = buildScanRequest({
-        root: "/",
+        root: "/scanned",
         ignored: { directories: new Set(), files: new Set() },
         run: "file-list",
         deadline: new Date(),
@@ -75,7 +83,9 @@ process.stdin.on("end", () => {
             const outcome = await runNoshowScan(path, request);
 
             expect(outcome).toMatchObject({
-                report: { facts: { files: [JSON.stringify(["/", 2, ""])] } },
+                report: {
+                    facts: { files: [JSON.stringify(["/scanned", 2, ""])] },
+                },
             });
         });
     });
@@ -133,6 +143,84 @@ process.stdin.on("end", () => {
             expect(outcome).toMatchObject({
                 status: "failed",
                 cause: expect.stringContaining("not there"),
+            });
+        });
+    });
+
+    describe("#1789.6 when the engine path is not absolute", () => {
+        it("should run nothing and ask for an absolute path", async () => {
+            const outcome = await runNoshowScan("bin/noshow-scan", request);
+
+            expect(outcome).toMatchObject({
+                status: "failed",
+                cause: expect.stringContaining("not absolute"),
+            });
+        });
+    });
+
+    describe.each([
+        { case: "a program in the scanned folder", name: "noshow-scan" },
+        { case: "a link in the scanned folder to one outside", name: "out" },
+        { case: "a link outside to one in the scanned folder", name: "../in" },
+    ])("#1789.6 when the engine path is $case", ({ name }) => {
+        it("should run nothing and say why", async () => {
+            const root = join(await realpath(directory), "scanned");
+            await mkdir(root);
+            const inside = join(root, "noshow-scan");
+            const outside = await engine("process.exit(0)");
+            await writeFile(inside, `#!${process.execPath}\n`);
+            await chmod(inside, 0o755);
+            await symlink(outside, join(root, "out"));
+            await symlink(inside, join(directory, "in"));
+
+            const outcome = await runNoshowScan(join(root, name), {
+                ...request,
+                root,
+            });
+
+            expect(outcome).toMatchObject({
+                status: "failed",
+                cause: expect.stringContaining("inside the scanned folder"),
+            });
+        });
+    });
+
+    describe.each([
+        {
+            case: "reaches a link of the scanned folder through another name",
+            links: { "scanned/tools": "../evil", alias: "scanned" },
+            path: "alias/tools/noshow-scan",
+        },
+        {
+            case: "is a link chain that passes through the scanned folder",
+            links: {
+                "scanned/tools": "../evil",
+                out: "scanned/tools/noshow-scan",
+            },
+            path: "out",
+        },
+    ])("#1789.6 when the engine path $case", ({ links, path }) => {
+        it("should run nothing and say why", async () => {
+            const base = await realpath(directory);
+            await mkdir(join(base, "scanned"));
+            await mkdir(join(base, "evil"));
+            await writeFile(
+                join(base, "evil", "noshow-scan"),
+                `#!${process.execPath}\n`,
+            );
+            await chmod(join(base, "evil", "noshow-scan"), 0o755);
+            for (const [name, target] of Object.entries(links)) {
+                await symlink(target, join(base, name));
+            }
+
+            const outcome = await runNoshowScan(join(base, path), {
+                ...request,
+                root: join(base, "scanned"),
+            });
+
+            expect(outcome).toMatchObject({
+                status: "failed",
+                cause: expect.stringContaining("inside the scanned folder"),
             });
         });
     });
