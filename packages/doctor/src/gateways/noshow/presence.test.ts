@@ -66,3 +66,20 @@ describe("#1795.2 where noshow could not look", () => {
         expect(new Set(found.values())).toEqual(new Set(["not-in-use"]));
     });
 });
+
+describe("#1795.1 rules in a folder below the root", () => {
+    it.each([
+        { file: `${FOLDER}/.claude/rules/r.md`, verdict: "present" },
+        { file: `${FOLDER}/.claude/rules/deep/r.md`, verdict: "present" },
+        { file: `${FOLDER}/.claude/rules/r.txt`, verdict: "missing" },
+        { file: `${FOLDER}/claude/rules/r.md`, verdict: "missing" },
+    ])("should call CLAUDE.md $verdict beside $file", ({ file, verdict }) => {
+        const found = presenceVerdicts({
+            files: [file],
+            brokenRules: new Set(["noshow/missing-claude-md"]),
+            notices: [],
+        });
+
+        expect(found.get("missing-claude-md")).toBe(verdict);
+    });
+});

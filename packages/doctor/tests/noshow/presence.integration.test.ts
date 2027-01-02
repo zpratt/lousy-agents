@@ -79,7 +79,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
         },
     };
 
-    it("#1795.3 should name each excluded file in an advisory that does not fail", async () => {
+    it("#1795.3 C18 (needs approval) should name each excluded file in an advisory that does not fail", async () => {
         const run = await runDoctorOn(excluded, engine);
 
         expect(findings(run, "excluded-agent-file")).toMatchObject([
@@ -91,7 +91,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
         expect(run.exitCode).toBe(0);
     });
 
-    it("#1795.3 should give an advisory for an import of an excluded file", async () => {
+    it("#1795.3 C18 (needs approval) should give an advisory for an import of an excluded file", async () => {
         const run = await runDoctorOn(
             {
                 files: {
@@ -121,7 +121,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
             files: { ".github/agents/a.md": "# A\n" },
         },
     ])(
-        "#1795.2 should decide $criterion itself, and say so, when $link dangles",
+        "#1795.2 C19 (needs approval) should decide $criterion itself, and say so, when $link dangles",
         async ({ link, criterion, files }) => {
             const run = await runDoctorOn(
                 { files, links: { [link]: "gone.md" }, dangling: [link] },
@@ -134,7 +134,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
         },
     );
 
-    it("#1795.2 should decide itself, and say so, when a folder that may hold the file cannot be read", async () => {
+    it("#1795.2 C19 (needs approval) should decide itself, and say so, when a folder that may hold the file cannot be read", async () => {
         const stub = await stubEngine(
             "unreadable",
             answerWith(
@@ -203,7 +203,7 @@ describe.skipIf(!engineDirectory)("#1795 presence checks from noshow", () => {
 describe.skipIf(!engineDirectory)(
     "#1795 a harness noshow sees no use of",
     () => {
-        it("#1795.1 (needs approval, not yet listed) should not report Copilot instructions as missing when only .vscode/mcp.json is there", async () => {
+        it("#1795.1 C16 (needs approval) should not report Copilot instructions as missing when only .vscode/mcp.json is there", async () => {
             const tree = {
                 files: {
                     ".vscode/mcp.json":
@@ -222,24 +222,61 @@ describe.skipIf(!engineDirectory)(
     },
 );
 
-describe.skipIf(!engineDirectory)("#1795 a harness only noshow sees", () => {
+describe.skipIf(!engineDirectory)(
+    "#1795 C17 a Claude setup with no instructions",
+    () => {
+        it("#1795.1 C17 (needs approval) should report it when .claude/ holds only a subagent", async () => {
+            const tree = { files: { ".claude/agents/a.md": SKILL } };
+
+            const before = await runDoctorOn(tree, undefined);
+            const after = await runDoctorOn(tree, engine);
+
+            expect(findings(before, "missing-claude-md")).toEqual([]);
+            expect(findings(after, "missing-claude-md")).toHaveLength(1);
+        });
+
+        it("#1795.1 should count rules under .claude/rules/ in any folder as instructions", async () => {
+            const tree = {
+                files: {
+                    ".claude/settings.json": "{}\n",
+                    "sub/.claude/rules/r.md": "# Rule\n",
+                },
+            };
+
+            const after = await runDoctorOn(tree, engine);
+
+            expect(findings(after, "missing-claude-md")).toEqual([]);
+            expect(after.exitCode).toBe(0);
+        });
+    },
+);
+
+describe.skipIf(!engineDirectory)("#1795 files doctor does not read", () => {
     it.each([
-        {
-            file: ".github/agents/readme.txt",
-            criterion: "missing-copilot-instructions",
-        },
-        { file: ".codex/x", criterion: "missing-agents-md" },
+        { files: [".github/hooks/pre-commit"] },
+        { files: [".github/hooks/pre-commit", "AGENTS.md"] },
+        { files: [".github/agents/readme.txt"] },
+        { files: [".github/skills/readme"] },
+        { files: [".codex/.gitkeep"] },
+        { files: [".codex/run.sh"] },
+        { files: [".codex/rules/a.rules"] },
+        { files: [".claude/notes.txt"] },
+        { files: [".claude/hooks/h.sh"] },
     ])(
-        "#1795.1 (needs approval, not yet listed) should report $criterion when only $file is there",
-        async ({ file, criterion }) => {
-            const tree = { files: { [file]: "x\n" } };
+        "#1795.1 should ask for no instructions because of $files",
+        async ({ files }) => {
+            const tree = {
+                files: Object.fromEntries(files.map((file) => [file, "x\n"])),
+            };
 
             const before = await runDoctorOn(tree, undefined);
             const after = await runDoctorOn(tree, engine);
 
             expect(before.exitCode).toBe(0);
-            expect(findings(after, criterion)).toHaveLength(1);
-            expect(after.exitCode).toBe(1);
+            expect(after).toMatchObject({
+                exitCode: 0,
+                stdout: before.stdout,
+            });
         },
     );
 });
