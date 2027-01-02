@@ -419,6 +419,18 @@ describe.skipIf(!engineDirectory)(
             },
         );
 
+        it("should name a mention once when punctuation follows its line number", async () => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/commands/c.md": "@./gone.ts:12.\n",
+            });
+
+            const text = importFindings(run)
+                .map((finding) => finding.description)
+                .join(" ");
+            expect(text.split(".claude/commands/c.md:1 ")).toHaveLength(2);
+        });
+
         it("should say nothing when the mention is there from the root", async () => {
             const run = await switched({
                 "CLAUDE.md": NOTES,
