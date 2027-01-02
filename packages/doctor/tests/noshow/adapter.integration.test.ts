@@ -171,7 +171,7 @@ describe.skipIf(!engineDirectory)("#1789 doctor with noshow", () => {
         emptyFiles: { a: 200_100 },
     };
 
-    it("#1789.1 should read the files behind a link when the engine's first run hits its entry limit", async () => {
+    it("#1789.1 X4 should read the files behind a link when the engine's first run hits its entry limit", async () => {
         const run = await runDoctorOn(linkedSkills, realEngine);
 
         expect(run.stdout).toContain(".claude/skills/one/SKILL.md");
@@ -249,7 +249,7 @@ describe.skipIf(!engineDirectory)("#1789 doctor with noshow", () => {
     ];
 
     it.each(through)(
-        "#1789.8 should exit 3 and name a link that comes back through $route",
+        "#1789.8 X5 should exit 3 and name a link that comes back through $route",
         async ({ tree }) => {
             const run = await runDoctorOn(tree, realEngine);
 
@@ -260,7 +260,7 @@ describe.skipIf(!engineDirectory)("#1789 doctor with noshow", () => {
         },
     );
 
-    it("#1789.8 should name every such link at once with control characters escaped", async () => {
+    it("#1789.8 X5 should name every such link at once with control characters escaped", async () => {
         const run = await runDoctorOn(
             {
                 files: { "docs/c.md": CLAUDE, "../other/.keep": "" },
@@ -305,11 +305,11 @@ describe.skipIf(!engineDirectory)("#1789 doctor with noshow", () => {
         );
 
         expect(run.exitCode).toBe(0);
-        // Doctor's own walk names no such link: a difference that needs approval.
+        // Doctor's own walk names no such link: C15, which needs approval.
         expect(run.stdout).toContain("discovery-symlink-skipped");
     });
 
-    it("#1789.3 names a link under an aliased folder once, which needs approval", async () => {
+    it("#1789.3 C15 names a link under an aliased folder once, which needs approval", async () => {
         const tree = {
             files: {
                 "CLAUDE.md": CLAUDE,
