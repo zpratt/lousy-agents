@@ -25,10 +25,15 @@ function brokenTargets(verdicts: ImportVerdicts) {
     return broken;
 }
 
+/** The file an edge names: noshow leaves a `#section` out of a path. */
+function fileOf(target: string): string {
+    return target.replace(/#.*$/, "");
+}
+
 /** An edge as noshow sees it: broken for a missing target, or not at all. */
-function flagged(edge: Edge, broken: boolean): Edge {
+function flagged(edge: Edge, broken: boolean, judged: boolean): Edge {
     const missing = (edge.reason ?? "missing-target") === "missing-target";
-    if (edge.malformed && missing && !broken) {
+    if (judged && edge.malformed && missing && !broken) {
         const { reason: _, ...rest } = edge;
         return { ...rest, malformed: false };
     }
@@ -53,15 +58,21 @@ export function applyImportVerdicts(
         }
         const targets = broken.get(record.path) ?? new Set<string>();
         const edges = record.edges.map((edge) =>
-            edge.type === "hard-import" && !inventoried.has(edge.target)
-                ? flagged(edge, targets.has(edge.target))
+            edge.type === "hard-import" && !inventoried.has(fileOf(edge.target))
+                ? // Only Claude Code's files can be cleared: noshow does not
+                  // read what another harness alone loads.
+                  flagged(
+                      edge,
+                      targets.has(fileOf(edge.target)),
+                      record.harness === "claude",
+                  )
                 : edge,
         );
         const added = [...targets]
             .filter(
                 (target) =>
                     !inventoried.has(target) &&
-                    !edges.some((edge) => edge.target === target),
+                    !edges.some((edge) => fileOf(edge.target) === target),
             )
             .map(
                 (target): Edge => ({
