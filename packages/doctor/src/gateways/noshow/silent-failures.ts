@@ -17,6 +17,7 @@ import type { ClassifyTarget } from "../edge-resolution.js";
 const SKILL_FOLDER = "${CLAUDE_SKILL_DIR}";
 const LINE_NUMBER = /:\d+$/;
 const CONCURRENT_READS = 16;
+const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---/;
 
 interface Written {
     readonly line: number;
@@ -29,6 +30,8 @@ function indexImports(from: string, text: string): Map<string, Written> {
     const index = new Map<string, Written>();
     let line = 1;
     let read = 0;
+    // doctor reads no imports in frontmatter.
+    const body = FRONTMATTER.exec(text)?.[0].length ?? 0;
     for (const { start, end, rawTarget } of findImportTokens(text)) {
         for (; read < start; read += 1) {
             if (text[read] === "\n") {
@@ -36,7 +39,7 @@ function indexImports(from: string, text: string): Map<string, Written> {
             }
         }
         const target = normalizeRelativeWithinRoot(from, rawTarget);
-        if (target.ok && !index.has(target.relativePath)) {
+        if (start >= body && target.ok && !index.has(target.relativePath)) {
             const written = text.slice(start, end);
             index.set(target.relativePath, { line, written, rawTarget });
         }
@@ -51,7 +54,7 @@ async function absentFromRoot(
     scan: { readonly absRoot: string; readonly classifyTarget: ClassifyTarget },
 ): Promise<boolean> {
     const written = posix.normalize(
-        rawTarget.replace(SKILL_FOLDER, posix.dirname(from)),
+        rawTarget.replace(/#.*/, "").replace(SKILL_FOLDER, posix.dirname(from)),
     );
     if (written.startsWith("..")) {
         return false;
