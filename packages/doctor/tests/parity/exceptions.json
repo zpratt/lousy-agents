@@ -198,7 +198,7 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (3):",
-            "ℹ   [HIGH][defect] missing-claude-md: Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores do not count.",
+            "ℹ   [HIGH][defect] missing-claude-md: Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores, or under node_modules/, dist/ or a test fixtures folder, do not count.",
             "ℹ   [HIGH][advisory] cross-harness-drift: Multiple AI harnesses are configured but share no cross-harness references. This may indicate accidental configuration sprawl rather than intentional multi-harness setup.",
             "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
             ""
@@ -225,7 +225,7 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (3):",
-            "ℹ   [HIGH][defect] missing-claude-md: Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores do not count.",
+            "ℹ   [HIGH][defect] missing-claude-md: Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores, or under node_modules/, dist/ or a test fixtures folder, do not count.",
             "ℹ   [HIGH][advisory] cross-harness-drift: Multiple AI harnesses are configured but share no cross-harness references. This may indicate accidental configuration sprawl rather than intentional multi-harness setup.",
             "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
             ""
@@ -341,7 +341,7 @@
             "      \"classification\": \"defect\",",
             "      \"intentGated\": false,",
             "      \"assumedIntent\": false,",
-            "      \"description\": \"Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores do not count.\"",
+            "      \"description\": \"Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores, or under node_modules/, dist/ or a test fixtures folder, do not count.\"",
             "    }",
             "  ]",
             "}",
@@ -483,7 +483,7 @@
         "invocation": "doctor",
         "stream": "exitCode",
         "actual": 1,
-        "reason": "C17: a subagent with no instructions is missing CLAUDE.md",
+        "reason": "C6, C17: a command and a subagent with no instructions are missing CLAUDE.md",
         "approvedBy": "zach"
     },
     {
@@ -503,11 +503,11 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (2):",
-            "ℹ   [HIGH][defect] missing-claude-md: Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores do not count.",
+            "ℹ   [HIGH][defect] missing-claude-md: Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores, or under node_modules/, dist/ or a test fixtures folder, do not count.",
             "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
             ""
         ],
-        "reason": "C17: a subagent with no instructions is missing CLAUDE.md",
+        "reason": "C6, C17: a command and a subagent with no instructions are missing CLAUDE.md",
         "approvedBy": "zach"
     },
     {
@@ -516,7 +516,7 @@
         "invocation": "doctor --ci",
         "stream": "exitCode",
         "actual": 1,
-        "reason": "C17: a subagent with no instructions is missing CLAUDE.md",
+        "reason": "C6, C17: a command and a subagent with no instructions are missing CLAUDE.md",
         "approvedBy": "zach"
     },
     {
@@ -536,11 +536,11 @@
             "ℹ   Reason: No file exists at the checked path.",
             "ℹ",
             "Findings (2):",
-            "ℹ   [HIGH][defect] missing-claude-md: Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores do not count.",
+            "ℹ   [HIGH][defect] missing-claude-md: Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores, or under node_modules/, dist/ or a test fixtures folder, do not count.",
             "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
             ""
         ],
-        "reason": "C17: a subagent with no instructions is missing CLAUDE.md",
+        "reason": "C6, C17: a command and a subagent with no instructions are missing CLAUDE.md",
         "approvedBy": "zach"
     },
     {
@@ -549,7 +549,7 @@
         "invocation": "doctor --format json",
         "stream": "exitCode",
         "actual": 1,
-        "reason": "C17: a subagent with no instructions is missing CLAUDE.md",
+        "reason": "C6, C17: a command and a subagent with no instructions are missing CLAUDE.md",
         "approvedBy": "zach"
     },
     {
@@ -613,13 +613,13 @@
             "      \"classification\": \"defect\",",
             "      \"intentGated\": false,",
             "      \"assumedIntent\": false,",
-            "      \"description\": \"Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores do not count.\"",
+            "      \"description\": \"Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores, or under node_modules/, dist/ or a test fixtures folder, do not count.\"",
             "    }",
             "  ]",
             "}",
             ""
         ],
-        "reason": "C17: a subagent with no instructions is missing CLAUDE.md",
+        "reason": "C6, C17: a command and a subagent with no instructions are missing CLAUDE.md",
         "approvedBy": "zach"
     },
     {

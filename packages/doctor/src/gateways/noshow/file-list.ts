@@ -84,6 +84,26 @@ function isInCatalog(path: string, catalog: Catalog): boolean {
     );
 }
 
+/** The files doctor would read at any depth, in the order of its walk. */
+export function readableFiles(
+    paths: readonly string[],
+    input: {
+        readonly ignored: GitIgnoredPaths;
+        readonly rootDirectoryName: string;
+    },
+): string[] {
+    return paths
+        .filter(
+            (path) =>
+                // Doctor's walk refuses a name that holds a backslash.
+                !path.includes("\\") &&
+                isScannableFile(path.slice(path.lastIndexOf("/") + 1)) &&
+                !inSkippedDirectory(path, input.rootDirectoryName) &&
+                !isGitIgnoredPath(input.ignored, path),
+        )
+        .sort(compareWalkOrder);
+}
+
 export function composeFileList(input: {
     /** Files of the run that walks as deep as doctor does */
     readonly listed: readonly string[];
@@ -92,17 +112,7 @@ export function composeFileList(input: {
     readonly ignored: GitIgnoredPaths;
     readonly rootDirectoryName: string;
 }): string[] {
-    const read = (paths: readonly string[]) =>
-        paths
-            .filter(
-                (path) =>
-                    // Doctor's walk refuses a name that holds a backslash.
-                    !path.includes("\\") &&
-                    isScannableFile(path.slice(path.lastIndexOf("/") + 1)) &&
-                    !inSkippedDirectory(path, input.rootDirectoryName) &&
-                    !isGitIgnoredPath(input.ignored, path),
-            )
-            .sort(compareWalkOrder);
+    const read = (paths: readonly string[]) => readableFiles(paths, input);
     const nearRoot = read(input.listed).filter(
         (path) => parentSegmentCount(path) <= DEFAULT_MAX_WALK_DEPTH,
     );

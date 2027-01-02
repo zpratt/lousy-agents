@@ -10,7 +10,7 @@ import {
     runNoshowScan,
     type ScanOutcome,
 } from "./engine.js";
-import { composeFileList } from "./file-list.js";
+import { composeFileList, readableFiles } from "./file-list.js";
 import { decideNotice, type NoticeDecision } from "./notices.js";
 import type { Notice } from "./report.js";
 import { buildScanRequest, type NoshowRun } from "./request.js";
@@ -21,6 +21,8 @@ export type NoshowDiscovery =
           /** Repository-relative paths, in the order of doctor's walk */
           readonly files: readonly string[];
           readonly ignored: GitIgnoredPaths;
+          /** The files doctor would read at any depth */
+          readonly everyFile: readonly string[];
           readonly codes: readonly string[];
           /** The rules the second run found broken */
           readonly brokenRules: ReadonlySet<string>;
@@ -109,6 +111,10 @@ export async function discoverWithNoshow(
     return {
         status: "ok",
         ignored,
+        everyFile: readableFiles(checked.report.facts.files, {
+            ignored,
+            rootDirectoryName: basename(absRoot),
+        }),
         files: composeFileList({
             listed: (cut ? checked : listed).report.facts.files,
             deep: checked.report.facts.files,

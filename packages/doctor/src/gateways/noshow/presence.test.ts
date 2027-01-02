@@ -8,6 +8,7 @@ const FOLDER = chance.word({ length: 8 });
 function verdicts(code: string, path: string, incomplete = true) {
     return presenceVerdicts({
         files: [],
+        everyFile: [],
         brokenRules: new Set(),
         notices: [{ code, path, incomplete }],
     });
@@ -76,6 +77,7 @@ describe("#1795.1 rules in a folder below the root", () => {
     ])("should call CLAUDE.md $verdict beside $file", ({ file, verdict }) => {
         const found = presenceVerdicts({
             files: [file],
+            everyFile: [file],
             brokenRules: new Set(["noshow/missing-claude-md"]),
             notices: [],
         });

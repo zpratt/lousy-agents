@@ -21,6 +21,6 @@ export const OWN_RULE_NOTE =
 export const NOSHOW_DESCRIPTIONS: ReadonlyMap<string, string> = new Map([
     [
         "missing-claude-md",
-        "Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores do not count.",
+        "Claude Code has no project instructions to load: no CLAUDE.md or CLAUDE.local.md at the root or in a subdirectory, no .claude/CLAUDE.md, no rules under .claude/rules/, and no AGENTS.md. Files that Git ignores, or under node_modules/, dist/ or a test fixtures folder, do not count.",
     ],
 ]);
