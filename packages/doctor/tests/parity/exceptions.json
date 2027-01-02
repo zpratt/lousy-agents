@@ -1,1 +1,182 @@
-[]
+[
+    {
+        "engine": "noshow",
+        "tree": "directory-limit",
+        "invocation": "doctor",
+        "stream": "stdout",
+        "actual": [
+            "ℹ Archetype: pure",
+            "ℹ   Single-harness configuration. One AI coding assistant dominates the repository.",
+            "ℹ   Dominance score: 100%",
+            "ℹ   Total records: 1",
+            "ℹ   Harness breakdown:",
+            "ℹ     claude: 1",
+            "ℹ Intent: absent",
+            "ℹ   Checked path: <tmp>/repo/.agentic-doctor/intent.json",
+            "ℹ   Reason: No file exists at the checked path.",
+            "ℹ",
+            "Findings (1):",
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            ""
+        ],
+        "reason": "X1: the scan goes on past 10,000 directories, so the limit note is gone",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "directory-limit",
+        "invocation": "doctor --ci",
+        "stream": "stdout",
+        "actual": [
+            "ℹ Archetype: pure",
+            "ℹ   Single-harness configuration. One AI coding assistant dominates the repository.",
+            "ℹ   Dominance score: 100%",
+            "ℹ   Total records: 1",
+            "ℹ   Harness breakdown:",
+            "ℹ     claude: 1",
+            "ℹ Intent: absent",
+            "ℹ   Checked path: <tmp>/repo/.agentic-doctor/intent.json",
+            "ℹ   Reason: No file exists at the checked path.",
+            "ℹ",
+            "Findings (1):",
+            "ℹ   [MEDIUM][defect] missing-intent-artifact: No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype. [assumed intent]",
+            ""
+        ],
+        "reason": "X1: the scan goes on past 10,000 directories, so the limit note is gone",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "directory-limit",
+        "invocation": "doctor --format json",
+        "stream": "stdout",
+        "actual": [
+            "{",
+            "  \"archetype\": \"pure\",",
+            "  \"dominanceScore\": 1,",
+            "  \"totalRecords\": 1,",
+            "  \"harnessBreakdown\": [",
+            "    {",
+            "      \"harness\": \"claude\",",
+            "      \"count\": 1",
+            "    }",
+            "  ],",
+            "  \"crossHarnessEdges\": 0,",
+            "  \"evaluation\": \"completed\",",
+            "  \"inventory\": [",
+            "    {",
+            "      \"id\": \"claude:CLAUDE.md\",",
+            "      \"path\": \"CLAUDE.md\",",
+            "      \"harness\": \"claude\",",
+            "      \"constructType\": \"instruction\",",
+            "      \"loadMechanism\": \"convention-loaded\"",
+            "    }",
+            "  ],",
+            "  \"edges\": [],",
+            "  \"intent\": {",
+            "    \"status\": \"absent\",",
+            "    \"checkedPath\": \"<tmp>/repo/.agentic-doctor/intent.json\",",
+            "    \"reason\": \"No file exists at the checked path.\"",
+            "  },",
+            "  \"findings\": [",
+            "    {",
+            "      \"id\": \"missing-intent-artifact:all:intent\",",
+            "      \"criterionId\": \"missing-intent-artifact\",",
+            "      \"targetId\": \"all:intent\",",
+            "      \"severity\": \"medium\",",
+            "      \"category\": \"governance\",",
+            "      \"classification\": \"defect\",",
+            "      \"intentGated\": false,",
+            "      \"assumedIntent\": true,",
+            "      \"description\": \"No declared intent artifact found at .agentic-doctor/intent.json in the directory doctor ran from. All shipped checks still ran, and this finding alone does not fail the command. Doctor does not search parent or home directories, and declared intent does not change the detected archetype.\"",
+            "    }",
+            "  ]",
+            "}",
+            ""
+        ],
+        "reason": "X1: the scan goes on past 10,000 directories, so the limit note is gone",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "directory-limit",
+        "invocation": "doctor --summary",
+        "stream": "stderr",
+        "actual": [""],
+        "reason": "X1: the scan goes on past 10,000 directories, so the limit note is gone",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "directory-limit",
+        "invocation": "doctor --summary --format json",
+        "stream": "stderr",
+        "actual": [""],
+        "reason": "X1: the scan goes on past 10,000 directories, so the limit note is gone",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "entry-limit",
+        "invocation": "doctor",
+        "stream": "exitCode",
+        "actual": 3,
+        "reason": "X6: more than 200,000 files reached through links stops the scan with exit 3",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "entry-limit",
+        "invocation": "doctor",
+        "stream": "stdout",
+        "actual": [""],
+        "reason": "X6: more than 200,000 files reached through links stops the scan with exit 3",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "entry-limit",
+        "invocation": "doctor",
+        "stream": "stderr",
+        "actual": [
+            "",
+            " ERROR  doctor could not finish: the noshow engine could not finish a check (limit max_link_copies) at alias-90. Next: run doctor on a smaller folder.",
+            "",
+            ""
+        ],
+        "reason": "X6: more than 200,000 files reached through links stops the scan with exit 3",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "entry-limit",
+        "invocation": "doctor --format json",
+        "stream": "exitCode",
+        "actual": 3,
+        "reason": "X6: more than 200,000 files reached through links stops the scan with exit 3",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "entry-limit",
+        "invocation": "doctor --format json",
+        "stream": "stdout",
+        "actual": [""],
+        "reason": "X6: more than 200,000 files reached through links stops the scan with exit 3",
+        "approvedBy": "zach"
+    },
+    {
+        "engine": "noshow",
+        "tree": "entry-limit",
+        "invocation": "doctor --format json",
+        "stream": "stderr",
+        "actual": [
+            "",
+            " ERROR  doctor could not finish: the noshow engine could not finish a check (limit max_link_copies) at alias-90. Next: run doctor on a smaller folder.",
+            "",
+            ""
+        ],
+        "reason": "X6: more than 200,000 files reached through links stops the scan with exit 3",
+        "approvedBy": "zach"
+    }
+]
