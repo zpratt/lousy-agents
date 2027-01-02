@@ -50,15 +50,11 @@ function ownFailures(records: readonly InventoryRecord[]) {
 function groupOf(
     judged: JudgedImport,
     failsToday: (path: string) => boolean,
-    claudeFiles: ReadonlySet<string>,
 ): GroupedId | undefined {
     if (judged.places.some((place) => failsToday(place.path))) {
         return "malformed-claude-import";
     }
-    const newlyFails =
-        judged.rule === "malformed" &&
-        judged.blocking &&
-        judged.places.some((place) => claudeFiles.has(place.path));
+    const newlyFails = judged.rule === "malformed" && judged.blocking;
     return newlyFails ? "malformed-claude-import" : undefined;
 }
 
@@ -117,11 +113,6 @@ export function importFindings(
     const own = ownFailures(records);
     const ownKeys = new Set(own.map((e) => key(e.path, e.target)));
     const covered = new Set<string>();
-    const claudeFiles = new Set(
-        records
-            .filter((record) => record.harness === "claude")
-            .map((record) => record.path),
-    );
     const groups = new Map<GroupedId, { places: Place[]; leftOut: number }>();
     const add = (id: GroupedId, places: Place[], leftOut: number) => {
         const group = groups.get(id) ?? { places: [], leftOut: 0 };
@@ -134,10 +125,8 @@ export function importFindings(
         for (const place of judged.places) {
             covered.add(key(place.path, judged.resolved));
         }
-        const id = groupOf(
-            judged,
-            (path) => ownKeys.has(key(path, judged.resolved)),
-            claudeFiles,
+        const id = groupOf(judged, (path) =>
+            ownKeys.has(key(path, judged.resolved)),
         );
         if (id !== undefined) {
             add(id, placesOf(judged, true), judged.placesLeftOut);
