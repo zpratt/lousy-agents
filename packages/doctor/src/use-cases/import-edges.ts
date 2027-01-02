@@ -23,6 +23,10 @@ function brokenTargets(verdicts: ImportVerdicts) {
             broken.set(path, targets.add(judged.resolved));
         }
     }
+    for (const { path, target } of verdicts.silent ?? []) {
+        const targets = broken.get(path) ?? new Set<string>();
+        broken.set(path, targets.add(target.replace(/#.*$/, "")));
+    }
     return broken;
 }
 

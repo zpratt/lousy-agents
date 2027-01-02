@@ -31,8 +31,20 @@ export interface JudgedImport {
     readonly remediation: string;
 }
 
+/** A broken import doctor's parser finds that noshow may say nothing of. */
+export interface SilentFailure {
+    readonly path: string;
+    readonly target: string;
+    readonly line?: number | undefined;
+    /** The `@` text as written */
+    readonly written: string;
+    readonly endsInLineNumber: boolean;
+}
+
 export interface ImportVerdicts {
     readonly judged: readonly JudgedImport[];
     /** Files an import of the scan leads from or to, so noshow read them */
     readonly loaded: ReadonlySet<string>;
+    /** Added once doctor has read the inventory */
+    readonly silent?: readonly SilentFailure[];
 }

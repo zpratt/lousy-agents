@@ -36,6 +36,7 @@ import {
     type ReadMarkdownContent,
 } from "./inventory-records.js";
 import { inspectMcpConfigs } from "./mcp-config.js";
+import { silentFailures } from "./noshow/silent-failures.js";
 import { createTargetClassifier } from "./target-classifier.js";
 
 const SCANNABLE_EXTENSIONS = new Set([
@@ -317,7 +318,18 @@ export async function scanRepositoryWithReport(
               }
             : {}),
         ...(unreadFiles.length > 0 ? { unreadFiles } : {}),
-        ...(walk.imports === undefined ? {} : { imports: walk.imports }),
+        ...(walk.imports === undefined
+            ? {}
+            : {
+                  imports: {
+                      ...walk.imports,
+                      silent: await silentFailures(fileRecords, {
+                          absRoot,
+                          rootReal,
+                          classifyTarget: edgeContext.classifyTarget,
+                      }),
+                  },
+              }),
         ...(walk.presence === undefined ? {} : { presence: walk.presence }),
         ...(walk.excludedFiles?.length
             ? { excludedFiles: walk.excludedFiles }

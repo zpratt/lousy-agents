@@ -3,8 +3,12 @@
 import { externalImportMessage } from "@lousy-agents/core/entities/external-import-message.js";
 import type { InventoryRecord } from "../entities/edge-types.js";
 import type { Finding } from "../entities/finding.js";
-import { checksItself } from "./import-judged.js";
-import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
+import { COMMAND_OR_SKILL, checksItself } from "./import-judged.js";
+import type {
+    ImportVerdicts,
+    JudgedImport,
+    SilentFailure,
+} from "./import-verdicts.js";
 
 const MAX_PLACES = 10;
 
@@ -75,10 +79,6 @@ const OUTSIDE_REASONS: readonly string[] = [
     "path-traversal",
     "symlink-outside",
 ];
-
-/** Claude Code reads a command's or a SKILL.md's mention from the root. */
-const COMMAND_OR_SKILL =
-    /(^|\/)\.claude\/(commands\/|skills\/([^/]+\/)*SKILL\.md$)/;
 
 const UNREAD_REASONS: readonly string[] = [
     "hard-link",
@@ -245,6 +245,19 @@ function externalFindings(
     return [...found.values()];
 }
 
+/** The advisory for a failure doctor would otherwise drop without a word. */
+function silentPlace(silent: SilentFailure): Place {
+    const { path, line, written, endsInLineNumber } = silent;
+    const advice = endsInLineNumber
+        ? "This path ends in a line number, so it names no file that Claude Code can load. Write the path without the number, or put it in a code span."
+        : "This @ mention names a file that is not there from the repository's root, where Claude Code reads it, so nothing is loaded for it. If the file should be read, fix the path; if it is installed or built later, the mention can stay; if it is not meant as a file, put it in a code span.";
+    return {
+        path,
+        line: line ?? 0,
+        text: `${path}${line === undefined ? "" : `:${line}`} ${written}: ${advice}`,
+    };
+}
+
 export function importFindings(
     verdicts: ImportVerdicts,
     records: readonly InventoryRecord[],
@@ -273,6 +286,15 @@ export function importFindings(
                 placesOf(judged, GROUPED[id].classification === "defect"),
                 judged.placesLeftOut,
             );
+        }
+    }
+    for (const silent of verdicts.silent ?? []) {
+        const { path, target } = silent;
+        if (
+            !covered.has(key(path, fileOf(target))) &&
+            !checksItself(path, verdicts)
+        ) {
+            add("suspect-claude-import", [silentPlace(silent)], 0);
         }
     }
     for (const { path, target } of own) {

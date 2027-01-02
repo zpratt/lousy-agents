@@ -13,6 +13,10 @@ const ENTRY_FILES: readonly RegExp[] = [
     /(^|\/)\.claude\/skills\/[^/]+\/SKILL\.md$/,
 ];
 
+/** Claude Code reads a command's or a SKILL.md's mention from the root. */
+export const COMMAND_OR_SKILL =
+    /(^|\/)\.claude\/(commands\/|skills\/([^/]+\/)*SKILL\.md$)/;
+
 /**
  * Whether doctor's own check still speaks for this file: anything noshow does
  * not read, so that nothing doctor finds today is dropped for want of a look.
