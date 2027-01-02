@@ -56,13 +56,16 @@ function key(path: string, target: string | undefined): string {
     return JSON.stringify([path, target]);
 }
 
-/** Claude Code reads a command's or a SKILL.md's mention from the root. */
-const COMMAND_OR_SKILL =
-    /(^|\/)\.claude\/(commands\/|skills\/([^/]+\/)*SKILL\.md$)/;
+/**
+ * The files Claude Code reads no `@` import in, so noshow judges none of them:
+ * subagents, output styles, and a skill's files other than SKILL.md.
+ */
+const UNJUDGED =
+    /(^|\/)\.claude\/((agents|output-styles)\/|skills\/.+\/(?!SKILL\.md$)[^/]+$)/;
 
-/** Whether doctor's own check still speaks for a file noshow says nothing of. */
+/** Whether doctor's own check still speaks for this file. */
 function checksItself(path: string): boolean {
-    return !COMMAND_OR_SKILL.test(path);
+    return UNJUDGED.test(path);
 }
 
 /** The imports doctor's own parser finds to name a file that is not there. */
