@@ -314,3 +314,21 @@ describe.skipIf(!engineDirectory)("#1796 review cases", () => {
         },
     );
 });
+
+describe.skipIf(!engineDirectory)("#1796.5 the unread-file note", () => {
+    it("should not say imports are missing from a report that has them", async () => {
+        const run = await runDoctorOn(
+            {
+                files: { "x.md": "@gone.md\n" },
+                hardLinks: { "CLAUDE.md": "x.md" },
+            },
+            engine,
+        );
+
+        const note = parse(run).findings.find(
+            (finding) => finding.criterionId === "instruction-file-unread",
+        );
+        expect(note?.description).not.toContain("their @ imports and links");
+        expect(note?.description).toContain("links");
+    });
+});
