@@ -124,7 +124,10 @@ export async function discoverWithNoshow(
             checked.report.findings.map((finding) => finding.rule_id),
         ),
         importFiles: (checked.report.facts.edges ?? []).flatMap((edge) =>
-            [edge.from, edge.to].filter((path) => path !== undefined),
+            // `to` is read only where the import is followed.
+            [edge.from, edge.status === "ok" ? edge.to : undefined].filter(
+                (path) => path !== undefined,
+            ),
         ),
         findings: checked.report.findings,
         deepNotices: checked.report.notices,
