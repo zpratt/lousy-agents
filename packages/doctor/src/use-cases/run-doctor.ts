@@ -205,7 +205,10 @@ export async function runDoctor(
                     : scan.importLimit,
             ),
             ...excludedFileFindings(scan.excludedFiles ?? []),
-            ...unreadFileFindings(scan.unreadFiles ?? []),
+            ...unreadFileFindings(
+                scan.unreadFiles ?? [],
+                scan.imports !== undefined,
+            ),
         ],
     };
     try {

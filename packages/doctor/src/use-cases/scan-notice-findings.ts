@@ -55,13 +55,19 @@ export function importLimitFindings(
  * file is analyzed by lint and reported by doctor. Lint does not check skills
  * or agents for this; doctor does.
  */
-export function unreadFileFindings(paths: readonly string[]): Finding[] {
+export function unreadFileFindings(
+    paths: readonly string[],
+    importsCheckedElsewhere = false,
+): Finding[] {
+    const left = importsCheckedElsewhere
+        ? "their links, and the @ imports of those Claude Code does not load,"
+        : "their @ imports and links";
     return paths.length === 0
         ? []
         : [
               repositoryNotice(
                   "instruction-file-unread",
-                  `The repository scan could not read ${paths.length} harness file(s) (a file with more than one hard link, a file over ${describeByteLimit(MAX_INSTRUCTION_FILE_BYTES)}, or one the system would not open), so their @ imports and links are not in this report: ${listPaths(paths)}.`,
+                  `The repository scan could not read ${paths.length} harness file(s) (a file with more than one hard link, a file over ${describeByteLimit(MAX_INSTRUCTION_FILE_BYTES)}, or one the system would not open), so ${left} are not in this report: ${listPaths(paths)}.`,
               ),
           ];
 }
