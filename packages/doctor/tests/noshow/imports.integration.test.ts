@@ -279,3 +279,39 @@ describe.skipIf(!engineDirectory)(
         });
     },
 );
+
+describe.skipIf(!engineDirectory)(
+    "#1796.3 a Claude file noshow does not read",
+    () => {
+        it.each([
+            ".claude/x.md",
+            ".claude/hooks/h.md",
+            ".claude/skills/x.md",
+            ".claude/skills/g/s/SKILL.md",
+            ".claude/plugins/p/commands/c.md",
+            "sub/.claude/commands/c.md",
+        ])("should still be checked by doctor: %s", async (path) => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                [path]: "@gone.md\n",
+            });
+
+            expect(summary(run)).toEqual(FAILS_MALFORMED);
+            expect(run.exitCode).toBe(1);
+        });
+    },
+);
+
+describe.skipIf(!engineDirectory)("#1796 review cases", () => {
+    it.each(["a.b", "1.2", "v2.0"])(
+        "#1796.2 should keep failing a mention doctor fails with #%s after it",
+        async (section) => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/commands/c.md": `@gone.md#${section}\n`,
+            });
+
+            expect(summary(run)).toEqual(FAILS_MALFORMED);
+        },
+    );
+});
