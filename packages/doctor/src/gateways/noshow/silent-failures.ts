@@ -2,7 +2,11 @@
 
 import { posix, resolve } from "node:path";
 import { readTextWithinRoot } from "@lousy-agents/core/gateways/file-system-utils.js";
-import { DEFAULT_MAX_FILE_BYTES } from "@lousy-agents/core/lib/instruction-import-expand.js";
+import {
+    DEFAULT_MAX_FILE_BYTES,
+    findImportTokens,
+    normalizeRelativeWithinRoot,
+} from "@lousy-agents/core/lib/instruction-import-expand.js";
 import type { InventoryRecord } from "../../entities/edge-types.js";
 import { limitConcurrency } from "../../lib/limit-concurrency.js";
 import { COMMAND_OR_SKILL } from "../../use-cases/import-judged.js";
@@ -11,36 +15,49 @@ import type { ClassifyTarget } from "../edge-resolution.js";
 
 // biome-ignore lint/suspicious/noTemplateCurlyInString: Claude Code's variable
 const SKILL_FOLDER = "${CLAUDE_SKILL_DIR}";
-const LINE_NUMBER = /(:\d+)+$/;
-const AT_TOKEN = /@(?:\\ |[^\s])+/g;
+const LINE_NUMBER = /:\d+$/;
 const CONCURRENT_READS = 16;
+
+interface Written {
+    readonly line: number;
+    readonly written: string;
+    readonly rawTarget: string;
+}
+
+/** Where each target is first written, keyed as doctor's edges name it. */
+function indexImports(from: string, text: string): Map<string, Written> {
+    const index = new Map<string, Written>();
+    let line = 1;
+    let read = 0;
+    for (const { start, end, rawTarget } of findImportTokens(text)) {
+        for (; read < start; read += 1) {
+            if (text[read] === "\n") {
+                line += 1;
+            }
+        }
+        const target = normalizeRelativeWithinRoot(from, rawTarget);
+        if (target.ok && !index.has(target.relativePath)) {
+            const written = text.slice(start, end);
+            index.set(target.relativePath, { line, written, rawTarget });
+        }
+    }
+    return index;
+}
 
 /** Whether Claude Code finds nothing for a mention, which it reads from the root. */
 async function absentFromRoot(
     from: string,
-    target: string,
+    rawTarget: string,
     scan: { readonly absRoot: string; readonly classifyTarget: ClassifyTarget },
 ): Promise<boolean> {
-    // doctor resolved the mention from the file's folder; undo that.
-    const folder = posix.dirname(from);
-    const mention = posix.relative(folder, target);
-    const written = mention.replace(SKILL_FOLDER, folder);
+    const written = posix.normalize(
+        rawTarget.replace(SKILL_FOLDER, posix.dirname(from)),
+    );
     if (written.startsWith("..")) {
         return false;
     }
     const found = await scan.classifyTarget(resolve(scan.absRoot, written));
     return !found.ok && found.status === "unresolved";
-}
-
-function placeOf(text: string, target: string) {
-    const name = posix.basename(target);
-    for (const [index, line] of text.split("\n").entries()) {
-        const written = line.match(AT_TOKEN)?.find((at) => at.includes(name));
-        if (written !== undefined) {
-            return { line: index + 1, written };
-        }
-    }
-    return { line: undefined, written: `@${target}` };
 }
 
 /**
@@ -67,17 +84,7 @@ export async function silentFailures(
                         edge.malformed &&
                         (edge.reason ?? "missing-target") === "missing-target",
                 );
-                const kept: string[] = [];
-                for (const { target } of failing) {
-                    if (
-                        LINE_NUMBER.test(target) ||
-                        (COMMAND_OR_SKILL.test(record.path) &&
-                            (await absentFromRoot(record.path, target, scan)))
-                    ) {
-                        kept.push(target);
-                    }
-                }
-                if (kept.length === 0) {
+                if (failing.length === 0) {
                     return [];
                 }
                 const text = await readTextWithinRoot(
@@ -85,14 +92,34 @@ export async function silentFailures(
                     record.path,
                     DEFAULT_MAX_FILE_BYTES,
                 ).catch(() => "");
-                return kept.map(
-                    (target): SilentFailure => ({
-                        path: record.path,
-                        target,
-                        endsInLineNumber: LINE_NUMBER.test(target),
-                        ...placeOf(text, target),
-                    }),
-                );
+                const index = indexImports(record.path, text);
+                const kept: SilentFailure[] = [];
+                for (const { target } of failing) {
+                    const found = index.get(target);
+                    const endsInLineNumber = LINE_NUMBER.test(target);
+                    if (
+                        endsInLineNumber ||
+                        (COMMAND_OR_SKILL.test(record.path) &&
+                            (await absentFromRoot(
+                                record.path,
+                                found?.rawTarget ??
+                                    posix.relative(
+                                        posix.dirname(record.path),
+                                        target,
+                                    ),
+                                scan,
+                            )))
+                    ) {
+                        kept.push({
+                            path: record.path,
+                            target,
+                            endsInLineNumber,
+                            line: found?.line,
+                            written: found?.written ?? `@${target}`,
+                        });
+                    }
+                }
+                return kept;
             }),
         );
     return (await Promise.all(found)).flat();
