@@ -396,18 +396,6 @@ export function evaluate(
             continue;
         }
 
-        if (ctx.presence?.get(criterion.id) === "missing") {
-            findings.push(
-                makeMissingFinding(
-                    criterion,
-                    criterion.appliesToHarness,
-                    NOSHOW_DESCRIPTIONS.get(criterion.id) ??
-                        criterion.description,
-                ),
-            );
-            continue;
-        }
-
         const verdict = ctx.presence?.get(criterion.id);
         if (verdict === "present" || verdict === "not-in-use") {
             continue;
@@ -418,6 +406,20 @@ export function evaluate(
             criterion.appliesToHarness !== "all" &&
             !harnesses.has(criterion.appliesToHarness)
         ) {
+            continue;
+        }
+
+        // After the harness check: noshow also counts files doctor does not
+        // read, such as a Git hook, and one of those alone must not fail a run.
+        if (verdict === "missing") {
+            findings.push(
+                makeMissingFinding(
+                    criterion,
+                    criterion.appliesToHarness,
+                    NOSHOW_DESCRIPTIONS.get(criterion.id) ??
+                        criterion.description,
+                ),
+            );
             continue;
         }
 

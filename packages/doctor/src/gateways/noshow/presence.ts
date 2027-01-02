@@ -42,6 +42,9 @@ export const PRESENCE_RULE_IDS: ReadonlySet<string> = new Set(
     PRESENCE_RULES.map((rule) => `noshow/${rule.criterion}`),
 );
 
+/** Claude Code loads these when it works in that folder; noshow counts only the root's. */
+const NESTED_CLAUDE_RULE = /\/\.claude\/rules\/.+\.md$/;
+
 const TEXT_NAME = /\.(md|mdc|json|ya?ml|toml|txt)$/i;
 
 /** Links noshow does not count, which only a notice names. */
@@ -106,7 +109,13 @@ export function presenceVerdicts(input: {
     const unseen = input.notices.filter(
         (notice) => notice.incomplete || UNCOUNTED_LINKS.has(notice.code),
     );
+    const hasNestedRule = input.files.some((file) =>
+        NESTED_CLAUDE_RULE.test(file),
+    );
     const verdict = (rule: PresenceRule): PresenceVerdict => {
+        if (rule.criterion === "missing-claude-md" && hasNestedRule) {
+            return "present";
+        }
         if (input.brokenRules.has(`noshow/${rule.criterion}`)) {
             return "missing";
         }
