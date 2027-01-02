@@ -9,6 +9,8 @@ import { COMMAND_OR_SKILL } from "../../use-cases/import-judged.js";
 import type { SilentFailure } from "../../use-cases/import-verdicts.js";
 import type { ClassifyTarget } from "../edge-resolution.js";
 
+// biome-ignore lint/suspicious/noTemplateCurlyInString: Claude Code's variable
+const SKILL_FOLDER = "${CLAUDE_SKILL_DIR}";
 const LINE_NUMBER = /(:\d+)+$/;
 const AT_TOKEN = /@(?:\\ |[^\s])+/g;
 const CONCURRENT_READS = 16;
@@ -20,7 +22,9 @@ async function absentFromRoot(
     scan: { readonly absRoot: string; readonly classifyTarget: ClassifyTarget },
 ): Promise<boolean> {
     // doctor resolved the mention from the file's folder; undo that.
-    const written = posix.relative(posix.dirname(from), target);
+    const folder = posix.dirname(from);
+    const mention = posix.relative(folder, target);
+    const written = mention.replace(SKILL_FOLDER, folder);
     if (written.startsWith("..")) {
         return false;
     }
