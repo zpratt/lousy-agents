@@ -16,6 +16,7 @@ import {
     discoveryLimitFindings,
 } from "./discovery-limit-finding.js";
 import { evaluate } from "./evaluate-engine.js";
+import type { ImportVerdicts } from "./import-verdicts.js";
 import {
     type McpConfigDefectNotice,
     mcpConfigFindings,
@@ -54,6 +55,8 @@ export interface RepositoryScan {
      * record is invented for that file.
      */
     mcpConfigDefects?: readonly McpConfigDefectNotice[];
+    /** Present when noshow judged the imports */
+    imports?: ImportVerdicts;
     /** Present when noshow judged the presence criteria */
     presence?: PresenceVerdicts;
     /** Files claudeMdExcludes keeps Claude Code from loading */
@@ -154,6 +157,7 @@ async function completeRun(
             intent: loaded.intent,
             intentLoadStatus: loaded.report.status,
             presence: scan.presence,
+            imports: scan.imports,
         }),
         ...configFindings,
     ];

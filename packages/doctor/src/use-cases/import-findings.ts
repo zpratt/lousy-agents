@@ -1,0 +1,152 @@
+/** Doctor's import findings, made from what noshow judged and doctor's own edges. */
+
+import type { InventoryRecord } from "../entities/edge-types.js";
+import type { Finding } from "../entities/finding.js";
+import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
+
+const MAX_PLACES = 10;
+
+type GroupedId = "malformed-claude-import";
+
+interface Place {
+    readonly path: string;
+    readonly line: number;
+    readonly text: string;
+}
+
+const GROUPED: Readonly<
+    Record<
+        GroupedId,
+        Pick<Finding, "severity" | "classification"> & { lead: string }
+    >
+> = {
+    "malformed-claude-import": {
+        severity: "high",
+        classification: "defect",
+        lead: "A Claude @import reference points to a file inside the repository that does not exist.",
+    },
+};
+
+function key(path: string, target: string | undefined): string {
+    return JSON.stringify([path, target]);
+}
+
+/** The imports doctor's own parser finds to name a file that is not there. */
+function ownFailures(records: readonly InventoryRecord[]) {
+    return records
+        .filter((record) => record.harness === "claude")
+        .flatMap((record) =>
+            record.edges
+                .filter(
+                    (edge) =>
+                        edge.type === "hard-import" &&
+                        edge.malformed &&
+                        (edge.reason ?? "missing-target") === "missing-target",
+                )
+                .map((edge) => ({ path: record.path, target: edge.target })),
+        );
+}
+
+function groupOf(
+    judged: JudgedImport,
+    failsToday: (path: string) => boolean,
+): GroupedId | undefined {
+    return judged.places.some((place) => failsToday(place.path))
+        ? "malformed-claude-import"
+        : undefined;
+}
+
+/** noshow's wording without its name, and with a way out of a failing finding. */
+function advice(judged: JudgedImport, fails: boolean): string {
+    const text = `${judged.problem} ${judged.remediation}`
+        .replaceAll("Noshow", "Doctor")
+        .replaceAll("noshow", "doctor");
+    return fails
+        ? text.replace(
+              /the mention can stay:[^.]*\./,
+              "write it without the @ or put it in a code span.",
+          )
+        : text;
+}
+
+function placesOf(judged: JudgedImport, fails: boolean): Place[] {
+    return judged.places.map(({ path, line }) => ({
+        path,
+        line: line ?? 0,
+        text: `${path}${line === undefined ? "" : `:${line}`} ${judged.written}: ${advice(judged, fails)}`,
+    }));
+}
+
+function grouped(
+    id: GroupedId,
+    places: readonly Place[],
+    leftOut: number,
+): Finding {
+    const { lead, severity, classification } = GROUPED[id];
+    const ordered = [...places].sort(
+        (a, b) => a.path.localeCompare(b.path) || a.line - b.line,
+    );
+    const more = leftOut + Math.max(0, ordered.length - MAX_PLACES);
+    return {
+        id: `${id}:claude:malformed`,
+        criterionId: id,
+        targetId: "claude:malformed",
+        severity,
+        category: "malformed-reference",
+        classification,
+        intentGated: false,
+        assumedIntent: false,
+        description: [
+            lead,
+            ...ordered.slice(0, MAX_PLACES).map((place) => place.text),
+            ...(more > 0 ? [`and ${more} more`] : []),
+        ].join(" "),
+    };
+}
+
+export function importFindings(
+    verdicts: ImportVerdicts,
+    records: readonly InventoryRecord[],
+): Finding[] {
+    const own = ownFailures(records);
+    const ownKeys = new Set(own.map((e) => key(e.path, e.target)));
+    const covered = new Set<string>();
+    const groups = new Map<GroupedId, { places: Place[]; leftOut: number }>();
+    const add = (id: GroupedId, places: Place[], leftOut: number) => {
+        const group = groups.get(id) ?? { places: [], leftOut: 0 };
+        group.places.push(...places);
+        group.leftOut += leftOut;
+        groups.set(id, group);
+    };
+
+    for (const judged of verdicts) {
+        for (const place of judged.places) {
+            covered.add(key(place.path, judged.resolved));
+        }
+        const id = groupOf(judged, (path) =>
+            ownKeys.has(key(path, judged.resolved)),
+        );
+        if (id !== undefined) {
+            add(id, placesOf(judged, true), judged.placesLeftOut);
+        }
+    }
+    for (const { path, target } of own) {
+        if (!covered.has(key(path, target))) {
+            add(
+                "malformed-claude-import",
+                [
+                    {
+                        path,
+                        line: 0,
+                        text: `${path} @${target}: path not found.`,
+                    },
+                ],
+                0,
+            );
+        }
+    }
+
+    return [...groups].map(([id, group]) =>
+        grouped(id, group.places, group.leftOut),
+    );
+}

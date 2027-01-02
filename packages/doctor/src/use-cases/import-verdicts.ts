@@ -1,0 +1,28 @@
+/** What a scan of noshow says about the `@` imports and mentions of a repository. */
+
+export type ImportRule =
+    "malformed" | "too-deep" | "shadowed" | "mention" | "unread" | "external";
+
+export interface ImportPlace {
+    readonly path: string;
+    readonly line?: number | undefined;
+}
+
+export interface JudgedImport {
+    readonly rule: ImportRule;
+    readonly blocking: boolean;
+    /** Every place the finding is about, the one it was made at first */
+    readonly places: readonly ImportPlace[];
+    /** Places noshow counted and did not list */
+    readonly placesLeftOut: number;
+    /** The `@` text as written */
+    readonly written: string;
+    /** The path the text names */
+    readonly subject: string;
+    /** The repository path the text leads to from the importer's real folder */
+    readonly resolved?: string | undefined;
+    readonly problem: string;
+    readonly remediation: string;
+}
+
+export type ImportVerdicts = readonly JudgedImport[];

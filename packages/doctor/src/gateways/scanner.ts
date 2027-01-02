@@ -25,6 +25,7 @@ import {
 import { DEFAULT_MAX_EDGES } from "@lousy-agents/core/lib/instruction-import-expand.js";
 import type { InventoryRecord } from "../entities/edge-types.js";
 import { markReferencedRecords } from "../entities/inventory-references.js";
+import type { ImportVerdicts } from "../use-cases/import-verdicts.js";
 import type { PresenceVerdicts } from "../use-cases/presence.js";
 import type { RepositoryScan } from "../use-cases/run-doctor.js";
 import type { EdgeResolutionContext } from "./edge-resolution.js";
@@ -126,6 +127,8 @@ function appendSkippedLinks(
 
 /** What a walk found, whatever did the walking. */
 export type DoctorWalk = Awaited<ReturnType<typeof walkDoctorFiles>> & {
+    /** Present when noshow judged the imports */
+    readonly imports?: ImportVerdicts;
     /** Present when noshow judged the presence criteria */
     readonly presence?: PresenceVerdicts;
     /** Files claudeMdExcludes keeps Claude Code from loading */
@@ -314,6 +317,7 @@ export async function scanRepositoryWithReport(
               }
             : {}),
         ...(unreadFiles.length > 0 ? { unreadFiles } : {}),
+        ...(walk.imports === undefined ? {} : { imports: walk.imports }),
         ...(walk.presence === undefined ? {} : { presence: walk.presence }),
         ...(walk.excludedFiles?.length
             ? { excludedFiles: walk.excludedFiles }

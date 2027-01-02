@@ -18,6 +18,7 @@ import { limitConcurrency } from "../../lib/limit-concurrency.js";
 import type { DoctorWalk } from "../scanner.js";
 import { discoverWithNoshow } from "./discover.js";
 import { composeSkippedLinks, type SkippedLink } from "./file-list.js";
+import { importVerdicts } from "./imports.js";
 import { PRESENCE_RULE_IDS, presenceVerdicts } from "./presence.js";
 
 const CONCURRENT_LOOKUPS = 64;
@@ -138,6 +139,11 @@ export async function walkWithNoshow(
             notices: discovery.deepNotices,
         }),
         directoryLimitReached: false,
+        imports: await importVerdicts(discovery.findings, {
+            absRoot,
+            rootReal,
+            ignored: discovery.ignored,
+        }),
         excludedFiles: [
             ...new Set([
                 ...discovery.deepNotices

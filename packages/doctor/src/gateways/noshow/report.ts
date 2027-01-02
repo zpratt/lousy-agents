@@ -1,6 +1,26 @@
 // biome-ignore-all lint/style/useNamingConvention: noshow's wire names
 import { z } from "zod";
 
+const RangeSchema = z.looseObject({ start_line: z.number() });
+const TextSchema = z.looseObject({ text: z.string() });
+
+const FindingSchema = z.looseObject({
+    rule_id: z.string(),
+    path: z.string().optional(),
+    range: RangeSchema.optional(),
+    blocking: z.boolean().optional(),
+    subject: TextSchema.optional(),
+    evidence: TextSchema.optional(),
+    problem: z.string().optional(),
+    remediation: z.string().optional(),
+    related_locations: z
+        .array(
+            z.looseObject({ path: z.string(), range: RangeSchema.optional() }),
+        )
+        .optional(),
+    related_locations_left_out: z.number().optional(),
+});
+
 const NoticeSchema = z.looseObject({
     code: z.string(),
     path: z.string(),
@@ -25,7 +45,7 @@ export const ScanAnswerSchema = z.object({
     report: z.looseObject({
         spec_version: z.string(),
         notices: z.array(NoticeSchema),
-        findings: z.array(z.looseObject({ rule_id: z.string() })),
+        findings: z.array(FindingSchema),
         facts: z.looseObject({
             files: z.array(z.string()),
             edges: z

@@ -12,7 +12,7 @@ import {
 } from "./engine.js";
 import { composeFileList } from "./file-list.js";
 import { decideNotice, type NoticeDecision } from "./notices.js";
-import type { Notice } from "./report.js";
+import type { Notice, Report } from "./report.js";
 import { buildScanRequest, type NoshowRun } from "./request.js";
 
 export type NoshowDiscovery =
@@ -24,6 +24,8 @@ export type NoshowDiscovery =
           readonly codes: readonly string[];
           /** The rules the second run found broken */
           readonly brokenRules: ReadonlySet<string>;
+          /** Every finding of the second run */
+          readonly findings: Report["findings"];
           /** Every notice of the second run, which read the whole tree */
           readonly deepNotices: readonly Notice[];
           /** Files an import names that claudeMdExcludes keeps from loading */
@@ -119,6 +121,7 @@ export async function discoverWithNoshow(
         brokenRules: new Set(
             checked.report.findings.map((finding) => finding.rule_id),
         ),
+        findings: checked.report.findings,
         deepNotices: checked.report.notices,
         excludedImports: (checked.report.facts.edges ?? [])
             .filter((edge) => edge.status === "excluded")
