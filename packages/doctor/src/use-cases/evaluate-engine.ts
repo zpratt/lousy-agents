@@ -17,6 +17,11 @@ import {
     type IntentLoadStatus,
     isIntentRejected,
 } from "../entities/intent-load.js";
+import {
+    NOSHOW_DESCRIPTIONS,
+    OWN_RULE_NOTE,
+    type PresenceVerdicts,
+} from "./presence.js";
 
 interface EvaluationContext {
     records: InventoryRecord[];
@@ -24,6 +29,8 @@ interface EvaluationContext {
     intent: DeclaredIntentArtifact | null;
     /** How the intent file load went; omitted means absent when intent is null. */
     intentLoadStatus?: IntentLoadStatus;
+    /** Present when noshow judged the presence criteria */
+    presence?: PresenceVerdicts | undefined;
 }
 
 /**
@@ -73,6 +80,25 @@ function pathCoversRecord(
     );
 }
 
+/** The finding that one of doctor's harness files is not there. */
+function makeMissingFinding(
+    criterion: Criterion,
+    harness: string,
+    description: string,
+): Finding {
+    return {
+        id: makeId(criterion.id, `${harness}:all`),
+        criterionId: criterion.id,
+        targetId: `${harness}:all`,
+        severity: criterion.severity,
+        category: criterion.category,
+        classification: criterion.classification,
+        intentGated: false,
+        assumedIntent: false,
+        description,
+    };
+}
+
 function checkFileExists(
     criterion: Criterion,
     args: FileExistsArgs,
@@ -86,19 +112,7 @@ function checkFileExists(
     );
 
     if (!anyMatch) {
-        return [
-            {
-                id: makeId(criterion.id, `${harness}:all`),
-                criterionId: criterion.id,
-                targetId: `${harness}:all`,
-                severity: criterion.severity,
-                category: criterion.category,
-                classification: criterion.classification,
-                intentGated: false,
-                assumedIntent: false,
-                description: criterion.description,
-            },
-        ];
+        return [makeMissingFinding(criterion, harness, criterion.description)];
     }
 
     return [];
@@ -382,6 +396,11 @@ export function evaluate(
             continue;
         }
 
+        const verdict = ctx.presence?.get(criterion.id);
+        if (verdict === "present" || verdict === "not-in-use") {
+            continue;
+        }
+
         const harnesses = new Set(ctx.records.map((r) => r.harness));
         if (
             criterion.appliesToHarness !== "all" &&
@@ -390,14 +409,34 @@ export function evaluate(
             continue;
         }
 
+        // After the harness check: noshow also counts files doctor does not
+        // read, such as a Git hook, and one of those alone must not fail a run.
+        if (verdict === "missing") {
+            findings.push(
+                makeMissingFinding(
+                    criterion,
+                    criterion.appliesToHarness,
+                    NOSHOW_DESCRIPTIONS.get(criterion.id) ??
+                        criterion.description,
+                ),
+            );
+            continue;
+        }
+
         switch (criterion.checkMethod) {
             case "inventory.fileExists": {
+                const own = checkFileExists(
+                    criterion,
+                    criterion.checkArgs as FileExistsArgs,
+                    ctx,
+                );
                 findings.push(
-                    ...checkFileExists(
-                        criterion,
-                        criterion.checkArgs as FileExistsArgs,
-                        ctx,
-                    ),
+                    ...(ctx.presence?.get(criterion.id) === "undecided"
+                        ? own.map((finding) => ({
+                              ...finding,
+                              description: `${finding.description} ${OWN_RULE_NOTE}`,
+                          }))
+                        : own),
                 );
                 break;
             }

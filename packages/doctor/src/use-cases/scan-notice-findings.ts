@@ -65,3 +65,14 @@ export function unreadFileFindings(paths: readonly string[]): Finding[] {
               ),
           ];
 }
+
+/** One advisory for each file a `claudeMdExcludes` setting leaves unloaded. */
+export function excludedFileFindings(paths: readonly string[]): Finding[] {
+    return paths.map((path) => ({
+        ...repositoryNotice(
+            "excluded-agent-file",
+            `Claude Code does not load ${path}, because claudeMdExcludes in .claude/settings.json names it.`,
+        ),
+        id: `excluded-agent-file:all:${path}`,
+    }));
+}

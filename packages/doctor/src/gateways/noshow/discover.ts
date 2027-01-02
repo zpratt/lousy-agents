@@ -10,7 +10,7 @@ import {
     runNoshowScan,
     type ScanOutcome,
 } from "./engine.js";
-import { composeFileList } from "./file-list.js";
+import { composeFileList, readableFiles } from "./file-list.js";
 import { decideNotice, type NoticeDecision } from "./notices.js";
 import type { Notice } from "./report.js";
 import { buildScanRequest, type NoshowRun } from "./request.js";
@@ -21,7 +21,15 @@ export type NoshowDiscovery =
           /** Repository-relative paths, in the order of doctor's walk */
           readonly files: readonly string[];
           readonly ignored: GitIgnoredPaths;
+          /** The files doctor would read at any depth */
+          readonly everyFile: readonly string[];
           readonly codes: readonly string[];
+          /** The rules the second run found broken */
+          readonly brokenRules: ReadonlySet<string>;
+          /** Every notice of the second run, which read the whole tree */
+          readonly deepNotices: readonly Notice[];
+          /** Files an import names that claudeMdExcludes keeps from loading */
+          readonly excludedImports: readonly string[];
           readonly notices: readonly Exclude<
               NoticeDecision,
               { action: "ignore" }
@@ -103,6 +111,10 @@ export async function discoverWithNoshow(
     return {
         status: "ok",
         ignored,
+        everyFile: readableFiles(checked.report.facts.files, {
+            ignored,
+            rootDirectoryName: basename(absRoot),
+        }),
         files: composeFileList({
             listed: (cut ? checked : listed).report.facts.files,
             deep: checked.report.facts.files,
@@ -110,6 +122,13 @@ export async function discoverWithNoshow(
             rootDirectoryName: basename(absRoot),
         }),
         codes: checked.report.notices.map((notice) => notice.code),
+        brokenRules: new Set(
+            checked.report.findings.map((finding) => finding.rule_id),
+        ),
+        deepNotices: checked.report.notices,
+        excludedImports: (checked.report.facts.edges ?? [])
+            .filter((edge) => edge.status === "excluded")
+            .map((edge) => edge.to || edge.target.text),
         notices: [
             ...walkLimitAdvisories(
                 listed.report.notices,

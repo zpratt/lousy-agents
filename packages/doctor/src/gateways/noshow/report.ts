@@ -25,8 +25,19 @@ export const ScanAnswerSchema = z.object({
     report: z.looseObject({
         spec_version: z.string(),
         notices: z.array(NoticeSchema),
-        findings: z.array(z.unknown()),
-        facts: z.looseObject({ files: z.array(z.string()) }),
+        findings: z.array(z.looseObject({ rule_id: z.string() })),
+        facts: z.looseObject({
+            files: z.array(z.string()),
+            edges: z
+                .array(
+                    z.looseObject({
+                        status: z.string(),
+                        to: z.string().optional(),
+                        target: z.looseObject({ text: z.string() }),
+                    }),
+                )
+                .optional(),
+        }),
     }),
 });
 

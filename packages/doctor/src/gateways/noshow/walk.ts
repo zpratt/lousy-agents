@@ -18,6 +18,7 @@ import { limitConcurrency } from "../../lib/limit-concurrency.js";
 import type { DoctorWalk } from "../scanner.js";
 import { discoverWithNoshow } from "./discover.js";
 import { composeSkippedLinks, type SkippedLink } from "./file-list.js";
+import { PRESENCE_RULE_IDS, presenceVerdicts } from "./presence.js";
 
 const CONCURRENT_LOOKUPS = 64;
 
@@ -77,7 +78,10 @@ export async function walkWithNoshow(
     let depthLimitReached = false;
     for (const notice of discovery.notices) {
         if (notice.action === "exit") {
-            if (notice.affects === "files") {
+            if (
+                notice.affects === "files" ||
+                PRESENCE_RULE_IDS.has(notice.rule ?? "")
+            ) {
                 throw new NoshowScanError(
                     `${notice.cause} at ${notice.path}`,
                     notice.nextStep,
@@ -128,7 +132,21 @@ export async function walkWithNoshow(
             maxEntries: DEFAULT_MAX_WALK_ENTRIES,
         },
         depthLimitReached,
+        presence: presenceVerdicts({
+            files: discovery.files,
+            everyFile: discovery.everyFile,
+            brokenRules: discovery.brokenRules,
+            notices: discovery.deepNotices,
+        }),
         directoryLimitReached: false,
+        excludedFiles: [
+            ...new Set([
+                ...discovery.deepNotices
+                    .filter((notice) => notice.code === "excluded-agent-file")
+                    .map((notice) => notice.path),
+                ...discovery.excludedImports,
+            ]),
+        ],
         entryLimitReached: false,
         skippedOutsideRoot: composeSkippedLinks(
             links.filter((link): link is SkippedLink => "kind" in link),
