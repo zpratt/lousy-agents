@@ -266,6 +266,24 @@ const BARE_LINE_NUMBER = same(
     md("@gone.md:3"),
 );
 
+const STRAY: readonly Form[] = [
+    listed(
+        "C23",
+        "a path with a colon and a name",
+        "1>0 -malformed-claude-import",
+        md("@./gone.ts:name"),
+    ),
+    listed(
+        "C7",
+        "a full stop after a .md path",
+        "1>0 -malformed-claude-import",
+        {
+            ...md("@./x.md."),
+            "x.md": NOTES,
+        },
+    ),
+];
+
 const MENTION_FORMS: readonly Form[] = [
     same("a missing mention in a command", command("@gone.md")),
     same("a missing mention in a skill", skill("@gone.md")),
@@ -330,6 +348,31 @@ const PRESENCE_FORMS: readonly Form[] = [
         ".gitignore": "CLAUDE.md\n",
         "CLAUDE.md": NOTES,
     }),
+    listed(
+        "C10",
+        "an agents skill beside CLAUDE.md",
+        "1>0 -missing-agents-md",
+        {
+            ...md(NOTES),
+            ".agents/skills/o/SKILL.md": "---\nname: o\ndescription: O.\n---\n",
+        },
+    ),
+    same("Claude settings beside a nested AGENTS.md", {
+        ".claude/settings.json": "{}\n",
+        "sub/AGENTS.md": NOTES,
+    }),
+    listed("C17", "a note under .claude/ alone", "0>1 +missing-claude-md", {
+        ".claude/notes.md": NOTES,
+    }),
+    listed(
+        "C17",
+        "only a CLAUDE.md under node_modules/",
+        "0>1 +missing-claude-md",
+        {
+            ".claude/settings.json": "{}\n",
+            "node_modules/p/CLAUDE.md": NOTES,
+        },
+    ),
     listed("C10", "CLAUDE.local.md alone", "1>0 -missing-claude-md", {
         "CLAUDE.local.md": NOTES,
     }),
@@ -350,7 +393,7 @@ const PRESENCE_FORMS: readonly Form[] = [
 ];
 
 describe.skipIf(!engineDirectory).each([
-    ["import", [...IMPORT_FORMS, BARE_LINE_NUMBER]],
+    ["import", [...IMPORT_FORMS, BARE_LINE_NUMBER, ...STRAY]],
     ["mention", MENTION_FORMS],
     ["presence", PRESENCE_FORMS],
 ])("#1797 %s forms, switch off and on", (_, forms) => {

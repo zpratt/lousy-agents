@@ -7,11 +7,14 @@ yet.
 ## Criteria reference: change these rows
 
 - `missing-claude-md`: fires when Claude Code is used (a `.claude/` file that
-  means so, such as settings, a skill, a command or a subagent) and the
-  repository has no `CLAUDE.md`, `CLAUDE.local.md` or `.claude/rules/` file in
-  any folder. A `.claude/` folder alone no longer satisfies it. A file that
-  `claudeMdExcludes` names still counts.
-- `missing-agents-md`: `.agents/skills/` alone no longer asks for `AGENTS.md`.
+  means so, such as settings, a skill, a command, a subagent or any other `.md`
+  file there) and the repository has no `CLAUDE.md`, `CLAUDE.local.md`,
+  `AGENTS.md` or `.claude/rules/` file in any folder. A file that git ignores or
+  that is under `node_modules/` or `dist/` does not count. A `.claude/` folder
+  alone no longer satisfies it. A file that `claudeMdExcludes` names still
+  counts.
+- `missing-agents-md`: `.agents/skills/` no longer asks for `AGENTS.md`, also
+  beside `CLAUDE.md` or `GEMINI.md`. `.codex/` still does.
 - `missing-copilot-instructions`: `.vscode/mcp.json` no longer asks for Copilot
   instructions.
 - `malformed-claude-import`: also fires for a missing import in the middle of a
@@ -40,8 +43,10 @@ yet.
   never fail the command.
 - Add: exit `3` means doctor could not finish and prints no report. This happens
   when a limit is reached that could leave an import, mention or presence result
-  out, or when the engine cannot run. The message says what to do. The depth and
-  directory limits still give `discovery-limit-reached` and a report.
+  out, when the engine cannot run, or when a link reaches a file in the
+  repository by a path that goes outside it. The message says what to do. The
+  depth limit still gives `discovery-limit-reached` and a report; the limit of
+  10,000 directories no longer stops the scan.
 
 ## What It Inventories
 
