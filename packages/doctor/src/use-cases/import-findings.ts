@@ -7,6 +7,7 @@ import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
 const MAX_PLACES = 10;
 
 type GroupedId =
+    | "suspect-claude-import"
     | "broken-claude-mention"
     | "shadowed-claude-import"
     | "too-deep-claude-import"
@@ -43,6 +44,11 @@ const GROUPED: Readonly<
         severity: "high",
         classification: "defect",
         lead: "Claude Code loads nothing for these @ mentions.",
+    },
+    "suspect-claude-import": {
+        severity: "medium",
+        classification: "advisory",
+        lead: "These @ paths name no file that Claude Code can load, and they may not be meant as imports.",
     },
 };
 
@@ -83,7 +89,13 @@ function groupOf(
         return "broken-claude-mention";
     }
     const newlyFails = judged.rule === "malformed" && judged.blocking;
-    return newlyFails ? "malformed-claude-import" : undefined;
+    if (newlyFails) {
+        return "malformed-claude-import";
+    }
+    const judgesImport = judged.rule !== "unread" && judged.rule !== "external";
+    return judgesImport && !judged.blocking
+        ? "suspect-claude-import"
+        : undefined;
 }
 
 /** noshow's wording without its name, and with a way out of a failing finding. */
@@ -157,7 +169,11 @@ export function importFindings(
             ownKeys.has(key(path, judged.resolved)),
         );
         if (id !== undefined) {
-            add(id, placesOf(judged, true), judged.placesLeftOut);
+            add(
+                id,
+                placesOf(judged, id !== "suspect-claude-import"),
+                judged.placesLeftOut,
+            );
         }
     }
     for (const { path, target } of own) {
