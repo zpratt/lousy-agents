@@ -461,6 +461,28 @@ describe.skipIf(!engineDirectory)(
             expect(summary(run)).toEqual([]);
         });
 
+        it("should say nothing when a mention with a #section is there from the root", async () => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/commands/c.md": "@root.md#v1.2\n",
+                "root.md": NOTES,
+            });
+
+            expect(summary(run)).toEqual([]);
+        });
+
+        it("should give the line of the mention, not of the frontmatter", async () => {
+            const run = await switched({
+                "CLAUDE.md": NOTES,
+                ".claude/commands/c.md":
+                    "---\ndescription: see @dist/x.md\n---\n\n@dist/x.md\n",
+            });
+
+            expect(importFindings(run)[0]?.description).toContain(
+                ".claude/commands/c.md:5 @dist/x.md: ",
+            );
+        });
+
         it.each([
             {
                 case: "one path with 40,000 line numbers",
