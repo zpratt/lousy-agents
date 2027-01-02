@@ -15,7 +15,8 @@ import type { ClassifyTarget } from "../edge-resolution.js";
 
 // biome-ignore lint/suspicious/noTemplateCurlyInString: Claude Code's variable
 const SKILL_FOLDER = "${CLAUDE_SKILL_DIR}";
-const LINE_NUMBER = /:\d+$/;
+// `:12`, `:12-20`, and either with punctuation after it.
+const LINE_NUMBER = /:\d+(?:[-\u2013]\d+)?[^\p{L}\p{N}/]*$/u;
 const CONCURRENT_READS = 16;
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---/;
 
