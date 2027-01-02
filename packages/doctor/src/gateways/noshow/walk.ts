@@ -139,17 +139,20 @@ export async function walkWithNoshow(
             notices: discovery.deepNotices,
         }),
         directoryLimitReached: false,
-        imports: [
-            ...(await importVerdicts(discovery.findings, {
-                absRoot,
-                rootReal,
-                ignored: discovery.ignored,
-            })),
-            ...(await outsideImports(discovery.deepNotices, {
-                rootReal,
-                ignored: discovery.ignored,
-            })),
-        ],
+        imports: {
+            loaded: new Set(discovery.importFiles),
+            judged: [
+                ...(await importVerdicts(discovery.findings, {
+                    absRoot,
+                    rootReal,
+                    ignored: discovery.ignored,
+                })),
+                ...(await outsideImports(discovery.deepNotices, {
+                    rootReal,
+                    ignored: discovery.ignored,
+                })),
+            ],
+        },
         excludedFiles: [
             ...new Set([
                 ...discovery.deepNotices

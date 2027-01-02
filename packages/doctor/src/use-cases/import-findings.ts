@@ -3,6 +3,7 @@
 import { externalImportMessage } from "@lousy-agents/core/entities/external-import-message.js";
 import type { InventoryRecord } from "../entities/edge-types.js";
 import type { Finding } from "../entities/finding.js";
+import { checksItself } from "./import-judged.js";
 import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
 
 const MAX_PLACES = 10;
@@ -59,20 +60,13 @@ const GROUPED: Readonly<
     },
 };
 
-function key(path: string, target: string | undefined): string {
-    return JSON.stringify([path, target]);
+/** The file an edge names: noshow leaves a `#section` out of a path. */
+export function fileOf(target: string): string {
+    return target.replace(/#.*$/, "");
 }
 
-/**
- * The files Claude Code reads no `@` import in, so noshow judges none of them:
- * subagents, output styles, and a skill's files other than SKILL.md.
- */
-const UNJUDGED =
-    /(^|\/)\.claude\/((agents|output-styles)\/|skills\/.+\/(?!SKILL\.md$)[^/]+$)/;
-
-/** Whether doctor's own check still speaks for this file. */
-export function checksItself(path: string): boolean {
-    return UNJUDGED.test(path);
+function key(path: string, target: string | undefined): string {
+    return JSON.stringify([path, target]);
 }
 
 const OUTSIDE_REASONS: readonly string[] = [
@@ -105,7 +99,10 @@ function ownFailures(records: readonly InventoryRecord[]) {
                         edge.malformed &&
                         (edge.reason ?? "missing-target") === "missing-target",
                 )
-                .map((edge) => ({ path: record.path, target: edge.target })),
+                .map((edge) => ({
+                    path: record.path,
+                    target: fileOf(edge.target),
+                })),
         );
 }
 
@@ -216,7 +213,9 @@ function externalFindings(
         });
     };
     const judged = (rule: "external" | "outside-notice") => {
-        for (const item of verdicts.filter((each) => each.rule === rule)) {
+        for (const item of verdicts.judged.filter(
+            (each) => each.rule === rule,
+        )) {
             for (const { path, line } of item.places) {
                 report(path, item.subject, line);
             }
@@ -226,7 +225,10 @@ function externalFindings(
     judged("external");
     for (const record of records.filter((r) => r.harness === "claude")) {
         if (
-            !(UNJUDGED.test(record.path) || COMMAND_OR_SKILL.test(record.path))
+            !(
+                checksItself(record.path, verdicts) ||
+                COMMAND_OR_SKILL.test(record.path)
+            )
         ) {
             continue;
         }
@@ -258,7 +260,7 @@ export function importFindings(
         groups.set(id, group);
     };
 
-    for (const judged of verdicts) {
+    for (const judged of verdicts.judged) {
         for (const place of judged.places) {
             covered.add(key(place.path, judged.resolved));
         }
@@ -274,7 +276,7 @@ export function importFindings(
         }
     }
     for (const { path, target } of own) {
-        if (!covered.has(key(path, target)) && checksItself(path)) {
+        if (!covered.has(key(path, target)) && checksItself(path, verdicts)) {
             add(
                 "malformed-claude-import",
                 [
@@ -290,7 +292,10 @@ export function importFindings(
     }
 
     for (const record of records) {
-        if (record.harness !== "claude" || !checksItself(record.path)) {
+        if (
+            record.harness !== "claude" ||
+            !checksItself(record.path, verdicts)
+        ) {
             continue;
         }
         for (const edge of record.edges) {

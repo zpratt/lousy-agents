@@ -51,6 +51,7 @@ export const ScanAnswerSchema = z.object({
             edges: z
                 .array(
                     z.looseObject({
+                        from: z.string().optional(),
                         status: z.string(),
                         to: z.string().optional(),
                         target: z.looseObject({ text: z.string() }),

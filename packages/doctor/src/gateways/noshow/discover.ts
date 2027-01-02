@@ -24,6 +24,8 @@ export type NoshowDiscovery =
           readonly codes: readonly string[];
           /** The rules the second run found broken */
           readonly brokenRules: ReadonlySet<string>;
+          /** The files an import of the second run leads from or to */
+          readonly importFiles: readonly string[];
           /** Every finding of the second run */
           readonly findings: Report["findings"];
           /** Every notice of the second run, which read the whole tree */
@@ -120,6 +122,9 @@ export async function discoverWithNoshow(
         codes: checked.report.notices.map((notice) => notice.code),
         brokenRules: new Set(
             checked.report.findings.map((finding) => finding.rule_id),
+        ),
+        importFiles: (checked.report.facts.edges ?? []).flatMap((edge) =>
+            [edge.from, edge.to].filter((path) => path !== undefined),
         ),
         findings: checked.report.findings,
         deepNotices: checked.report.notices,

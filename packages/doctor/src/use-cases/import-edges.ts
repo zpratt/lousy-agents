@@ -1,7 +1,8 @@
 /** Which `@` edges of the report are broken, where noshow judged the file. */
 
 import type { Edge, InventoryRecord } from "../entities/edge-types.js";
-import { checksItself } from "./import-findings.js";
+import { fileOf } from "./import-findings.js";
+import { checksItself } from "./import-judged.js";
 import type { ImportVerdicts, JudgedImport } from "./import-verdicts.js";
 
 const BROKEN_RULES: ReadonlySet<JudgedImport["rule"]> = new Set([
@@ -13,7 +14,7 @@ const BROKEN_RULES: ReadonlySet<JudgedImport["rule"]> = new Set([
 
 function brokenTargets(verdicts: ImportVerdicts) {
     const broken = new Map<string, Set<string>>();
-    for (const judged of verdicts) {
+    for (const judged of verdicts.judged) {
         if (!BROKEN_RULES.has(judged.rule) || judged.resolved === undefined) {
             continue;
         }
@@ -23,11 +24,6 @@ function brokenTargets(verdicts: ImportVerdicts) {
         }
     }
     return broken;
-}
-
-/** The file an edge names: noshow leaves a `#section` out of a path. */
-function fileOf(target: string): string {
-    return target.replace(/#.*$/, "");
 }
 
 /** An edge as noshow sees it: broken for a missing target, or not at all. */
@@ -53,7 +49,7 @@ export function applyImportVerdicts(
     const inventoried = new Set(records.map((record) => record.path));
     const broken = brokenTargets(verdicts);
     return records.map((record) => {
-        if (checksItself(record.path)) {
+        if (checksItself(record.path, verdicts)) {
             return record;
         }
         const targets = broken.get(record.path) ?? new Set<string>();

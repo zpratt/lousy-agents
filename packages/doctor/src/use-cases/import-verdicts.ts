@@ -31,4 +31,8 @@ export interface JudgedImport {
     readonly remediation: string;
 }
 
-export type ImportVerdicts = readonly JudgedImport[];
+export interface ImportVerdicts {
+    readonly judged: readonly JudgedImport[];
+    /** Files an import of the scan leads from or to, so noshow read them */
+    readonly loaded: ReadonlySet<string>;
+}

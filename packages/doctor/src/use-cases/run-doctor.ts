@@ -17,7 +17,7 @@ import {
 } from "./discovery-limit-finding.js";
 import { evaluate } from "./evaluate-engine.js";
 import { applyImportVerdicts } from "./import-edges.js";
-import { checksItself } from "./import-findings.js";
+import { checksItself } from "./import-judged.js";
 import type { ImportVerdicts } from "./import-verdicts.js";
 import {
     type McpConfigDefectNotice,
@@ -177,8 +177,10 @@ async function completeRun(
 /** noshow checks every import of the files it reads, whatever their number. */
 function uncheckedImports(
     notice: ImportLimitNotice | undefined,
+    verdicts: ImportVerdicts,
 ): ImportLimitNotice | undefined {
-    const files = notice?.files.filter(checksItself) ?? [];
+    const files =
+        notice?.files.filter((file) => checksItself(file, verdicts)) ?? [];
     return notice && files.length > 0 ? { ...notice, files } : undefined;
 }
 
@@ -199,7 +201,7 @@ export async function runDoctor(
             ...skippedSymlinkFindings(scan.skippedOutsideRoot ?? []),
             ...importLimitFindings(
                 scan.imports
-                    ? uncheckedImports(scan.importLimit)
+                    ? uncheckedImports(scan.importLimit, scan.imports)
                     : scan.importLimit,
             ),
             ...excludedFileFindings(scan.excludedFiles ?? []),

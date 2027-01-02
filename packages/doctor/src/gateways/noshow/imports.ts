@@ -11,6 +11,7 @@ import {
     DEFAULT_MAX_FILE_BYTES,
     normalizeRelativeWithinRoot,
 } from "@lousy-agents/core/lib/instruction-import-expand.js";
+import { limitConcurrency } from "../../lib/limit-concurrency.js";
 import type {
     ImportRule,
     ImportVerdicts,
@@ -36,30 +37,50 @@ function tokenAt(line: string, column: number): string | undefined {
     return token?.replace(/#.*$/, "").replace(/[.,;:!?)]+$/, "");
 }
 
-/** The import a notice places outside the repository, read from its file. */
+const CONCURRENT_READS = 16;
+
+/**
+ * The imports notices place outside the repository, read from their files.
+ * Each file is read and split once, since a repository can hold thousands of
+ * such imports in one file.
+ */
 export async function outsideImports(
     notices: readonly Notice[],
-    scan: { readonly rootReal: string; readonly ignored: GitIgnoredPaths },
-): Promise<ImportVerdicts> {
-    const found = notices
-        .filter(
-            (notice) =>
-                notice.code === "import-outside-root" &&
-                !isGitIgnoredPath(scan.ignored, notice.path),
-        )
-        .map(async ({ path, detail }) => {
-            const text = await readTextWithinRoot(
-                scan.rootReal,
-                path,
-                DEFAULT_MAX_FILE_BYTES,
-            ).catch(() => "");
-            const line = detail?.line ?? 0;
-            const subject = tokenAt(
-                text.split("\n")[line - 1] ?? "",
-                detail?.column ?? 1,
-            );
-            const judged: JudgedImport[] =
-                subject === undefined
+    scan: {
+        readonly rootReal: string;
+        readonly ignored: GitIgnoredPaths;
+        readonly read?: (path: string) => Promise<string>;
+    },
+): Promise<ImportVerdicts["judged"]> {
+    const read =
+        scan.read ??
+        ((path: string) =>
+            readTextWithinRoot(scan.rootReal, path, DEFAULT_MAX_FILE_BYTES));
+    const byFile = new Map<string, Notice[]>();
+    for (const notice of notices) {
+        if (
+            notice.code === "import-outside-root" &&
+            !isGitIgnoredPath(scan.ignored, notice.path)
+        ) {
+            const own = byFile.get(notice.path);
+            if (own) {
+                own.push(notice);
+            } else {
+                byFile.set(notice.path, [notice]);
+            }
+        }
+    }
+    const limited = limitConcurrency(CONCURRENT_READS);
+    const found = [...byFile].map(([path, own]) =>
+        limited(async () => {
+            const lines = (await read(path).catch(() => "")).split("\n");
+            return own.flatMap(({ detail }): JudgedImport[] => {
+                const line = detail?.line ?? 0;
+                const subject = tokenAt(
+                    lines[line - 1] ?? "",
+                    detail?.column ?? 1,
+                );
+                return subject === undefined
                     ? []
                     : [
                           {
@@ -73,8 +94,9 @@ export async function outsideImports(
                               remediation: "",
                           },
                       ];
-            return judged;
-        });
+            });
+        }),
+    );
     return (await Promise.all(found)).flat();
 }
 
@@ -89,7 +111,7 @@ export async function importVerdicts(
         readonly rootReal: string;
         readonly ignored: GitIgnoredPaths;
     },
-): Promise<ImportVerdicts> {
+): Promise<ImportVerdicts["judged"]> {
     const verdicts = findings.map(async (finding) => {
         const rule = RULES.get(finding.rule_id);
         const path = finding.path;
