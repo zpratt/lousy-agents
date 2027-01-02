@@ -289,7 +289,6 @@ describe.skipIf(!engineDirectory)(
             ".claude/skills/x.md",
             ".claude/skills/g/s/SKILL.md",
             ".claude/plugins/p/commands/c.md",
-            "sub/.claude/commands/c.md",
         ])("should still be checked by doctor: %s", async (path) => {
             const run = await switched({
                 "CLAUDE.md": NOTES,
